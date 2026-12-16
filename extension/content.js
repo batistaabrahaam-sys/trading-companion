@@ -348,7 +348,7 @@
     } else if (s && s.reason === "no-endpoint") text = "Servidor sin endpoint de IA";
     statusEl.dataset.state = state;
     statusEl.querySelector(".tc-status-text").textContent = text;
-    statusEl.title = s ? s.server : "";
+    statusEl.title = s ? `${text} · ${s.server}` : text;
     updateSyncLine();
   }
 

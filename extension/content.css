@@ -95,6 +95,7 @@
 .tc-title { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .tc-title strong { font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tc-status { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--tc-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tc-status-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .tc-dot { width: 7px; height: 7px; border-radius: 50%; background: #9ca3af; flex: none; }
 .tc-status[data-state="ok"] .tc-dot { background: #34d399; box-shadow: 0 0 8px #34d399; }
 .tc-status[data-state="warn"] .tc-dot { background: #fbbf24; box-shadow: 0 0 8px rgba(251, 191, 36, 0.8); }
