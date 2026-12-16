@@ -1,3 +1,5 @@
+import type { WidgetStudioConfig } from "@/lib/widgets/config";
+
 export type ID = string;
 export type ISODate = string; // YYYY-MM-DD (calendar day in user timezone)
 export type ISODateTime = string; // full ISO instant
@@ -108,6 +110,8 @@ export interface Settings {
   focusMinutes: number;
   weekStartsOn: 0 | 1;
   reduceMotion: boolean;
+  /** Widget Studio (home-screen / desktop widgets) preferences */
+  widgetStudio: WidgetStudioConfig;
   updatedAt: ISODateTime;
 }
 

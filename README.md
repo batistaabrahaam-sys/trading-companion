@@ -54,3 +54,18 @@ Manifest (`src/app/manifest.ts`), service worker (`public/sw.js`, sólo en produ
 offline y notificaciones locales de sesiones y recordatorios mientras la app está abierta o en
 segundo plano. Las notificaciones con la app **cerrada** requieren Web Push (VAPID + endpoint):
 pendiente.
+
+## Widget Studio
+
+`Ajustes → Widget Studio` (`/app/settings/widgets`): cinco widgets (Sesión, Tareas, Focus,
+Regla del día, Quick Notes) con vista previa en vivo, activar/desactivar, color, apariencia y
+contenido. Las preferencias viven en `settings.widgetStudio` y se sincronizan con el resto de ajustes.
+
+| Sistema | Widget real del sistema | Alternativas incluidas |
+|---|---|---|
+| Windows 11 | Sí (panel de Widgets vía Edge, experimental) | Ventana flotante |
+| macOS | No: requiere app nativa (WidgetKit) | Ventana flotante, app en el Dock |
+| Android | No: requiere app nativa (TWA + Glance) | Vista compacta como icono, accesos directos |
+| iPhone / iPad | No: requiere app nativa (WidgetKit) | Vista compacta en pantalla de inicio |
+
+Arquitectura, garantías de actualización y pasos para las apps nativas: [`docs/WIDGETS.md`](docs/WIDGETS.md).

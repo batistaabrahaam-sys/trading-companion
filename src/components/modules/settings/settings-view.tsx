@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, Download, LogOut, Upload, Trash2, User, Palette, Bell, LayoutGrid, SlidersHorizontal, Database, Cloud } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, LogOut, Upload, Trash2, User, Palette, Bell, LayoutGrid, SlidersHorizontal, Database, Cloud, AppWindow, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/store";
 import { useHydrated } from "@/lib/store/hooks";
@@ -193,6 +193,16 @@ export function SettingsView() {
               </li>
             ))}
           </ul>
+        </GlassPanel>
+
+        <GlassPanel>
+          <PanelHeader title="Widget Studio" icon={<AppWindow />} subtitle="Widgets para pantalla de inicio y escritorio" />
+          <p className="mb-3 text-sm text-muted">Sesión, tareas, foco, regla del día y notas fuera de la app: vista previa, personalización e instrucciones según tu dispositivo.</p>
+          <Button asChild size="sm" variant="primary">
+            <Link href="/app/settings/widgets">
+              Abrir Widget Studio <ChevronRight />
+            </Link>
+          </Button>
         </GlassPanel>
 
         <GlassPanel>

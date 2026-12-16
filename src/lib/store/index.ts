@@ -12,6 +12,7 @@ import {
   type WidgetId,
 } from "@/types/domain";
 import { browserTimezone } from "@/lib/time";
+import { defaultWidgetStudio, normalizeWidgetStudio } from "@/lib/widgets/config";
 
 export function uid(): string {
   const c = globalThis.crypto as Crypto | undefined;
@@ -50,6 +51,7 @@ export const defaultSettings = (): Settings => ({
   focusMinutes: 25,
   weekStartsOn: 1,
   reduceMotion: false,
+  widgetStudio: defaultWidgetStudio(),
   updatedAt: new Date(0).toISOString(),
 });
 
@@ -147,7 +149,15 @@ export const useAppStore = create<AppState>()(
       restore: (col, id) => get().update(col, id, { deletedAt: null } as never),
 
       setSettings: (patch) =>
-        set((s) => ({ settings: { ...s.settings, ...patch, updatedAt: nowISO() }, settingsPending: true })),
+        set((s) => ({
+          settings: {
+            ...s.settings,
+            ...patch,
+            ...(patch.widgetStudio ? { widgetStudio: normalizeWidgetStudio(patch.widgetStudio) } : {}),
+            updatedAt: nowISO(),
+          },
+          settingsPending: true,
+        })),
       setOnboarded: (v) => set({ onboarded: v }),
 
       applyRemote: (col, rows) =>
@@ -167,7 +177,8 @@ export const useAppStore = create<AppState>()(
       applyRemoteSettings: (remote) =>
         set((s) => {
           if (!remote.updatedAt || new Date(remote.updatedAt) <= new Date(s.settings.updatedAt)) return {};
-          return { settings: { ...s.settings, ...remote } };
+          const next = { ...s.settings, ...remote };
+          return { settings: { ...next, widgetStudio: normalizeWidgetStudio(next.widgetStudio) } };
         }),
 
       clearPending: (col, ids) =>
@@ -223,6 +234,7 @@ export const useAppStore = create<AppState>()(
         const existing = settings.widgets.filter((w) => known.has(w.id));
         for (const id of DEFAULT_WIDGETS) if (!existing.find((w) => w.id === id)) existing.push({ id, visible: true });
         settings.widgets = existing;
+        settings.widgetStudio = normalizeWidgetStudio(settings.widgetStudio);
         return { ...current, ...p, settings, pending: { ...emptyPending(), ...(p.pending ?? {}) } };
       },
     },

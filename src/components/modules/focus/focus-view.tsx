@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { Pause, Play, RotateCcw, X, ShieldCheck, Minus, Plus } from "lucide-react";
@@ -13,9 +13,9 @@ import { CheckButton } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { notify } from "@/lib/notifications/engine";
 import { cn } from "@/lib/utils";
+import { setFocusTimer as setT, useFocusTimer, type FocusTimer } from "@/lib/focus/timer";
 
-const KEY = "tc-focus-timer";
-type TimerState = { endAt: number | null; remaining: number; total: number };
+type TimerState = FocusTimer;
 
 export function FocusView() {
   const hydrated = useHydrated();
@@ -29,18 +29,12 @@ export function FocusView() {
   const toggleItem = useAppStore((s) => s.toggleSessionItem);
   const today = useToday();
   const now = useNow(250);
-  const [stored, setT] = useState<TimerState>(() => {
-    const raw = typeof window !== "undefined" ? sessionStorage.getItem(KEY) : null;
-    return raw ? (JSON.parse(raw) as TimerState) : { endAt: null, remaining: 0, total: 0 };
-  });
+  // shared with the Focus widget (floating window / compact view)
+  const stored = useFocusTimer();
   const firedRef = useRef(false);
   // an idle, untouched timer always follows the configured duration
   const idle = !stored.endAt && stored.remaining === stored.total;
   const t: TimerState = idle ? { endAt: null, remaining: minutes * 60_000, total: minutes * 60_000 } : stored;
-
-  useEffect(() => {
-    sessionStorage.setItem(KEY, JSON.stringify(stored));
-  }, [stored]);
 
   const left = t.endAt && now ? Math.max(0, t.endAt - now.getTime()) : t.remaining;
   useEffect(() => {

@@ -6,6 +6,8 @@ import { Toaster } from "sonner";
 import { useAppStore } from "@/lib/store";
 import { hydrateStore, useHydrated } from "@/lib/store/hooks";
 import { useChat } from "@/lib/ai/chat";
+import { WidgetBridge } from "@/lib/widgets/bridge";
+import { FloatingWidgetHost } from "@/components/widgets/floating-host";
 
 function ThemeSync() {
   const hydrated = useHydrated();
@@ -40,6 +42,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     <MotionConfig reducedMotion={reduce ? "always" : "user"}>
       <ThemeSync />
       <ServiceWorker />
+      <WidgetBridge />
+      <FloatingWidgetHost />
       {children}
       <Toaster
         theme="dark"

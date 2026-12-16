@@ -1,0 +1,69 @@
+{
+  "type": "AdaptiveCard",
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "TextBlock",
+      "text": "${title}",
+      "size": "Small",
+      "weight": "Bolder",
+      "color": "Accent",
+      "spacing": "None",
+      "wrap": true
+    },
+    {
+      "type": "TextBlock",
+      "text": "${headline}",
+      "size": "Large",
+      "weight": "Bolder",
+      "wrap": true,
+      "maxLines": 4
+    },
+    {
+      "type": "TextBlock",
+      "text": "${detail}",
+      "isSubtle": true,
+      "wrap": true,
+      "spacing": "Small",
+      "$when": "${detail != ''}"
+    },
+    {
+      "type": "Container",
+      "spacing": "Small",
+      "$when": "${count(lines) > 0}",
+      "items": [
+        {
+          "type": "TextBlock",
+          "$data": "${lines}",
+          "text": "${$data}",
+          "wrap": true,
+          "size": "Small",
+          "spacing": "None",
+          "maxLines": 1
+        }
+      ]
+    },
+    {
+      "type": "TextBlock",
+      "text": "${updated}",
+      "isSubtle": true,
+      "size": "Small",
+      "spacing": "Medium",
+      "wrap": true
+    }
+  ],
+  "actions": [
+    {
+      "type": "Action.Execute",
+      "title": "${actionTitle}",
+      "verb": "open"
+    },
+    {
+      "type": "Action.Execute",
+      "title": "Otra regla",
+      "verb": "next-rule",
+      "$when": "${canCycle}"
+    }
+  ]
+}
