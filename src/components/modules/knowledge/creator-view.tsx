@@ -196,6 +196,7 @@ export function CreatorView({ id }: { id: string }) {
               />
             </div>
             <Segmented<Sort>
+              className="shrink-0 [&_button]:whitespace-nowrap"
               value={sort}
               onChange={setSort}
               options={[
@@ -204,8 +205,9 @@ export function CreatorView({ id }: { id: string }) {
               ]}
             />
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="scrollbar-none -mx-1 flex gap-2 overflow-x-auto px-1">
             <Segmented<Quick>
+              className="shrink-0 [&_button]:whitespace-nowrap"
               size="sm"
               value={quick}
               onChange={(v) => {
