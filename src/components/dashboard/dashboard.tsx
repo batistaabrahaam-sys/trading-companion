@@ -15,13 +15,15 @@ import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordi
 import { CSS } from "@dnd-kit/utilities";
 import { motion } from "framer-motion";
 import { Check, LayoutDashboard, RotateCcw, Eye } from "lucide-react";
-import { useAppStore, DEFAULT_WIDGETS } from "@/lib/store";
+import { useAppStore, defaultWidgetLayout } from "@/lib/store";
 import { useHydrated } from "@/lib/store/hooks";
 import type { WidgetId } from "@/types/domain";
 import { Button } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/ui/panel";
 import { WidgetEditContext } from "./edit-context";
-import { DashboardHero } from "./hero";
+import { DashboardHero, DashboardTopbar, RulePanel, SummaryPanel } from "./hero";
+import { QuickActions } from "./quick-actions";
+import { ActivityWidget } from "./widgets/activity";
 import { NextSessionWidget } from "./widgets/next-session";
 import { SessionClocksWidget } from "./widgets/session-clocks";
 import { TasksWidget } from "./widgets/tasks";
@@ -42,6 +44,7 @@ export const WIDGET_META: Record<WidgetId, { label: string; render: () => React.
   rule: { label: "Regla del día", render: () => <RuleWidget /> },
   companion: { label: "AI Companion", render: () => <CompanionWidget /> },
   habits: { label: "Hábitos de la semana", render: () => <HabitsWidget /> },
+  activity: { label: "Actividad reciente", render: () => <ActivityWidget /> },
 };
 
 function SortableWidget({ id, editing, onHide, index }: { id: WidgetId; editing: boolean; onHide: () => void; index: number }) {
@@ -96,12 +99,30 @@ export function Dashboard() {
 
   return (
     <div>
-      <DashboardHero />
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted">{editing ? "Arrastra desde el asa para reordenar. Oculta lo que no uses." : `${visible.length} widgets activos`}</p>
+      <DashboardTopbar />
+      <div className="mb-8 grid grid-cols-1 gap-4 xl:grid-cols-12" data-tour="dashboard">
+        <div className="xl:col-span-8 xl:row-start-1">
+          <DashboardHero />
+        </div>
+        <div className="xl:col-span-4 xl:col-start-9 xl:row-span-3 xl:row-start-1">
+          <SummaryPanel />
+        </div>
+        <div className="xl:col-span-8 xl:row-start-3">
+          <QuickActions />
+        </div>
+        <div className="xl:col-span-8 xl:row-start-2">
+          <RulePanel />
+        </div>
+      </div>
+
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="font-display text-[15px] font-semibold">Tu día</h2>
+          <p className="text-xs text-muted">{editing ? "Arrastra desde el asa para reordenar. Oculta lo que no uses." : "Próxima sesión, tareas y actividad. Personalízalo con «Organizar»."}</p>
+        </div>
         <div className="flex gap-2">
           {editing && (
-            <Button size="sm" variant="ghost" onClick={() => setSettings({ widgets: DEFAULT_WIDGETS.map((id) => ({ id, visible: true })) })}>
+            <Button size="sm" variant="ghost" onClick={() => setSettings({ widgets: defaultWidgetLayout() })}>
               <RotateCcw /> Restablecer
             </Button>
           )}
@@ -113,7 +134,7 @@ export function Dashboard() {
 
       {editing && hidden.length > 0 && (
         <div className="glass mb-4 flex flex-wrap items-center gap-2 p-3">
-          <span className="mr-1 text-xs text-muted">Ocultos:</span>
+          <span className="mr-1 text-xs text-muted">Añadir al inicio:</span>
           {hidden.map((w) => (
             <button key={w.id} onClick={() => setVisible(w.id, true)} className="inline-flex h-7 items-center gap-1.5 rounded-full border border-white/10 px-3 text-xs hover:border-accent/50 hover:text-accent">
               <Eye className="size-3.5" /> {WIDGET_META[w.id].label}
@@ -124,7 +145,7 @@ export function Dashboard() {
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={visible} strategy={rectSortingStrategy}>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
             {visible.map((id, i) => (
               <SortableWidget key={id} id={id} index={i} editing={editing} onHide={() => setVisible(id, false)} />
             ))}

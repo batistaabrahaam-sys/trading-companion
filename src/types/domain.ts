@@ -87,7 +87,7 @@ export interface Recap extends BaseEntity {
   mood: 1 | 2 | 3 | 4 | 5 | null;
 }
 
-export type AccentName = "emerald" | "cyan" | "violet" | "orange";
+export type AccentName = "blue" | "emerald" | "cyan" | "violet" | "orange";
 
 export type WidgetId =
   | "next-session"
@@ -98,7 +98,8 @@ export type WidgetId =
   | "reminders"
   | "rule"
   | "companion"
-  | "habits";
+  | "habits"
+  | "activity";
 
 export interface Settings {
   displayName: string;
@@ -110,6 +111,8 @@ export interface Settings {
   focusMinutes: number;
   weekStartsOn: 0 | 1;
   reduceMotion: boolean;
+  /** welcome tour finished or skipped (synced, so it is not shown again on other devices) */
+  tourDone: boolean;
   /** Widget Studio (home-screen / desktop widgets) preferences */
   widgetStudio: WidgetStudioConfig;
   updatedAt: ISODateTime;

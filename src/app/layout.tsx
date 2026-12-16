@@ -16,21 +16,21 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#080a0c",
+  themeColor: "#05080f",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
 };
 
 /** Applies saved theme/accent before paint to avoid a colour flash. */
-const themeScript = `try{var s=JSON.parse(localStorage.getItem('trading-companion')||'{}').state;var t=s&&s.settings;if(t){var d=document.documentElement;d.dataset.theme=t.theme||'carbon';d.dataset.accent=t.accent||'emerald';d.dataset.reduceMotion=String(!!t.reduceMotion)}}catch(e){}`;
+const themeScript = `try{var s=JSON.parse(localStorage.getItem('trading-companion')||'{}').state;var t=s&&s.settings;if(t){var d=document.documentElement;d.dataset.theme=t.theme||'carbon';d.dataset.accent=t.accent||'blue';d.dataset.reduceMotion=String(!!t.reduceMotion)}}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es"
       data-theme="carbon"
-      data-accent="emerald"
+      data-accent="blue"
       suppressHydrationWarning
       className={`${body.variable} ${display.variable} ${mono.variable} h-full antialiased`}
     >

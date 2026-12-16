@@ -330,7 +330,7 @@ function Editor({
             >
               Como la app
             </button>
-            {(["emerald", "cyan", "violet", "orange"] as AccentName[]).map((c) => (
+            {(["blue", "emerald", "cyan", "violet", "orange"] as AccentName[]).map((c) => (
               <button
                 key={c}
                 onClick={() => patch(kind, { accent: c })}

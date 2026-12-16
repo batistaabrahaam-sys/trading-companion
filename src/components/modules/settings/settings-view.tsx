@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, Download, LogOut, Upload, Trash2, User, Palette, Bell, LayoutGrid, SlidersHorizontal, Database, Cloud, AppWindow, ChevronRight } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, LogOut, Upload, Trash2, User, Palette, Bell, LayoutGrid, SlidersHorizontal, Database, Cloud, AppWindow, ChevronRight, Compass } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/store";
 import { useHydrated } from "@/lib/store/hooks";
@@ -98,7 +98,7 @@ export function SettingsView() {
 
   return (
     <div>
-      <PageHeader eyebrow="Ajustes" title="Preferencias" description="Personaliza tu centro de control." />
+      <PageHeader eyebrow="Configuración" title="Preferencias" description="Personaliza tu centro de control." />
       <div className="grid gap-4 xl:grid-cols-2">
         <GlassPanel>
           <PanelHeader title="Perfil" icon={<User />} />
@@ -144,7 +144,7 @@ export function SettingsView() {
             </Field>
             <Field label="Color de acento">
               <div className="flex gap-3">
-                {(["emerald", "cyan", "violet", "orange"] as AccentName[]).map((c) => (
+                {(["blue", "emerald", "cyan", "violet", "orange"] as AccentName[]).map((c) => (
                   <button
                     key={c}
                     onClick={() => setSettings({ accent: c })}
@@ -157,6 +157,18 @@ export function SettingsView() {
             </Field>
             <Row title="Reducir animaciones" desc="También se respeta la preferencia del sistema">
               <Switch checked={settings.reduceMotion} onCheckedChange={(v) => setSettings({ reduceMotion: v })} aria-label="Reducir animaciones" />
+            </Row>
+            <Row title="Tour de bienvenida" desc="Recorrido guiado por las secciones principales">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setSettings({ tourDone: false });
+                  router.push("/app");
+                }}
+              >
+                <Compass /> Ver de nuevo
+              </Button>
             </Row>
           </div>
         </GlassPanel>
@@ -178,7 +190,7 @@ export function SettingsView() {
         </GlassPanel>
 
         <GlassPanel>
-          <PanelHeader title="Widgets del dashboard" icon={<LayoutGrid />} subtitle="Visibilidad y orden" />
+          <PanelHeader title="Widgets del inicio" icon={<LayoutGrid />} subtitle="Visibilidad y orden en «Tu día»" />
           <ul className="divide-y divide-white/5">
             {settings.widgets.map((w, i) => (
               <li key={w.id} className="flex items-center gap-2 py-2">

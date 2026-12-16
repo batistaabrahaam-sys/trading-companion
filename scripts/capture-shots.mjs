@@ -53,7 +53,7 @@ const state = {
   reminders: table([base({ title: "Revisar calendario", time: "08:45", repeat: "weekdays", date: null, enabled: true, lastFiredOn: null }), base({ title: "Cierre y recap", time: "22:30", repeat: "weekdays", date: null, enabled: true, lastFiredOn: null })]),
   goals: table([base({ date: day(), text: "Respetar el stop en todas las operaciones", done: true }), base({ date: day(), text: "Máximo 3 operaciones", done: false })]),
   recaps: table([]),
-  settings: { displayName: "Alex", timezone: TZ, theme: "carbon", accent: "emerald", notifications: false, widgets: ["next-session", "tasks", "rule", "session-clocks", "goals", "habits", "notes", "reminders", "companion"].map((id) => ({ id, visible: true })), focusMinutes: 25, weekStartsOn: 1, reduceMotion: true, updatedAt: iso(now) },
+  settings: { displayName: "Alex", timezone: TZ, theme: "carbon", accent: "blue", notifications: false, widgets: ["next-session", "tasks", "activity", "goals", "rule", "session-clocks", "habits", "notes", "reminders", "companion"].map((id) => ({ id, visible: ["next-session", "tasks", "activity"].includes(id) })), focusMinutes: 25, weekStartsOn: 1, reduceMotion: true, tourDone: true, updatedAt: iso(now) },
   pending: { tasks: [], rules: [], notes: [], sessions: [], reminders: [], goals: [], recaps: [] },
   settingsPending: false,
   onboarded: true,
@@ -64,7 +64,7 @@ const browser = await chromium.launch();
 async function shot(path, out, vw, vh, opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: opts.dpr ?? 1.5, timezoneId: TZ, locale: "es-ES" });
   await ctx.addInitScript(([s, c]) => {
-    localStorage.setItem("trading-companion", JSON.stringify({ state: s, version: 1 }));
+    localStorage.setItem("trading-companion", JSON.stringify({ state: s, version: 2 }));
     localStorage.setItem("trading-companion-chat", JSON.stringify(c));
   }, [state, chat]);
   const page = await ctx.newPage();

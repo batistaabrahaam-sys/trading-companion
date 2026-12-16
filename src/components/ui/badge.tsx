@@ -3,6 +3,7 @@ import type { AccentName, Priority } from "@/types/domain";
 
 const tone = {
   emerald: "bg-emerald/12 text-emerald border-emerald/25",
+  blue: "bg-blue/12 text-blue border-blue/25",
   cyan: "bg-cyan/12 text-cyan border-cyan/25",
   violet: "bg-violet/12 text-violet border-violet/25",
   orange: "bg-orange/12 text-orange border-orange/25",
@@ -38,18 +39,21 @@ export function PriorityPill({ priority }: { priority: Priority }) {
 }
 
 export const ACCENT_DOT: Record<AccentName, string> = {
+  blue: "bg-blue",
   emerald: "bg-emerald",
   cyan: "bg-cyan",
   violet: "bg-violet",
   orange: "bg-orange",
 };
 export const ACCENT_TEXT: Record<AccentName, string> = {
+  blue: "text-blue",
   emerald: "text-emerald",
   cyan: "text-cyan",
   violet: "text-violet",
   orange: "text-orange",
 };
 export const ACCENT_RGB: Record<AccentName, string> = {
+  blue: "var(--blue)",
   emerald: "var(--emerald)",
   cyan: "var(--cyan)",
   violet: "var(--violet)",

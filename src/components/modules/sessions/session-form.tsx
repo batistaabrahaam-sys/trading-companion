@@ -24,7 +24,7 @@ export const emptySession = (tz: string): SessionDraft => ({
   reminderMinutes: 15,
 });
 
-const COLORS: AccentName[] = ["emerald", "cyan", "violet", "orange"];
+const COLORS: AccentName[] = ["blue", "emerald", "cyan", "violet", "orange"];
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 export function SessionForm({ initial, onSubmit, submitLabel }: { initial: SessionDraft; onSubmit: (d: SessionDraft) => void; submitLabel: string }) {

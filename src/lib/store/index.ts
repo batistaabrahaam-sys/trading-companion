@@ -32,25 +32,31 @@ export const nowISO = () => new Date().toISOString();
 export const DEFAULT_WIDGETS: WidgetId[] = [
   "next-session",
   "tasks",
-  "companion",
-  "session-clocks",
-  "rule",
+  "activity",
   "goals",
+  "rule",
+  "session-clocks",
   "habits",
   "notes",
   "reminders",
+  "companion",
 ];
+
+/** Clean dashboard: only these show by default; the rest live in their own pages and can be re-enabled. */
+export const DEFAULT_VISIBLE_WIDGETS: WidgetId[] = ["next-session", "tasks", "activity"];
+export const defaultWidgetLayout = () => DEFAULT_WIDGETS.map((id) => ({ id, visible: DEFAULT_VISIBLE_WIDGETS.includes(id) }));
 
 export const defaultSettings = (): Settings => ({
   displayName: "",
   timezone: typeof window === "undefined" ? "UTC" : browserTimezone(),
   theme: "carbon",
-  accent: "emerald",
+  accent: "blue",
   notifications: false,
-  widgets: DEFAULT_WIDGETS.map((id) => ({ id, visible: true })),
+  widgets: defaultWidgetLayout(),
   focusMinutes: 25,
   weekStartsOn: 1,
   reduceMotion: false,
+  tourDone: false,
   widgetStudio: defaultWidgetStudio(),
   updatedAt: new Date(0).toISOString(),
 });
@@ -68,6 +74,9 @@ export interface AppState extends Tables {
   settingsPending: boolean;
   /** device-local: has the user chosen local mode or signed in */
   onboarded: boolean;
+  /** device-local: desktop sidebar collapsed */
+  sidebarCollapsed: boolean;
+  setSidebarCollapsed: (v: boolean) => void;
 
   create: <K extends CollectionName>(col: K, data: NewEntity<K>) => EntityCollections[K];
   update: <K extends CollectionName>(col: K, id: ID, patch: Partial<EntityCollections[K]>) => void;
@@ -119,6 +128,8 @@ export const useAppStore = create<AppState>()(
       pending: emptyPending(),
       settingsPending: false,
       onboarded: false,
+      sidebarCollapsed: false,
+      setSidebarCollapsed: (v) => set({ sidebarCollapsed: v }),
 
       create: (col, data) => {
         const t = nowISO();
@@ -216,8 +227,27 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: "trading-companion",
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => localStorage),
+      /**
+       * v2 (redesign): blue Liquid Glass accent replaces the old emerald default,
+       * dashboard starts clean (other widgets stay available, hidden), and the
+       * welcome tour is offered once. Marked pending so it wins over older cloud copies.
+       */
+      migrate: (persisted, version) => {
+        const p = (persisted ?? {}) as Partial<AppState>;
+        if (version < 2 && p.settings) {
+          p.settings = {
+            ...p.settings,
+            accent: p.settings.accent === "emerald" ? "blue" : p.settings.accent,
+            widgets: defaultWidgetLayout(),
+            tourDone: false,
+            updatedAt: nowISO(),
+          };
+          p.settingsPending = true;
+        }
+        return p as AppState;
+      },
       skipHydration: true,
       partialize: (s) => {
         const { create: _c, update: _u, remove: _r, ...rest } = s;
@@ -232,7 +262,7 @@ export const useAppStore = create<AppState>()(
         // keep widget list in sync with known widgets
         const known = new Set(DEFAULT_WIDGETS);
         const existing = settings.widgets.filter((w) => known.has(w.id));
-        for (const id of DEFAULT_WIDGETS) if (!existing.find((w) => w.id === id)) existing.push({ id, visible: true });
+        for (const id of DEFAULT_WIDGETS) if (!existing.find((w) => w.id === id)) existing.push({ id, visible: DEFAULT_VISIBLE_WIDGETS.includes(id) });
         settings.widgets = existing;
         settings.widgetStudio = normalizeWidgetStudio(settings.widgetStudio);
         return { ...current, ...p, settings, pending: { ...emptyPending(), ...(p.pending ?? {}) } };

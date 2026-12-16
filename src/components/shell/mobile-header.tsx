@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { LogoMark } from "@/components/brand";
 import { SyncBadge } from "./sync-badge";
+import { ProfileMenu } from "./profile-menu";
 
 export function MobileHeader() {
   return (
@@ -11,7 +12,10 @@ export function MobileHeader() {
         <LogoMark className="size-7" />
         <span className="font-display text-sm font-semibold tracking-tight">Companion</span>
       </Link>
-      <SyncBadge compact />
+      <div className="flex items-center gap-3">
+        <SyncBadge compact />
+        <ProfileMenu className="[&>button]:size-9" />
+      </div>
     </header>
   );
 }
