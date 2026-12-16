@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "Trading Companion · Floating AI",
+  "short_name": "TC Floating AI",
+  "version": "1.0.0",
+  "description": "Asistente flotante de Trading Companion dentro de TradingView. Usa la IA de tu cuenta de Trading Companion.",
+  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
+  "action": {
+    "default_title": "Mostrar u ocultar Trading Companion",
+    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png" }
+  },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["storage", "scripting", "activeTab"],
+  "host_permissions": [
+    "https://*.tradingview.com/*",
+    "https://trading-companion.penguinsnq.workers.dev/*",
+    "http://localhost/*"
+  ],
+  "optional_host_permissions": ["https://*/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://*.tradingview.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://trading-companion.penguinsnq.workers.dev/*", "http://localhost/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    { "resources": ["content.css"], "matches": ["https://*.tradingview.com/*"] }
+  ],
+  "commands": {
+    "toggle-assistant": {
+      "suggested_key": { "default": "Alt+Shift+K" },
+      "description": "Mostrar u ocultar el asistente"
+    }
+  },
+  "options_page": "options.html",
+  "minimum_chrome_version": "116"
+}

@@ -69,3 +69,10 @@ contenido. Las preferencias viven en `settings.widgetStudio` y se sincronizan co
 | iPhone / iPad | No: requiere app nativa (WidgetKit) | Vista compacta en pantalla de inicio |
 
 Arquitectura, garantías de actualización y pasos para las apps nativas: [`docs/WIDGETS.md`](docs/WIDGETS.md).
+
+## Extensión de Chrome · Floating AI
+
+`extension/` es una extensión Manifest V3 que muestra un asistente flotante (corona morada,
+Shadow DOM) sólo en TradingView. Usa el mismo `/api/ai`: la extensión no contiene ninguna API key.
+Desde TradingView la IA sólo puede **consultar** datos (reglas, sesiones, tareas, notas); no crea
+ni modifica nada. Instalación, permisos y privacidad: [`extension/README.md`](extension/README.md).

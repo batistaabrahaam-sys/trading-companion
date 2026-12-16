@@ -7,6 +7,7 @@ import { useAppStore } from "@/lib/store";
 import { hydrateStore, useHydrated } from "@/lib/store/hooks";
 import { useChat } from "@/lib/ai/chat";
 import { WidgetBridge } from "@/lib/widgets/bridge";
+import { ExtensionSnapshotBridge } from "@/lib/ai/extension-bridge";
 import { FloatingWidgetHost } from "@/components/widgets/floating-host";
 
 function ThemeSync() {
@@ -43,6 +44,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       <ThemeSync />
       <ServiceWorker />
       <WidgetBridge />
+      <ExtensionSnapshotBridge />
       <FloatingWidgetHost />
       {children}
       <Toaster

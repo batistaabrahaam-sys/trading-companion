@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Trading Companion · Floating AI</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <main>
+    <header>
+      <img src="icons/icon-128.png" alt="" width="48" height="48" />
+      <div>
+        <h1>Trading Companion · Floating AI</h1>
+        <p>Asistente flotante para TradingView. Usa la IA de tu cuenta de Trading Companion; la extensión no guarda ninguna API key.</p>
+      </div>
+    </header>
+
+    <section>
+      <h2>Estado</h2>
+      <dl>
+        <dt>Servidor</dt><dd id="server">—</dd>
+        <dt>IA</dt><dd><span id="ai" class="pill">Comprobando…</span></dd>
+        <dt>Tus datos</dt><dd id="data">—</dd>
+      </dl>
+      <div class="row">
+        <button id="check" type="button">Comprobar de nuevo</button>
+        <a id="open-app" class="btn" target="_blank" rel="noopener">Abrir Trading Companion</a>
+        <button id="clear" type="button" class="ghost">Borrar datos copiados</button>
+      </div>
+      <p class="hint">Para que el asistente conozca tus reglas, sesiones y tareas, abre Trading Companion en una pestaña de este Chrome: la extensión copia el mismo resumen que usa el AI Companion de la app. Sólo lectura; desde TradingView no se crean ni modifican datos.</p>
+    </section>
+
+    <section>
+      <h2>Cómo usarlo</h2>
+      <ol>
+        <li>Abre <a href="https://www.tradingview.com/chart/" target="_blank" rel="noopener">un gráfico de TradingView</a>.</li>
+        <li>Pulsa la burbuja con la corona (abajo a la derecha). Puedes arrastrarla a donde no moleste.</li>
+        <li>Para analizar el gráfico pulsa «Analizar gráfico». Chrome te pedirá permiso para capturar la pestaña (si abriste el asistente con el icono de la barra o el atajo, ya está autorizado). Verás la captura antes de enviarla y sólo se envía si pulsas Enviar.</li>
+        <li>Mostrar u ocultar: icono de la extensión en la barra de Chrome o <kbd id="shortcut">Alt+Shift+K</kbd>.</li>
+      </ol>
+      <div class="row"><button id="reset" type="button" class="ghost">Restablecer posición y mostrar el asistente</button></div>
+    </section>
+
+    <section>
+      <h2>Avanzado</h2>
+      <label for="url">URL de Trading Companion</label>
+      <div class="row">
+        <input id="url" type="url" placeholder="https://trading-companion.penguinsnq.workers.dev" spellcheck="false" />
+        <button id="save" type="button">Guardar</button>
+      </div>
+      <p class="hint">Déjalo vacío para usar la URL por defecto. Si usas otro dominio, Chrome te pedirá permiso para acceder a él.</p>
+      <p id="msg" role="status"></p>
+    </section>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>
