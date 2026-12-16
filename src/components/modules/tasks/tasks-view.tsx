@@ -1,0 +1,272 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { CalendarClock, History, ListChecks, Pencil, Plus, Repeat, Search, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { useAppStore } from "@/lib/store";
+import { useCollection, useHydrated, useToday, tasksForDay, sortTasks, isDoneOn, isRecurring, occursOn } from "@/lib/store/hooks";
+import { dayKey, formatDayKey, weekKeys } from "@/lib/time";
+import { matches } from "@/lib/text";
+import { PageHeader } from "@/components/shell/page-header";
+import { Button } from "@/components/ui/button";
+import { Badge, PriorityPill } from "@/components/ui/badge";
+import { CheckButton } from "@/components/ui/checkbox";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { EmptyState, GlassPanel, PageSkeleton } from "@/components/ui/panel";
+import { Input, Select } from "@/components/ui/input";
+import { Segmented } from "@/components/ui/segmented";
+import { TaskForm, emptyTask, type TaskDraft } from "./task-form";
+import { cn } from "@/lib/utils";
+import type { Priority, Task } from "@/types/domain";
+
+type Tab = "today" | "week" | "all" | "history";
+
+const recurrenceLabel = (t: Task) =>
+  t.recurrence.type === "daily" ? "Diaria" : t.recurrence.type === "weekdays" ? "L–V" : t.recurrence.type === "weekly" ? "Semanal" : null;
+
+export function TasksView() {
+  const hydrated = useHydrated();
+  const tasks = useCollection("tasks");
+  const tz = useAppStore((s) => s.settings.timezone);
+  const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
+  const { create, update, remove, restore, toggleTask } = useAppStore.getState();
+  const today = useToday();
+  const [tab, setTab] = useState<Tab>("today");
+  const [q, setQ] = useState("");
+  const [cat, setCat] = useState("all");
+  const [prio, setPrio] = useState<Priority | "all">("all");
+  const [editing, setEditing] = useState<Task | null>(null);
+  const [creating, setCreating] = useState(false);
+
+  const categories = useMemo(() => Array.from(new Set(tasks.map((t) => t.category))).sort(), [tasks]);
+  const filter = (list: Task[]) =>
+    list.filter((t) => matches(`${t.title} ${t.category}`, q) && (cat === "all" || t.category === cat) && (prio === "all" || t.priority === prio));
+
+  const week = today ? weekKeys(today, weekStartsOn) : [];
+
+  const history = useMemo(() => {
+    const map = new Map<string, Task[]>();
+    for (const t of tasks) {
+      if (isRecurring(t)) for (const d of t.completions) map.set(d, [...(map.get(d) ?? []), t]);
+      else if (t.completedAt) {
+        const d = dayKey(new Date(t.completedAt), tz);
+        map.set(d, [...(map.get(d) ?? []), t]);
+      }
+    }
+    return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  }, [tasks, tz]);
+
+  if (!hydrated || !today) return <PageSkeleton />;
+
+  const save = (d: TaskDraft) => {
+    if (editing) {
+      update("tasks", editing.id, d);
+      toast.success("Tarea actualizada");
+    } else {
+      create("tasks", { ...d, completedAt: null, completions: [] });
+      toast.success("Tarea creada");
+    }
+    setEditing(null);
+    setCreating(false);
+  };
+
+  const del = (t: Task) => {
+    remove("tasks", t.id);
+    toast("Tarea eliminada", { action: { label: "Deshacer", onClick: () => restore("tasks", t.id) } });
+  };
+
+  const row = (t: Task, day: string) => {
+    const done = isDoneOn(t, day);
+    const overdue = !isRecurring(t) && !done && t.dueDate && t.dueDate < today;
+    return (
+      <motion.li key={t.id} layout initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 16 }} className={cn("group flex items-center gap-3 rounded-xl border px-3 py-2.5", done ? "border-transparent" : "border-white/7 bg-white/[0.03]")}>
+        <CheckButton checked={done} onChange={() => toggleTask(t.id, day)} label={t.title} />
+        <div className="min-w-0 flex-1">
+          <p className={cn("truncate text-sm", done && "text-muted line-through")}>{t.title}</p>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted">
+            <span>{t.category}</span>
+            {recurrenceLabel(t) && (
+              <span className="inline-flex items-center gap-1">
+                <Repeat className="size-3" /> {recurrenceLabel(t)}
+              </span>
+            )}
+            {t.scope === "weekly" && <span>Semanal</span>}
+            {t.dueDate && !isRecurring(t) && (
+              <span className={cn("inline-flex items-center gap-1", overdue && "text-danger")}>
+                <CalendarClock className="size-3" /> {formatDayKey(t.dueDate)}
+              </span>
+            )}
+          </div>
+        </div>
+        <PriorityPill priority={t.priority} />
+        <div className="flex sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+          <Button size="icon-sm" variant="ghost" aria-label="Editar" onClick={() => setEditing(t)}>
+            <Pencil />
+          </Button>
+          <Button size="icon-sm" variant="ghost" aria-label="Eliminar" onClick={() => del(t)}>
+            <Trash2 />
+          </Button>
+        </div>
+      </motion.li>
+    );
+  };
+
+  const list_ = (list: Task[], day: string) =>
+    list.length ? (
+      <ul className="space-y-1.5">
+        <AnimatePresence initial={false}>
+          {list.map((t) => row(t, day))}
+        </AnimatePresence>
+      </ul>
+    ) : (
+      <EmptyState compact icon={<ListChecks />} title={q || cat !== "all" || prio !== "all" ? "Sin resultados con estos filtros" : "No hay tareas aquí"} />
+    );
+
+  const todayList = sortTasks(filter(tasksForDay(tasks, today, tz)), today);
+  const weeklyOneOffs = filter(tasks.filter((t) => t.scope === "weekly" && !isRecurring(t)));
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Task Manager"
+        title="Tareas y rutinas"
+        description="Diarias, semanales y recurrentes. Las recurrentes alimentan tus hábitos."
+        actions={
+          <Button variant="primary" onClick={() => setCreating(true)}>
+            <Plus /> Nueva tarea
+          </Button>
+        }
+      />
+      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <Segmented<Tab>
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "today", label: "Hoy" },
+            { value: "week", label: "Semana" },
+            { value: "all", label: "Todas" },
+            { value: "history", label: "Historial" },
+          ]}
+        />
+        <div className="flex flex-wrap gap-2">
+          <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar…" className="pl-9" aria-label="Buscar tareas" />
+          </div>
+          <Select value={cat} onChange={(e) => setCat(e.target.value)} className="w-auto" aria-label="Categoría">
+            <option value="all">Todas las categorías</option>
+            {categories.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </Select>
+          <Select value={prio} onChange={(e) => setPrio(e.target.value as Priority | "all")} className="w-auto" aria-label="Prioridad">
+            <option value="all">Toda prioridad</option>
+            <option value="high">Alta</option>
+            <option value="medium">Media</option>
+            <option value="low">Baja</option>
+          </Select>
+        </div>
+      </div>
+
+      {tab === "today" && (
+        <GlassPanel>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-display font-semibold">{formatDayKey(today, { weekday: "long", day: "numeric", month: "long" })}</h2>
+            <Badge tone="accent">
+              {todayList.filter((t) => isDoneOn(t, today)).length}/{todayList.length}
+            </Badge>
+          </div>
+          {list_(todayList, today)}
+        </GlassPanel>
+      )}
+
+      {tab === "week" && (
+        <div className="space-y-4">
+          {weeklyOneOffs.length > 0 && (
+            <GlassPanel>
+              <h2 className="mb-3 font-display font-semibold">Objetivos de la semana</h2>
+              {list_(sortTasks(weeklyOneOffs, today), today)}
+            </GlassPanel>
+          )}
+          <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+            {week.map((d) => {
+              const list = sortTasks(
+                filter(tasks.filter((t) => (isRecurring(t) ? occursOn(t, d) : t.scope === "daily" && t.dueDate === d))),
+                d,
+              );
+              return (
+                <GlassPanel key={d} className={cn(d === today && "glow-ring")}>
+                  <div className="mb-3 flex items-center justify-between">
+                    <h3 className={cn("font-display text-sm font-semibold capitalize", d === today && "text-accent")}>{formatDayKey(d, { weekday: "long", day: "numeric" })}</h3>
+                    <span className="font-mono text-xs text-muted">
+                      {list.filter((t) => isDoneOn(t, d)).length}/{list.length}
+                    </span>
+                  </div>
+                  {list.length ? (
+                    <ul className="space-y-1">
+                      {list.map((t) => {
+                        const done = isDoneOn(t, d);
+                        return (
+                          <li key={t.id} className="flex items-center gap-2.5 py-1">
+                            <CheckButton checked={done} onChange={() => toggleTask(t.id, d)} label={t.title} />
+                            <span className={cn("min-w-0 flex-1 truncate text-[13px]", done && "text-muted line-through")}>{t.title}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <p className="py-3 text-center text-xs text-muted">Libre</p>
+                  )}
+                </GlassPanel>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {tab === "all" && (
+        <GlassPanel>
+          {list_(sortTasks(filter(tasks), today), today)}
+        </GlassPanel>
+      )}
+
+      {tab === "history" && (
+        <GlassPanel>
+          {!history.length ? (
+            <EmptyState compact icon={<History />} title="Aún no has completado tareas" />
+          ) : (
+            <ol className="space-y-5">
+              {history.map(([d, list]) => {
+                const f = filter(list);
+                if (!f.length) return null;
+                return (
+                  <li key={d}>
+                    <p className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">{formatDayKey(d, { weekday: "long", day: "numeric", month: "long" })}</p>
+                    <ul className="space-y-1 border-l border-white/10 pl-4">
+                      {f.map((t) => (
+                        <li key={t.id} className="flex items-center gap-2 text-sm">
+                          <span className="size-1.5 rounded-full bg-accent" />
+                          <span className="flex-1 truncate">{t.title}</span>
+                          <span className="text-[11px] text-muted">{t.category}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </GlassPanel>
+      )}
+
+      <Dialog open={creating || !!editing} onOpenChange={(o) => !o && (setCreating(false), setEditing(null))}>
+        {(creating || editing) && (
+          <DialogContent title={editing ? "Editar tarea" : "Nueva tarea"}>
+            <TaskForm key={editing?.id ?? "new"} initial={editing ?? emptyTask(today)} categories={categories} submitLabel={editing ? "Guardar" : "Crear tarea"} onSubmit={save} />
+          </DialogContent>
+        )}
+      </Dialog>
+    </div>
+  );
+}

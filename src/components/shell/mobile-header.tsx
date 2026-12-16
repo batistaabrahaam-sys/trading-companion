@@ -1,0 +1,17 @@
+"use client";
+
+import Link from "next/link";
+import { LogoMark } from "@/components/brand";
+import { SyncBadge } from "./sync-badge";
+
+export function MobileHeader() {
+  return (
+    <header className="sticky top-0 z-30 -mx-4 mb-4 flex items-center justify-between border-b border-white/5 bg-bg/70 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:hidden">
+      <Link href="/app" className="flex items-center gap-2" aria-label="Dashboard">
+        <LogoMark className="size-7" />
+        <span className="font-display text-sm font-semibold tracking-tight">Companion</span>
+      </Link>
+      <SyncBadge compact />
+    </header>
+  );
+}

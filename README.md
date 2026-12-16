@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Trading Companion
 
-## Getting Started
+Centro de control personal para traders: sesiones, reglas, tareas, notas, rutinas y reflexión diaria.
+No es un journal de operaciones ni una plataforma de señales.
 
-First, run the development server:
+Arquitectura y decisiones: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## Arrancar
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # opcional
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- `/` — landing con parallax, *image expansion* y ScrollTrigger (GSAP).
+- `/app` — la aplicación (dashboard + 9 módulos).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Sin variables de entorno la app funciona en **modo local**: los datos se guardan en el navegador
+(exportables desde Ajustes) y la interfaz lo indica.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Sincronización (Supabase)
 
-## Learn More
+1. Crea un proyecto en Supabase.
+2. Ejecuta `supabase/migrations/0001_init.sql` (SQL editor o `supabase db push`). Crea tablas,
+   RLS por usuario y publicación Realtime.
+3. En *Authentication → URL configuration* añade `https://TU_DOMINIO/auth/callback`.
+4. Define `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 
-To learn more about Next.js, take a look at the following resources:
+Con Supabase activo, `src/proxy.ts` protege `/app/*` y `/api/ai`. Al primer inicio de sesión los
+datos del modo local se suben a la cuenta; después se sincroniza en tiempo real entre dispositivos
+(last-write-wins por `updatedAt`, borrado lógico).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## AI Companion
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Define `ANTHROPIC_API_KEY` en el servidor. La clave nunca llega al navegador: `/api/ai` ejecuta
+un bucle de herramientas con `claude-opus-5-5`. Lecturas (`get_tasks`, `get_rules`, `get_notes`,
+`get_sessions`, `get_day_summary`) se resuelven en el servidor; escrituras (`create_note`,
+`create_task`, `create_checklist`, `tag_note`, `save_recap`) vuelven como acciones que aplica el
+cliente. Incluye *fallback* automático del servidor ante rechazos (`fallbacks: "default"`).
 
-## Deploy on Vercel
+## Scripts
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Script | Uso |
+|---|---|
+| `npm run build` / `npm start` | Producción |
+| `npm run lint` | ESLint |
+| `node scripts/render-icons.mjs` | Regenera iconos PWA desde `public/icons/icon.svg` |
+| `BASE_URL=… node scripts/capture-shots.mjs` | Regenera las capturas de la landing (datos demo aislados en un navegador temporal) |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## PWA
+
+Manifest (`src/app/manifest.ts`), service worker (`public/sw.js`, sólo en producción) con shell
+offline y notificaciones locales de sesiones y recordatorios mientras la app está abierta o en
+segundo plano. Las notificaciones con la app **cerrada** requieren Web Push (VAPID + endpoint):
+pendiente.

@@ -1,0 +1,71 @@
+"use client";
+
+import { useEffect } from "react";
+import { toast } from "sonner";
+import { useAppStore, alive } from "@/lib/store";
+import { dayKey, formatTime, sessionState } from "@/lib/time";
+import { reminderAppliesOn } from "@/components/dashboard/widgets/reminders";
+
+const WINDOW_MS = 5 * 60_000; // never fire stale reminders older than 5 min
+const firedSessions = new Set<string>();
+
+export async function notify(title: string, body?: string) {
+  toast(title, { description: body });
+  const { notifications } = useAppStore.getState().settings;
+  if (!notifications || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) await reg.showNotification(title, { body, icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", tag: title });
+    else new Notification(title, { body, icon: "/icons/icon-192.png" });
+  } catch {
+    /* notification API unavailable */
+  }
+}
+
+export async function requestNotificationPermission(): Promise<NotificationPermission | "unsupported"> {
+  if (typeof Notification === "undefined") return "unsupported";
+  if (Notification.permission !== "default") return Notification.permission;
+  return Notification.requestPermission();
+}
+
+function tick() {
+  const s = useAppStore.getState();
+  const tz = s.settings.timezone;
+  const now = new Date();
+  const today = dayKey(now, tz);
+  const hm = formatTime(now, tz);
+
+  for (const r of alive(s.reminders)) {
+    if (!reminderAppliesOn(r, today) || r.lastFiredOn === today || r.time > hm) continue;
+    // minutes since scheduled time today
+    const [h, m] = r.time.split(":").map(Number);
+    const [nh, nm] = hm.split(":").map(Number);
+    const late = (nh * 60 + nm - (h * 60 + m)) * 60_000;
+    s.update("reminders", r.id, { lastFiredOn: today, ...(r.repeat === "once" ? { enabled: false } : {}) });
+    if (late <= WINDOW_MS) void notify(r.title, `Recordatorio · ${r.time}`);
+  }
+
+  for (const sess of alive(s.sessions)) {
+    if (!sess.enabled || sess.reminderMinutes == null) continue;
+    const st = sessionState(sess, now);
+    if (st.kind !== "upcoming") continue;
+    const lead = sess.reminderMinutes * 60_000;
+    const key = `${sess.id}:${st.occurrence.start.toISOString()}`;
+    if (st.msUntil <= lead && st.msUntil > lead - WINDOW_MS && !firedSessions.has(key)) {
+      firedSessions.add(key);
+      void notify(`${sess.name} abre en ${sess.reminderMinutes} min`, `Inicio ${formatTime(st.occurrence.start, tz)} · revisa tu checklist`);
+    }
+  }
+}
+
+export function ReminderEngine() {
+  useEffect(() => {
+    const first = setTimeout(tick, 1500);
+    const id = setInterval(tick, 20_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+    };
+  }, []);
+  return null;
+}

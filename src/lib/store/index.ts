@@ -1,0 +1,236 @@
+"use client";
+
+import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
+import {
+  COLLECTIONS,
+  type CollectionName,
+  type EntityCollections,
+  type ID,
+  type ISODate,
+  type Settings,
+  type WidgetId,
+} from "@/types/domain";
+import { browserTimezone } from "@/lib/time";
+
+export function uid(): string {
+  const c = globalThis.crypto as Crypto | undefined;
+  if (c?.randomUUID) return c.randomUUID();
+  // RFC4122 v4 fallback (non-secure contexts, e.g. LAN http on mobile)
+  const b = new Uint8Array(16);
+  if (c?.getRandomValues) c.getRandomValues(b);
+  else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+export const nowISO = () => new Date().toISOString();
+
+export const DEFAULT_WIDGETS: WidgetId[] = [
+  "next-session",
+  "tasks",
+  "companion",
+  "session-clocks",
+  "rule",
+  "goals",
+  "habits",
+  "notes",
+  "reminders",
+];
+
+export const defaultSettings = (): Settings => ({
+  displayName: "",
+  timezone: typeof window === "undefined" ? "UTC" : browserTimezone(),
+  theme: "carbon",
+  accent: "emerald",
+  notifications: false,
+  widgets: DEFAULT_WIDGETS.map((id) => ({ id, visible: true })),
+  focusMinutes: 25,
+  weekStartsOn: 1,
+  reduceMotion: false,
+  updatedAt: new Date(0).toISOString(),
+});
+
+type Tables = { [K in CollectionName]: Record<ID, EntityCollections[K]> };
+type Pending = { [K in CollectionName]: ID[] };
+
+type NewEntity<K extends CollectionName> = Omit<EntityCollections[K], "id" | "createdAt" | "updatedAt" | "deletedAt"> & {
+  id?: ID;
+};
+
+export interface AppState extends Tables {
+  settings: Settings;
+  pending: Pending;
+  settingsPending: boolean;
+  /** device-local: has the user chosen local mode or signed in */
+  onboarded: boolean;
+
+  create: <K extends CollectionName>(col: K, data: NewEntity<K>) => EntityCollections[K];
+  update: <K extends CollectionName>(col: K, id: ID, patch: Partial<EntityCollections[K]>) => void;
+  remove: <K extends CollectionName>(col: K, id: ID) => void;
+  restore: <K extends CollectionName>(col: K, id: ID) => void;
+  setSettings: (patch: Partial<Settings>) => void;
+  setOnboarded: (v: boolean) => void;
+
+  /** sync-engine hooks */
+  applyRemote: <K extends CollectionName>(col: K, rows: EntityCollections[K][]) => void;
+  applyRemoteSettings: (s: Partial<Settings>) => void;
+  clearPending: (col: CollectionName, ids: ID[]) => void;
+  clearSettingsPending: () => void;
+  markAllPending: () => void;
+  resetAll: () => void;
+
+  /** domain helpers */
+  toggleTask: (id: ID, day: ISODate) => void;
+  toggleSessionItem: (sessionId: ID, itemId: ID, day: ISODate) => void;
+}
+
+const emptyTables = (): Tables => ({
+  tasks: {},
+  rules: {},
+  notes: {},
+  sessions: {},
+  reminders: {},
+  goals: {},
+  recaps: {},
+});
+const emptyPending = (): Pending => ({
+  tasks: [],
+  rules: [],
+  notes: [],
+  sessions: [],
+  reminders: [],
+  goals: [],
+  recaps: [],
+});
+
+const addPending = (p: Pending, col: CollectionName, id: ID): Pending =>
+  p[col].includes(id) ? p : { ...p, [col]: [...p[col], id] };
+
+export const useAppStore = create<AppState>()(
+  persist(
+    (set, get) => ({
+      ...emptyTables(),
+      settings: defaultSettings(),
+      pending: emptyPending(),
+      settingsPending: false,
+      onboarded: false,
+
+      create: (col, data) => {
+        const t = nowISO();
+        const entity = {
+          ...data,
+          id: data.id ?? uid(),
+          createdAt: t,
+          updatedAt: t,
+          deletedAt: null,
+        } as unknown as EntityCollections[typeof col];
+        set((s) => ({
+          [col]: { ...s[col], [entity.id]: entity },
+          pending: addPending(s.pending, col, entity.id),
+        }) as Partial<AppState>);
+        return entity;
+      },
+
+      update: (col, id, patch) => {
+        const cur = get()[col][id];
+        if (!cur) return;
+        set((s) => ({
+          [col]: { ...s[col], [id]: { ...cur, ...patch, updatedAt: nowISO() } },
+          pending: addPending(s.pending, col, id),
+        }) as Partial<AppState>);
+      },
+
+      remove: (col, id) => get().update(col, id, { deletedAt: nowISO() } as never),
+      restore: (col, id) => get().update(col, id, { deletedAt: null } as never),
+
+      setSettings: (patch) =>
+        set((s) => ({ settings: { ...s.settings, ...patch, updatedAt: nowISO() }, settingsPending: true })),
+      setOnboarded: (v) => set({ onboarded: v }),
+
+      applyRemote: (col, rows) =>
+        set((s) => {
+          const table = { ...s[col] } as Record<ID, EntityCollections[typeof col]>;
+          let changed = false;
+          for (const row of rows) {
+            const local = table[row.id];
+            if (!local || new Date(row.updatedAt) > new Date(local.updatedAt)) {
+              table[row.id] = row;
+              changed = true;
+            }
+          }
+          return changed ? ({ [col]: table } as Partial<AppState>) : {};
+        }),
+
+      applyRemoteSettings: (remote) =>
+        set((s) => {
+          if (!remote.updatedAt || new Date(remote.updatedAt) <= new Date(s.settings.updatedAt)) return {};
+          return { settings: { ...s.settings, ...remote } };
+        }),
+
+      clearPending: (col, ids) =>
+        set((s) => ({ pending: { ...s.pending, [col]: s.pending[col].filter((x) => !ids.includes(x)) } })),
+      clearSettingsPending: () => set({ settingsPending: false }),
+      markAllPending: () =>
+        set((s) => {
+          const p = emptyPending();
+          for (const c of COLLECTIONS) p[c] = Object.keys(s[c]);
+          return { pending: p, settingsPending: true };
+        }),
+      resetAll: () =>
+        set({ ...emptyTables(), settings: defaultSettings(), pending: emptyPending(), settingsPending: false, onboarded: false }),
+
+      toggleTask: (id, day) => {
+        const task = get().tasks[id];
+        if (!task) return;
+        if (task.recurrence.type === "none") {
+          get().update("tasks", id, { completedAt: task.completedAt ? null : nowISO() });
+        } else {
+          const has = task.completions.includes(day);
+          get().update("tasks", id, {
+            completions: has ? task.completions.filter((d) => d !== day) : [...task.completions, day],
+          });
+        }
+      },
+
+      toggleSessionItem: (sessionId, itemId, day) => {
+        const s = get().sessions[sessionId];
+        if (!s) return;
+        const done = s.checklistDone[day] ?? [];
+        const next = done.includes(itemId) ? done.filter((x) => x !== itemId) : [...done, itemId];
+        get().update("sessions", sessionId, { checklistDone: { ...s.checklistDone, [day]: next } });
+      },
+    }),
+    {
+      name: "trading-companion",
+      version: 1,
+      storage: createJSONStorage(() => localStorage),
+      skipHydration: true,
+      partialize: (s) => {
+        const { create: _c, update: _u, remove: _r, ...rest } = s;
+        void _c;
+        void _u;
+        void _r;
+        return rest;
+      },
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<AppState>;
+        const settings = { ...defaultSettings(), ...(p.settings ?? {}) };
+        // keep widget list in sync with known widgets
+        const known = new Set(DEFAULT_WIDGETS);
+        const existing = settings.widgets.filter((w) => known.has(w.id));
+        for (const id of DEFAULT_WIDGETS) if (!existing.find((w) => w.id === id)) existing.push({ id, visible: true });
+        settings.widgets = existing;
+        return { ...current, ...p, settings, pending: { ...emptyPending(), ...(p.pending ?? {}) } };
+      },
+    },
+  ),
+);
+
+/* ------------------------------- selectors -------------------------------- */
+
+export function alive<T extends { deletedAt: string | null }>(rec: Record<string, T>): T[] {
+  return Object.values(rec).filter((x) => !x.deletedAt);
+}

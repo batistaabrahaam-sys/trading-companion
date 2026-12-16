@@ -1,0 +1,117 @@
+# Trading Companion — Arquitectura (Etapa 1)
+
+Centro de control personal para traders: sesiones, reglas, tareas, notas, rutinas y
+reflexión. No es journal de operaciones ni plataforma de señales.
+
+## 1. Stack
+
+| Capa | Elección | Motivo |
+|---|---|---|
+| Framework | Next.js 16 (App Router, Turbopack, Cache Components) | SSR del shell, route handlers para backend seguro |
+| UI | React 19 + TypeScript estricto | |
+| Estilos | Tailwind CSS v4 + tokens CSS propios | Identidad "Liquid Glass" vía variables |
+| Componentes | Primitivos estilo shadcn/ui (Radix + CVA) en `src/components/ui` | Accesibles, sin plantilla genérica |
+| Microinteracciones | Framer Motion | Hover, layout, modales, listas |
+| Scroll cinematográfico | GSAP + ScrollTrigger + `@gsap/react` (`useGSAP`) | Parallax, image expansion, pinning |
+| Estado | Zustand (+ `persist`) | Local-first, rápido, sin boilerplate |
+| Fechas / DST | `date-fns` + `@date-fns/tz` | Sesiones definidas en zona horaria del mercado |
+| Datos remotos | Supabase (Auth + Postgres + RLS + Realtime) | Sincronización entre dispositivos |
+| IA | Anthropic SDK en route handler (`/api/ai`) | La clave nunca llega al cliente |
+| Gráficos | Recharts | Weekly Review |
+| Drag & drop | dnd-kit | Widgets reorganizables (ratón + táctil + teclado) |
+
+## 2. Decisiones arquitectónicas clave
+
+### 2.1 Local-first con sincronización opcional
+Toda la app lee/escribe en un store Zustand persistido (IndexedDB-free, `localStorage`).
+Cada entidad lleva `id`, `createdAt`, `updatedAt`, `deletedAt` (borrado lógico).
+
+- **Sin Supabase configurado** → "Modo local": los datos viven en el dispositivo. La UI lo
+  indica de forma explícita (no se finge sincronización).
+- **Con Supabase** → `SyncEngine` sube cambios (last-write-wins por `updatedAt`), descarga al
+  iniciar sesión y escucha Realtime para otros dispositivos.
+
+Ventaja: la UI nunca espera a la red, funciona offline (PWA) y el backend se puede cambiar
+sin tocar los módulos.
+
+### 2.2 Rutas privadas
+`src/proxy.ts` (sustituto de `middleware` en Next 16) refresca la sesión Supabase y redirige
+`/app/*` → `/login` si no hay usuario. Sin Supabase, `/app` funciona en modo local.
+
+### 2.3 IA segura
+`/api/ai` (Node runtime) usa `ANTHROPIC_API_KEY` del servidor. El cliente envía la
+conversación + un snapshot compacto de sus datos. El modelo usa herramientas:
+lectura (`get_tasks`, `get_rules`, `get_notes`, `get_sessions`, `get_day_summary`) se
+resuelven en el servidor sobre el snapshot; escritura (`create_note`, `create_task`,
+`create_checklist`) se devuelven como **acciones** que el cliente aplica al store (y que el
+SyncEngine propaga). Una sola vía de escritura → sin divergencias.
+
+### 2.4 Zonas horarias y horario de verano
+Una sesión se define como `{ timezone: "America/New_York", start: "09:30", end: "16:00", days }`.
+Para cada fecha se construye la hora en la zona del mercado con `TZDate` y se convierte a
+instante absoluto. Así Londres/Nueva York se mueven correctamente cuando cambian de horario
+(incluidas las semanas en que EE. UU. y Europa no coinciden). La UI muestra la hora en la
+zona del usuario (Settings).
+
+## 3. Estructura de carpetas
+
+```
+src/
+  app/
+    page.tsx                  Landing cinematográfica (GSAP)
+    login/                    Auth (Supabase) / entrar en modo local
+    app/                      Área privada (shell con navegación)
+      page.tsx                Dashboard
+      sessions/ rules/ tasks/ notes/ companion/
+      recap/ focus/ review/ settings/
+    api/ai/route.ts           IA (servidor)
+    auth/callback/route.ts    OAuth / magic link
+    manifest.ts               PWA
+  components/
+    ui/                       Primitivos (button, input, glass-panel, dialog, …)
+    shell/                    Sidebar, dock móvil, topbar
+    marketing/                Secciones de landing + efectos GSAP
+    dashboard/                Grid de widgets + widgets
+    sessions/ rules/ tasks/ notes/ ai/ …   Componentes por módulo
+  lib/
+    store/                    Zustand: slices por entidad + selectores
+    sync/                     SyncEngine Supabase
+    supabase/                 Clientes browser/server
+    time/                     Sesiones, DST, formateo
+    motion/                   Registro GSAP, hooks, presets Framer
+    ai/                       Herramientas y tipos de acciones
+  types/                      Modelos de dominio
+supabase/migrations/          SQL + RLS
+public/sw.js                  Service worker
+```
+
+## 4. Modelo de datos
+
+`Task` (title, priority, category, dueDate, recurrence, completedAt, completions[]),
+`Rule` (text, category, favorite, pinned), `Note` (content, tags[]),
+`TradingSession` (name, timezone, start, end, days[], color, checklist[], reminderMinutes),
+`Reminder` (title, at, repeat), `DailyGoal` (date, text, done),
+`Recap` (date, reflection, mood, wins, lessons), `Settings` (perfil, zona, tema, acento,
+widgets, notificaciones). Los hábitos = tareas recurrentes (su rejilla semanal alimenta
+Weekly Review y el widget de hábitos, como en la referencia).
+
+## 5. Estrategia de animaciones
+
+- **GSAP** solo en la landing y en cabeceras de módulos: parallax por capas
+  (`data-speed`), *image expansion* (scale + border-radius + clip-path con `scrub`),
+  pinning sólo en la sección de expansión, revelados por sección.
+- **Framer Motion** para el producto: entrada de widgets, listas (`AnimatePresence`),
+  modales, toggles, transiciones de página.
+- Regla: **una librería por elemento/propiedad**. Los nodos animados por GSAP no llevan
+  `motion.*`.
+- `useGSAP` con `scope` → `gsap.context` + `revert()` automático al desmontar.
+- `gsap.matchMedia()` para `prefers-reduced-motion` y variantes móvil/escritorio.
+- Sólo `transform`/`opacity`/`clip-path` (compositor). Sin pin en móvil cuando no aporta.
+- Framer: `MotionConfig reducedMotion="user"`.
+
+## 6. Hidratación
+Datos persistidos se leen tras montar (`useHydrated`) → el HTML del servidor muestra
+esqueletos, nunca datos distintos a los del cliente. Fechas/horas "ahora" sólo en cliente.
+
+## 7. Etapas
+1 Planificación · 2 Diseño visual · 3 Funcionalidades · 4 Supabase · 5 IA · 6 PWA · 7 Pruebas
