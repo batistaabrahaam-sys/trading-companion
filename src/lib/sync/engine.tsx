@@ -6,9 +6,18 @@ import { getSupabase } from "@/lib/supabase/client";
 import { useAppStore } from "@/lib/store";
 import { COLLECTIONS, type CollectionName, type Settings } from "@/types/domain";
 import { useSyncStatus } from "./status";
-import { fromRow, toRow } from "./mapping";
+import { fromRow, tableOf, toRow } from "./mapping";
 
 const OWNER_KEY = "tc-owner";
+
+/**
+ * Tables added by later migrations (e.g. 0002 ICT Knowledge) may not exist yet in
+ * a project that only ran 0001. Skip them instead of breaking the whole sync;
+ * their changes stay pending and upload once the migration runs.
+ */
+const missing = new Set<CollectionName>();
+const isMissingTable = (e: { code?: string; message?: string } | null) =>
+  !!e && (e.code === "42P01" || e.code === "PGRST205" || /does not exist|could not find the table/i.test(e.message ?? ""));
 const pullKey = (uid: string) => `tc-last-pull:${uid}`;
 
 async function pull(sb: SupabaseClient, userId: string) {
@@ -16,7 +25,12 @@ async function pull(sb: SupabaseClient, userId: string) {
   const started = new Date().toISOString();
   const store = useAppStore.getState();
   for (const col of COLLECTIONS) {
-    const { data, error } = await sb.from(col).select("*").gt("updated_at", since).limit(5000);
+    const { data, error } = await sb.from(tableOf(col)).select("*").gt("updated_at", since).limit(5000);
+    if (isMissingTable(error)) {
+      missing.add(col);
+      continue;
+    }
+    missing.delete(col);
     if (error) throw error;
     if (data?.length) store.applyRemote(col, data.map((r) => fromRow(r)) as never);
   }
@@ -30,9 +44,13 @@ async function push(sb: SupabaseClient, userId: string) {
   const s = useAppStore.getState();
   for (const col of COLLECTIONS) {
     const ids = s.pending[col];
-    if (!ids.length) continue;
+    if (!ids.length || missing.has(col)) continue;
     const snapshot = ids.map((id) => s[col][id]).filter(Boolean);
-    const { error } = await sb.from(col).upsert(snapshot.map((e) => toRow(e as unknown as Record<string, unknown>, userId)));
+    const { error } = await sb.from(tableOf(col)).upsert(snapshot.map((e) => toRow(e as unknown as Record<string, unknown>, userId)));
+    if (isMissingTable(error)) {
+      missing.add(col);
+      continue;
+    }
     if (error) throw error;
     // only clear the ones not modified again meanwhile
     const latest = useAppStore.getState()[col];
@@ -118,9 +136,10 @@ export function SyncEngine() {
 
       channel = sb.channel(`user-${user.id}`);
       for (const col of COLLECTIONS) {
+        if (missing.has(col)) continue;
         channel.on(
           "postgres_changes",
-          { event: "*", schema: "public", table: col, filter: `user_id=eq.${user.id}` },
+          { event: "*", schema: "public", table: tableOf(col), filter: `user_id=eq.${user.id}` },
           (payload) => {
             const row = payload.new as Record<string, unknown> | undefined;
             if (row && "id" in row) useAppStore.getState().applyRemote(col as CollectionName, [fromRow(row)] as never);

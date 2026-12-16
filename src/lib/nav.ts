@@ -14,6 +14,7 @@ import {
   BrainCircuit,
   AppWindow,
   LayoutGrid,
+  GraduationCap,
   type LucideIcon,
 } from "lucide-react";
 
@@ -51,6 +52,7 @@ export const NAV_TREE: NavEntry[] = [
       { href: "/app/rules", label: "Reglas", short: "Reglas", icon: ShieldCheck, hint: "Tu Rule Keeper personal" },
       { href: "/app/recap", label: "Session Recap", short: "Recap", icon: NotebookPen, hint: "Reflexión al cerrar la sesión" },
       { href: "/app/review", label: "Revisión semanal", short: "Semana", icon: BarChart3, hint: "Constancia y hábitos" },
+      { href: "/app/knowledge", label: "ICT Knowledge", short: "ICT", icon: GraduationCap, hint: "Biblioteca de vídeos con IA" },
     ],
   },
   { href: "/app/sessions", label: "Sesiones", short: "Sesiones", icon: Clock3, tour: "nav-sessions" },

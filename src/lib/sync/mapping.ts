@@ -15,3 +15,6 @@ export function fromRow<T>(row: Record<string, unknown>): T {
   }
   return out as T;
 }
+
+/** Postgres table for a store collection (camelCase collections map to snake_case tables). */
+export const tableOf = (col: string) => toSnake(col);

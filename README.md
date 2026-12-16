@@ -76,3 +76,20 @@ Arquitectura, garantías de actualización y pasos para las apps nativas: [`docs
 Shadow DOM) sólo en TradingView. Usa el mismo `/api/ai`: la extensión no contiene ninguna API key.
 Desde TradingView la IA sólo puede **consultar** datos (reglas, sesiones, tareas, notas); no crea
 ni modifica nada. Instalación, permisos y privacidad: [`extension/README.md`](extension/README.md).
+
+## ICT Knowledge Engine
+
+`/app/knowledge`: biblioteca de vídeos de creadores de YouTube (el primero, Micho NQ · `@Michonq`)
+con reproductor oficial, apuntes por minuto, transcripción y un tutor de IA que responde con la
+transcripción real de cada vídeo y cita el minuto exacto.
+
+| Variable (sólo servidor) | Para qué |
+|---|---|
+| `YOUTUBE_API_KEY` | **Obligatoria.** YouTube Data API v3: perfil, banner y todos los vídeos públicos del canal |
+| `ANTHROPIC_API_KEY` | AI Video Companion (la misma que usa AI Companion) |
+
+Con Supabase, ejecuta también `supabase/migrations/0002_ict_knowledge.sql` para sincronizar
+creadores, progreso, favoritos, apuntes, conversaciones y transcripciones entre dispositivos.
+Sin esa migración todo funciona en el dispositivo y se sube cuando las tablas existan.
+
+Detalles, flujo de transcripciones y límites: [`docs/ICT-KNOWLEDGE.md`](docs/ICT-KNOWLEDGE.md).

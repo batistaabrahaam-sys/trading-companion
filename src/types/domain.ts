@@ -87,6 +87,56 @@ export interface Recap extends BaseEntity {
   mood: 1 | 2 | 3 | 4 | 5 | null;
 }
 
+/* ------------------------------ ICT Knowledge ------------------------------ */
+
+/** A YouTube creator registered in ICT Knowledge Engine (profile data always comes from YouTube). */
+export interface Creator extends BaseEntity {
+  /** what the user registered: @handle, channel URL or UC… id */
+  input: string;
+  /** resolved by the YouTube Data API; null until first resolved */
+  channelId: string | null;
+  handle: string | null;
+  title: string | null;
+  thumbnailUrl: string | null;
+}
+
+/** Per-user state of one video: progress, watched, favourite, category overrides. One row per video. */
+export interface VideoState extends BaseEntity {
+  videoId: string;
+  channelId: string;
+  videoTitle: string;
+  progressSec: number;
+  durationSec: number;
+  watched: boolean;
+  lastWatchedAt: ISODateTime | null;
+  favorite: boolean;
+  /** user-chosen categories; null = automatic classification */
+  categories: string[] | null;
+}
+
+/** A note or bookmark tied to a moment of a video. */
+export interface VideoNote extends BaseEntity {
+  videoId: string;
+  channelId: string;
+  videoTitle: string;
+  kind: "note" | "bookmark";
+  content: string;
+  /** seconds into the video; null = general note */
+  timeSec: number | null;
+}
+
+/** One turn of the AI Video Companion conversation. */
+export interface VideoMessage extends BaseEntity {
+  videoId: string;
+  channelId: string;
+  role: "user" | "assistant";
+  /** user text, or a plain-text rendering of the answer */
+  content: string;
+  /** structured answer (assistant only) */
+  answer: unknown | null;
+  mode: string;
+}
+
 export type AccentName = "blue" | "emerald" | "cyan" | "violet" | "orange";
 
 export type WidgetId =
@@ -126,6 +176,10 @@ export type EntityCollections = {
   reminders: Reminder;
   goals: DailyGoal;
   recaps: Recap;
+  creators: Creator;
+  videoStates: VideoState;
+  videoNotes: VideoNote;
+  videoMessages: VideoMessage;
 };
 
 export type CollectionName = keyof EntityCollections;
@@ -137,4 +191,8 @@ export const COLLECTIONS: CollectionName[] = [
   "reminders",
   "goals",
   "recaps",
+  "creators",
+  "videoStates",
+  "videoNotes",
+  "videoMessages",
 ];
