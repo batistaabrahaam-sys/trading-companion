@@ -33,6 +33,7 @@ import { RemindersWidget } from "./widgets/reminders";
 import { RuleWidget } from "./widgets/rule";
 import { CompanionWidget } from "./widgets/companion";
 import { HabitsWidget } from "./widgets/habits";
+import { VolatilityWidget } from "./widgets/volatility";
 
 export const WIDGET_META: Record<WidgetId, { label: string; render: () => React.ReactNode }> = {
   "next-session": { label: "Próxima sesión", render: () => <NextSessionWidget /> },
@@ -45,6 +46,7 @@ export const WIDGET_META: Record<WidgetId, { label: string; render: () => React.
   companion: { label: "AI Companion", render: () => <CompanionWidget /> },
   habits: { label: "Hábitos de la semana", render: () => <HabitsWidget /> },
   activity: { label: "Actividad reciente", render: () => <ActivityWidget /> },
+  volatility: { label: "NQ Volatility Monitor", render: () => <VolatilityWidget /> },
 };
 
 function SortableWidget({ id, editing, onHide, index }: { id: WidgetId; editing: boolean; onHide: () => void; index: number }) {

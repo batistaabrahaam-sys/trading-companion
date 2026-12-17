@@ -149,7 +149,8 @@ export type WidgetId =
   | "rule"
   | "companion"
   | "habits"
-  | "activity";
+  | "activity"
+  | "volatility";
 
 export interface Settings {
   displayName: string;
