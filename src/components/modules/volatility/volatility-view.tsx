@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { ErrorState, GlassPanel, PanelHeader, Skeleton } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
 import { LEVEL_META, LevelBadge, PercentileMeter, SourceStatus, fmtClock, fmtDay, fmtNum, fmtSigned, ordinal } from "./parts";
-import { VolChart } from "./vol-chart";
 
 function Stat({
   label,
@@ -225,8 +224,7 @@ export function VolatilityView() {
             </GlassPanel>
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] [&>*]:min-w-0">
-            <VolChart data={data} />
+          <div className="grid gap-4 [&>*]:min-w-0">
             <GlassPanel aria-label="Interpretación">
               <PanelHeader title="Qué significa" subtitle="Lectura automática de los datos, sin predicciones" icon={<Lightbulb />} />
               {data.interpretation.length ? (
