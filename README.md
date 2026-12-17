@@ -99,11 +99,13 @@ Detalles, flujo de transcripciones y límites: [`docs/ICT-KNOWLEDGE.md`](docs/IC
 `/app/volatility` y widget «NQ Volatility Monitor» en el inicio: VXN y su variación, ATR(14) de NQ,
 rango diario, ATR frente a su media anual, estado (baja / media / alta) por percentiles del
 último año, interpretación en lenguaje sencillo (sin predicciones de dirección) e histórico.
+Incluye un mapa de mercado del S&P 500 / Nasdaq-100 (sector → industria → acción) y el treemap
+«Volatility History»: una sesión CME por bloque, tamaño = rango diario, color = percentil.
 
 | Variable (sólo servidor) | Para qué |
 |---|---|
 | — | VXN: CSV oficial de Cboe, gratis y sin clave |
 | `DATABENTO_API_KEY` | NQ (recomendado): futuros CME Globex oficiales |
-| `FMP_API_KEY` | NQ (alternativa con plan gratuito): símbolo `NQUSD` de Financial Modeling Prep |
+| `FMP_API_KEY` | Mapa de mercado (cotizaciones y constituyentes) y NQ alternativo (`NQUSD`) de Financial Modeling Prep |
 
 Sin clave de NQ el monitor funciona sólo con el VXN y lo indica. Detalles: [`docs/VOLATILITY.md`](docs/VOLATILITY.md).

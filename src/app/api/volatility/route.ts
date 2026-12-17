@@ -1,6 +1,7 @@
 import { requireUserIfCloud } from "@/lib/supabase/guard";
-import { interpret, LOOKBACK, nqStats, tercileBands, volState, vxnStats } from "@/lib/volatility/compute";
-import { loadNq, loadVxn, NQ_SOURCES, nqProvider, sourceInfo, VXN_SOURCE, type Cached } from "@/lib/volatility/sources";
+import { dayRecords, interpret, LOOKBACK, nqStats, tercileBands, volState, vxnStats } from "@/lib/volatility/compute";
+import { isPartialSession } from "@/lib/volatility/sessions";
+import { loadNq, loadVxn, NQ_SOURCES, nqProvider, nqSessionMode, SESSION_LABEL, sourceInfo, VXN_SOURCE, type Cached } from "@/lib/volatility/sources";
 import type { Bar, SourceInfo, VolatilitySnapshot } from "@/lib/volatility/types";
 
 export const dynamic = "force-dynamic";
@@ -32,9 +33,9 @@ export async function GET(req: Request) {
   const err = (r: PromiseSettledResult<unknown>) => (r.status === "rejected" ? (r.reason instanceof Error ? r.reason.message : "Fuente no disponible") : null);
 
   const vxnBars = vxnRes?.value ?? [];
-  const today = new Date().toISOString().slice(0, 10);
   const nqAll = nqRes?.value ?? [];
-  const partial = nqAll.length && nqAll[nqAll.length - 1].date >= today ? nqAll[nqAll.length - 1] : null;
+  // A session that has not closed (17:00 New York) is never ranked as if it were a full day.
+  const partial = nqAll.length && isPartialSession(nqAll[nqAll.length - 1]) ? nqAll[nqAll.length - 1] : null;
   const nqBars = partial ? nqAll.slice(0, -1) : nqAll;
 
   const vxn = vxnStats(vxnBars);
@@ -71,6 +72,8 @@ export async function GET(req: Request) {
     },
     bands: { vxn: tercileBands(vxnWindow), atr: tercileBands(nq.atrWindow) },
     sources,
+    days: nq.stats ? dayRecords(nqBars, vxnBars) : [],
+    session: provider ? { mode: nqSessionMode(provider), label: SESSION_LABEL[nqSessionMode(provider)] } : null,
   };
   return Response.json(body, { headers: { "cache-control": "private, max-age=60" } });
 }

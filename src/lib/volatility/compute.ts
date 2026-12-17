@@ -1,4 +1,4 @@
-import type { Bar, NqStats, SeriesPoint, Trend, VolLevel, VolState, VxnStats } from "./types";
+import type { Bar, DayClass, DayRecord, NqStats, SeriesPoint, Trend, VolLevel, VolState, VxnStats } from "./types";
 
 /**
  * Pure statistics for the NQ Volatility Monitor. Every threshold is derived
@@ -71,7 +71,8 @@ export function vxnStats(bars: Bar[], lookback = LOOKBACK): VxnStats | null {
   const c5 = closes.length > 5 ? closes[closes.length - 6] : null;
   const change5dPct = c5 ? ((last.close - c5) / c5) * 100 : null;
   // Rising when both the short-term change and the position vs. its 20-session mean agree; falling when both agree the other way.
-  const trend: Trend = change5dPct != null && change5dPct > 0 && last.close > mean20 ? "up" : change5dPct != null && change5dPct < 0 && last.close < mean20 ? "down" : "mixed";
+  const trend: Trend =
+    change5dPct != null && change5dPct > 0 && last.close > mean20 ? "up" : change5dPct != null && change5dPct < 0 && last.close < mean20 ? "down" : "mixed";
   return {
     date: last.date,
     close: last.close,
@@ -135,6 +136,52 @@ export function nqStats(bars: Bar[], partial: Bar | null = null, lookback = LOOK
   };
 }
 
+/** Range classes for the history treemap: terciles of the trailing year, with the top decile split out as "extreme". */
+export const dayClassOf = (pct: number): DayClass => (pct < 100 / 3 ? "low" : pct < 200 / 3 ? "normal" : pct < 90 ? "high" : "extreme");
+
+export const HISTORY_DAYS = 90;
+
+/**
+ * Per-session records for the last `count` complete sessions. Each range is
+ * ranked against the `lookback` sessions that end on that day (itself included),
+ * i.e. against the history that existed at the time, never against later data.
+ * Sessions with fewer than 30 earlier sessions to compare against are left out.
+ */
+export function dayRecords(bars: Bar[], vxnBars: Bar[] = [], count = HISTORY_DAYS, lookback = LOOKBACK): DayRecord[] {
+  if (bars.length < 30) return [];
+  const atr = wilderAtr(trueRanges(bars));
+  const ranges = bars.map((b) => b.high - b.low);
+  const vxn = new Map(vxnBars.map((b) => [b.date, b.close]));
+  const out: DayRecord[] = [];
+  for (let i = Math.max(29, bars.length - count); i < bars.length; i++) {
+    const b = bars[i];
+    const window = ranges.slice(Math.max(0, i - lookback + 1), i + 1);
+    const range = ranges[i];
+    const pct = percentileRank(window, range);
+    const prev = ranges.slice(Math.max(0, i - 20), i);
+    const avg20 = prev.length === 20 ? mean(prev) : null;
+    out.push({
+      date: b.date,
+      open: b.open,
+      high: b.high,
+      low: b.low,
+      close: b.close,
+      range,
+      rangePctOfClose: (range / b.close) * 100,
+      atr: Number.isFinite(atr[i]) ? atr[i] : null,
+      pct,
+      cls: dayClassOf(pct),
+      avg20,
+      vsAvg20: avg20 ? (range / avg20 - 1) * 100 : null,
+      vxn: vxn.get(b.date) ?? null,
+      hours: b.hours ?? null,
+      roll: !!b.roll,
+      lookback: window.length,
+    });
+  }
+  return out;
+}
+
 /** Composite state: mean of the implied (VXN) and realised (ATR) percentiles that are available. */
 export function volState(vxn: VxnStats | null, nq: NqStats | null): VolState | null {
   const parts: { k: "vxn" | "atr"; p: number }[] = [];
@@ -159,10 +206,17 @@ export function interpret(vxn: VxnStats | null, nq: NqStats | null, state: VolSt
         `Equivale a un movimiento esperado de ±${fmt(vxn.impliedDailyPct)} % al día (una desviación típica), sin indicar dirección.`,
     );
     if (vxn.trend === "up")
-      out.push(`Las expectativas de volatilidad están aumentando: el VXN ${vxn.change5dPct != null ? `subió ${fmt(vxn.change5dPct, 1)} % en 5 sesiones y ` : ""}está por encima de su media de 20 sesiones (${fmt(vxn.mean20)}).`);
+      out.push(
+        `Las expectativas de volatilidad están aumentando: el VXN ${vxn.change5dPct != null ? `subió ${fmt(vxn.change5dPct, 1)} % en 5 sesiones y ` : ""}está por encima de su media de 20 sesiones (${fmt(vxn.mean20)}).`,
+      );
     else if (vxn.trend === "down")
-      out.push(`Las expectativas de volatilidad están disminuyendo: el VXN ${vxn.change5dPct != null ? `bajó ${fmt(Math.abs(vxn.change5dPct), 1)} % en 5 sesiones y ` : ""}está por debajo de su media de 20 sesiones (${fmt(vxn.mean20)}).`);
-    else out.push(`Las expectativas de volatilidad no muestran una tendencia clara: el cambio de 5 sesiones y la media de 20 sesiones (${fmt(vxn.mean20)}) apuntan en direcciones distintas.`);
+      out.push(
+        `Las expectativas de volatilidad están disminuyendo: el VXN ${vxn.change5dPct != null ? `bajó ${fmt(Math.abs(vxn.change5dPct), 1)} % en 5 sesiones y ` : ""}está por debajo de su media de 20 sesiones (${fmt(vxn.mean20)}).`,
+      );
+    else
+      out.push(
+        `Las expectativas de volatilidad no muestran una tendencia clara: el cambio de 5 sesiones y la media de 20 sesiones (${fmt(vxn.mean20)}) apuntan en direcciones distintas.`,
+      );
   }
   if (nq) {
     const side = nq.rangePct >= 50 ? "por encima" : "por debajo";
@@ -182,7 +236,10 @@ export function interpret(vxn: VxnStats | null, nq: NqStats | null, state: VolSt
           : "NQ se está moviendo más de lo que descuentan las opciones (volatilidad realizada por encima de la implícita).",
       );
   }
-  if (state) out.push(`Entorno global: volatilidad ${LEVEL_WORD[state.level]} (${ord(state.pct)} combinado${state.basis.length === 1 ? `, solo con ${state.basis[0] === "vxn" ? "VXN" : "ATR de NQ"}` : ""}). Describe cuánto se mueve el mercado, no hacia dónde.`);
+  if (state)
+    out.push(
+      `Entorno global: volatilidad ${LEVEL_WORD[state.level]} (${ord(state.pct)} combinado${state.basis.length === 1 ? `, solo con ${state.basis[0] === "vxn" ? "VXN" : "ATR de NQ"}` : ""}). Describe cuánto se mueve el mercado, no hacia dónde.`,
+    );
   return out;
 }
 
@@ -191,7 +248,12 @@ export function interpret(vxn: VxnStats | null, nq: NqStats | null, state: VolSt
 /** Cboe daily prices CSV: DATE(MM/DD/YYYY),OPEN,HIGH,LOW,CLOSE */
 export function parseCboeCsv(csv: string): Bar[] {
   const lines = csv.trim().split(/\r?\n/);
-  const head = lines.shift()?.toUpperCase().split(",").map((s) => s.trim()) ?? [];
+  const head =
+    lines
+      .shift()
+      ?.toUpperCase()
+      .split(",")
+      .map((s) => s.trim()) ?? [];
   const ix = (k: string) => head.indexOf(k);
   const [d, o, h, l, c] = ["DATE", "OPEN", "HIGH", "LOW", "CLOSE"].map(ix);
   if (d < 0 || c < 0) throw new Error("Formato de CSV de Cboe inesperado");
