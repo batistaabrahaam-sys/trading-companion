@@ -2,6 +2,7 @@
 
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/store";
+import { dayKey } from "@/lib/time";
 import type { Book, BookMark, BookNote, BookStatus } from "@/types/domain";
 import { deleteFiles, getText, saveLocalFile, saveText, uploadFile } from "./files";
 import type { ImportDraft } from "./import";
@@ -118,7 +119,11 @@ export function markOpened(bookId: string) {
 
 export function addReadingTime(bookId: string, seconds: number) {
   const b = store().books[bookId];
-  if (b && seconds > 0) updateBook(bookId, { readingSeconds: Math.round(b.readingSeconds + seconds) });
+  if (!b || seconds <= 0) return;
+  const day = dayKey(new Date(), store().settings.timezone);
+  const log = { ...(b.readingLog ?? {}) };
+  log[day] = Math.round((log[day] ?? 0) + seconds);
+  updateBook(bookId, { readingSeconds: Math.round(b.readingSeconds + seconds), readingLog: log });
 }
 
 /* ------------------------------ marks & notes ----------------------------- */

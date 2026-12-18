@@ -52,6 +52,15 @@ Cada ejercicio tiene nombre, grupo muscular, si es calistenia, series (repeticio
 opcional), técnica/control del 1 al 5 y notas. El catálogo (`src/lib/gym/catalog.ts`) sugiere
 ejercicios de Pecho, Espalda, Hombros, Bíceps, Tríceps, Piernas y Abdomen, más calistenia.
 
+Ningún campo es obligatorio. Al guardar se descartan sólo los ejercicios vacíos (sin nombre, series,
+notas ni datos de cardio) y las series sin repeticiones ni peso. Si falta el título se usa
+«Entrenamiento» o los grupos trabajados.
+
+**Cardio.** «Añadir cardio» crea un bloque con minutos, distancia (km) e intensidad (suave, moderada
+o intensa), todos opcionales. Se guarda en el mismo jsonb (`exercises[].cardio`), así que no
+necesita migración. El catálogo sugiere correr, cinta, caminar, bicicleta, elíptica, remo,
+natación, saltar la cuerda, escaladora y HIIT.
+
 ### Progresión (`src/lib/gym/progress.ts`)
 
 Todo se calcula de forma determinista a partir de los registros, así que es igual en todos los
@@ -65,12 +74,26 @@ dispositivos.
 | Mejora personal con técnica ≥ 3/5 | +15 |
 | Semana constante (2+ entrenamientos) | +40 |
 | Semana sólida (3+ entrenamientos) | +20 extra |
+| Cardio de 20 minutos o más | +10 |
 | Objetivo cumplido | +100 |
 | Logro desbloqueado | 25–250 |
 
 - Niveles: pasar del nivel *n* al *n+1* cuesta `100 + 50·(n−1)` XP.
-- Rangos: Bronce (0), Plata (600 XP), Oro (2.000), Diamante (5.000) y Élite (10.000). Cada rango
-  exige además retos de constancia, técnica, variedad muscular, mejoras y objetivos.
+- Un entrenamiento vacío (sin duración ni ejercicios con datos) se guarda, pero no suma XP.
+- **Pines mensuales** (sustituyen a los rangos): cada mes empieza de cero y gana su propio pin con el
+  XP de ese mes (sin contar logros) y unos retos del mes:
+
+  | Pin | XP del mes | Retos del mes |
+  |---|---|---|
+  | Bronce | 0 | 1 entrenamiento |
+  | Plata | 400 | 4 entrenamientos |
+  | Oro | 900 | 8 entrenamientos, 2 semanas constantes |
+  | Platino | 1.500 | 10 entrenamientos, 3 semanas constantes, 5 grupos musculares |
+  | Diamante | 2.200 | 12 entrenamientos, 4 semanas constantes, 6 grupos, técnica media 3,5 |
+  | Élite | 3.000 | 16 entrenamientos, 4 semanas constantes, 7 grupos, técnica 4, 3 mejoras |
+
+  Los meses cerrados quedan en «Tu colección de pines» (pestaña «Pines y logros»). Los niveles y
+  los logros siguen siendo acumulativos.
 - La constancia se mide por semanas, no por días seguidos: los descansos son parte del entreno.
 - Seguridad: no hay récords de máximo (1RM). Las mejoras sólo cuentan con buena técnica. El
   formulario avisa si el peso sube más de un 10 % sobre el mejor registro.
@@ -81,7 +104,7 @@ dispositivos.
 
 | Colección (tabla) | Qué guarda |
 |---|---|
-| `gymWorkouts` (`gym_workouts`) | Entrenamientos con sus ejercicios y series (jsonb) |
+| `gymWorkouts` (`gym_workouts`) | Entrenamientos con sus ejercicios, series y cardio (jsonb) |
 | `gymGoals` (`gym_goals`) | Objetivos personales y cuándo se cumplieron |
 | `gymProfiles` (`gym_profiles`) | Perfil deportivo y qué celebraciones ya se mostraron |
 

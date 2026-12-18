@@ -13,8 +13,10 @@ import { useAppStore } from "@/lib/store";
 import { useCollection, useHydrated, useToday } from "@/lib/store/hooks";
 import { computeStats, goalProgress, type GymStats } from "@/lib/gym/progress";
 import { ensureProfile, deleteGoal, markGoal, updateProfile, GYM_PROFILE_ID } from "@/lib/gym/actions";
+import { cardioSummary, entryName } from "@/lib/gym/catalog";
 import type { GymGoal, GymProfile, GymWorkout, ISODate } from "@/types/domain";
-import { RankBadge } from "./rank-badge";
+import { PinBadge } from "@/components/ui/pin-badge";
+import { PIN_META, monthLabel } from "@/lib/progress/pins";
 import { MuscleMap } from "./muscle-map";
 import { WeeklyActivityChart } from "./gym-charts";
 import { WorkoutEditor, type EditorSeed } from "./workout-editor";
@@ -28,7 +30,7 @@ const TABS: { value: Tab; label: string }[] = [
   { value: "workouts", label: "Entrenos" },
   { value: "muscles", label: "Músculos" },
   { value: "stats", label: "Estadísticas" },
-  { value: "ranks", label: "Rangos y logros" },
+  { value: "ranks", label: "Pines y logros" },
   { value: "profile", label: "Perfil" },
 ];
 
@@ -69,17 +71,18 @@ export function GymZone() {
     if (!stats || !profile) return null;
     const seen = new Set(profile.celebratedAchievements);
     const achievements = stats.achievements.filter((a) => a.unlocked && !seen.has(a.id));
-    const rank = stats.rank.current.id !== "bronze" && !seen.has(`rank:${stats.rank.current.id}`) ? stats.rank.current : undefined;
+    const mp = stats.monthPin;
+    const pin = mp.pin && !seen.has(`pin:${mp.month}:${mp.pin}`) ? { tier: mp.pin, month: mp.month } : undefined;
     const level = stats.level.level > profile.celebratedLevel ? stats.level.level : undefined;
-    if (!achievements.length && !rank && !level) return null;
-    return { achievements, rank, level };
+    if (!achievements.length && !pin && !level) return null;
+    return { achievements, pin, level };
   }, [stats, profile]);
   const closeCelebration = () => {
     if (!stats || !profile) return;
     updateProfile({
       celebratedLevel: Math.max(profile.celebratedLevel, stats.level.level),
       celebratedAchievements: [
-        ...new Set([...profile.celebratedAchievements, ...stats.achievements.filter((a) => a.unlocked).map((a) => a.id), ...(stats.rank.current.id !== "bronze" ? [`rank:${stats.rank.current.id}`] : [])]),
+        ...new Set([...profile.celebratedAchievements, ...stats.achievements.filter((a) => a.unlocked).map((a) => a.id), ...(stats.monthPin.pin ? [`pin:${stats.monthPin.month}:${stats.monthPin.pin}`] : [])]),
       ],
     });
   };
@@ -93,7 +96,7 @@ export function GymZone() {
       <PageHeader
         eyebrow="Gym Zone"
         title="Entrena con constancia, progresa con técnica"
-        description="Registra tus entrenamientos, sigue cada grupo muscular y sube de rango a tu ritmo."
+        description="Registra tus entrenamientos, sigue cada grupo muscular y gana un pin nuevo cada mes."
         actions={
           <Button variant="primary" onClick={() => open({})}>
             <Plus /> Registrar entrenamiento
@@ -147,7 +150,7 @@ function SafetyNote() {
       <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[rgb(var(--emerald))]" />
       <span>
         Gym Zone premia la constancia, la técnica y el progreso gradual. No busques tu máximo: elige pesos que puedas controlar en todas las repeticiones, descansa entre sesiones y consulta a un profesional si tienes dolor o
-        una lesión. Tu peso corporal, altura o apariencia nunca cuentan para el rango.
+        una lesión. Tu peso corporal, altura o apariencia nunca cuentan para tus pines.
       </span>
     </p>
   );
@@ -176,7 +179,9 @@ function Dashboard({
   const [goalOpen, setGoalOpen] = useState(false);
   const weeklyGoal = goals.find((g) => g.kind === "weekly-workouts");
   const weekTarget = weeklyGoal?.target ?? 3;
-  const { rank, level } = stats;
+  const { monthPin: mp, level } = stats;
+  const pinColor = mp.pin ? PIN_META[mp.pin].color : "var(--emerald)";
+  const month = monthLabel(mp.month, { year: false });
   const name = profile?.username || "Atleta";
   const recentUnlocked = stats.achievements.filter((a) => a.unlocked).slice(-4).reverse();
   const exerciseNames = [...stats.exerciseHistory.values()].map((h) => h.name);
@@ -184,16 +189,16 @@ function Dashboard({
 
   return (
     <div className="space-y-5">
-      {/* hero: profile, level, rank */}
+      {/* hero: profile, level, monthly pin */}
       <GlassPanel className="relative overflow-hidden">
-        <div className="pointer-events-none absolute -top-24 -right-20 size-80 rounded-full blur-3xl" style={{ background: `rgb(${rank.current.color} / 0.18)` }} aria-hidden />
+        <div className="pointer-events-none absolute -top-24 -right-20 size-80 rounded-full blur-3xl" style={{ background: `rgb(${pinColor} / 0.18)` }} aria-hidden />
         <div className="pointer-events-none absolute -bottom-28 -left-10 size-72 rounded-full bg-[rgb(var(--emerald)/0.12)] blur-3xl" aria-hidden />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center">
           <div className="flex min-w-0 flex-1 items-center gap-4">
-            <RankBadge id={rank.current.id} color={rank.current.color} size={84} label={`Rango ${rank.current.name}`} />
+            <PinBadge tier={mp.pin ?? "bronze"} locked={!mp.pin} icon={Dumbbell} size={84} label={mp.pin ? `Pin de ${month}: ${PIN_META[mp.pin].name}` : `Sin pin en ${month} todavía`} />
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-semibold tracking-[0.16em] uppercase" style={{ color: `rgb(${rank.current.color})` }}>
-                Rango {rank.current.name}
+              <p className="text-[11px] font-semibold tracking-[0.16em] uppercase" style={{ color: `rgb(${pinColor})` }}>
+                {mp.pin ? `Pin ${PIN_META[mp.pin].name} · ${month}` : `Pin de ${month}: entrena para ganarlo`}
               </p>
               <h2 className="truncate font-display text-2xl font-semibold tracking-tight">{name}</h2>
               <p className="text-xs text-muted">
@@ -210,8 +215,8 @@ function Dashboard({
                   <motion.div className="h-full rounded-full bg-[rgb(var(--emerald))]" initial={{ width: 0 }} animate={{ width: `${level.pct * 100}%` }} transition={{ duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }} />
                 </div>
                 <p className="mt-1.5 text-[11px] text-muted">
-                  {stats.xp} XP en total
-                  {rank.next ? ` · ${Math.max(0, rank.next.xp - stats.xp)} XP para ${rank.next.name}` : " · Rango máximo"}
+                  {stats.xp} XP en total · {mp.xp} XP este mes
+                  {mp.next ? ` · ${Math.max(0, mp.next.xp - mp.xp)} XP para ${PIN_META[mp.next.id].name}` : " · Pin máximo del mes"}
                 </p>
               </div>
             </div>
@@ -248,10 +253,18 @@ function Dashboard({
               <ul className="space-y-1.5">
                 {stats.lastWorkout.exercises.slice(0, 5).map((e) => (
                   <li key={e.id} className="flex items-center justify-between gap-2 text-[13px]">
-                    <span className="truncate">{e.name}</span>
+                    <span className="truncate">{entryName(e)}</span>
                     <span className="shrink-0 text-xs text-muted tabular-nums">
-                      {e.sets.length}×{Math.round(e.sets.reduce((a, s) => a + s.reps, 0) / e.sets.length)}
-                      {e.sets.some((s) => s.weightKg) ? ` · ${Math.max(...e.sets.map((s) => s.weightKg ?? 0))} kg` : ""}
+                      {e.muscle === "cardio" ? (
+                        cardioSummary(e)
+                      ) : e.sets.length ? (
+                        <>
+                          {e.sets.length}×{Math.round(e.sets.reduce((a, s) => a + s.reps, 0) / e.sets.length)}
+                          {e.sets.some((s) => s.weightKg) ? ` · ${Math.max(...e.sets.map((s) => s.weightKg ?? 0))} kg` : ""}
+                        </>
+                      ) : (
+                        "—"
+                      )}
                     </span>
                   </li>
                 ))}

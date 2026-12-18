@@ -37,19 +37,33 @@ export function updateProfile(patch: Partial<GymProfile>) {
 /* -------------------------------- workouts -------------------------------- */
 export const newEntryId = () => uid();
 
-/** Drops empty sets and clamps values; never invents data. */
+const clampNum = (v: number | null | undefined, max: number, step: number) =>
+  v != null && Number.isFinite(v) && v > 0 ? Math.min(max, Number((Math.round(v / step) * step).toFixed(2))) : null;
+
+/**
+ * Drops empty sets and clamps values; never invents data. No field is required:
+ * an exercise is kept when it has a name, a set, cardio data or a note.
+ */
 export function cleanEntries(entries: GymExerciseEntry[]): GymExerciseEntry[] {
   return entries
-    .map((e) => ({
-      ...e,
-      name: e.name.trim().slice(0, 80),
-      notes: e.notes.trim().slice(0, 500),
-      technique: Math.min(5, Math.max(1, Math.round(e.technique))),
-      sets: e.sets
-        .filter((s) => Number.isFinite(s.reps) && s.reps > 0)
-        .map((s) => ({ reps: Math.min(999, Math.round(s.reps)), weightKg: s.weightKg != null && s.weightKg > 0 ? Math.min(1000, Math.round(s.weightKg * 4) / 4) : null })),
-    }))
-    .filter((e) => e.name && e.sets.length);
+    .map((e): GymExerciseEntry => {
+      const cardio = e.muscle === "cardio";
+      const c = cardio ? (e.cardio ?? null) : null;
+      return {
+        ...e,
+        name: e.name.trim().slice(0, 80),
+        notes: e.notes.trim().slice(0, 500),
+        calisthenics: cardio ? false : e.calisthenics,
+        technique: Math.min(5, Math.max(1, Math.round(e.technique))),
+        sets: cardio
+          ? []
+          : e.sets
+              .filter((s) => (Number.isFinite(s.reps) && s.reps > 0) || (s.weightKg ?? 0) > 0)
+              .map((s) => ({ reps: Number.isFinite(s.reps) && s.reps > 0 ? Math.min(999, Math.round(s.reps)) : 0, weightKg: clampNum(s.weightKg, 1000, 0.25) })),
+        cardio: cardio ? { minutes: clampNum(c?.minutes, 1440, 1), distanceKm: clampNum(c?.distanceKm, 1000, 0.01), intensity: c?.intensity ?? null } : null,
+      };
+    })
+    .filter((e) => e.name || e.sets.length || e.notes || (e.cardio && (e.cardio.minutes || e.cardio.distanceKm || e.cardio.intensity)));
 }
 
 export function saveWorkout(data: Omit<GymWorkout, "id" | "createdAt" | "updatedAt" | "deletedAt">, id?: string): GymWorkout {

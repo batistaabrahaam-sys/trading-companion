@@ -21,8 +21,7 @@ import type { WidgetId } from "@/types/domain";
 import { Button } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/ui/panel";
 import { WidgetEditContext } from "./edit-context";
-import { DashboardHero, DashboardTopbar, RulePanel, SummaryPanel } from "./hero";
-import { QuickActions } from "./quick-actions";
+import { DashboardHero, DashboardTopbar, MonthPanel, RulePanel } from "./hero";
 import { ActivityWidget } from "./widgets/activity";
 import { NextSessionWidget } from "./widgets/next-session";
 import { SessionClocksWidget } from "./widgets/session-clocks";
@@ -100,17 +99,14 @@ export function Dashboard() {
   return (
     <div>
       <DashboardTopbar />
-      <div className="mb-8 grid grid-cols-1 gap-4 xl:grid-cols-12" data-tour="dashboard">
-        <div className="xl:col-span-8 xl:row-start-1">
+      <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12" data-tour="dashboard">
+        <div className="md:col-span-2 xl:col-span-4">
           <DashboardHero />
         </div>
-        <div className="xl:col-span-4 xl:col-start-9 xl:row-span-3 xl:row-start-1">
-          <SummaryPanel />
+        <div className="xl:col-span-4">
+          <MonthPanel />
         </div>
-        <div className="xl:col-span-8 xl:row-start-3">
-          <QuickActions />
-        </div>
-        <div className="xl:col-span-8 xl:row-start-2">
+        <div className="md:col-span-1 xl:col-span-4">
           <RulePanel />
         </div>
       </div>

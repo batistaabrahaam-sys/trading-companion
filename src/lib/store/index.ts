@@ -9,9 +9,12 @@ import {
   type ID,
   type ISODate,
   type Settings,
+  type Task,
+  type TaskState,
   type WidgetId,
 } from "@/types/domain";
 import { browserTimezone } from "@/lib/time";
+import { DEFAULT_APPEARANCE, DEFAULT_MONTHLY, normalizeAppearance, normalizeMonthly } from "@/lib/appearance";
 import { defaultWidgetStudio, normalizeWidgetStudio } from "@/lib/widgets/config";
 
 export function uid(): string {
@@ -59,6 +62,8 @@ export const defaultSettings = (): Settings => ({
   tourDone: false,
   widgetStudio: defaultWidgetStudio(),
   bookReader: { zoom: 1, fontScale: 100, theme: "dark" },
+  monthly: DEFAULT_MONTHLY,
+  appearance: DEFAULT_APPEARANCE,
   updatedAt: new Date(0).toISOString(),
 });
 
@@ -96,6 +101,8 @@ export interface AppState extends Tables {
 
   /** domain helpers */
   toggleTask: (id: ID, day: ISODate) => void;
+  /** En progreso / Hecho / Suspendido. "done" completes the task (for `day` if it is recurring). */
+  setTaskState: (id: ID, day: ISODate, state: TaskState) => void;
   toggleSessionItem: (sessionId: ID, itemId: ID, day: ISODate) => void;
 }
 
@@ -216,7 +223,14 @@ export const useAppStore = create<AppState>()(
         set((s) => {
           if (!remote.updatedAt || new Date(remote.updatedAt) <= new Date(s.settings.updatedAt)) return {};
           const next = { ...s.settings, ...remote };
-          return { settings: { ...next, widgetStudio: normalizeWidgetStudio(next.widgetStudio) } };
+          return {
+            settings: {
+              ...next,
+              widgetStudio: normalizeWidgetStudio(next.widgetStudio),
+              monthly: normalizeMonthly(next.monthly),
+              appearance: normalizeAppearance(next.appearance),
+            },
+          };
         }),
 
       clearPending: (col, ids) =>
@@ -242,6 +256,23 @@ export const useAppStore = create<AppState>()(
             completions: has ? task.completions.filter((d) => d !== day) : [...task.completions, day],
           });
         }
+      },
+
+      setTaskState: (id, day, state) => {
+        const task = get().tasks[id];
+        if (!task) return;
+        const recurring = task.recurrence.type !== "none";
+        const done = recurring ? task.completions.includes(day) : !!task.completedAt;
+        const patch: Partial<Task> = { status: state === "suspended" ? "suspended" : "active" };
+        if (state === "done" && !done) {
+          if (recurring) patch.completions = [...task.completions, day];
+          else patch.completedAt = nowISO();
+        }
+        if (state === "progress" && done) {
+          if (recurring) patch.completions = task.completions.filter((d) => d !== day);
+          else patch.completedAt = null;
+        }
+        get().update("tasks", id, patch);
       },
 
       toggleSessionItem: (sessionId, itemId, day) => {
@@ -292,6 +323,8 @@ export const useAppStore = create<AppState>()(
         for (const id of DEFAULT_WIDGETS) if (!existing.find((w) => w.id === id)) existing.push({ id, visible: DEFAULT_VISIBLE_WIDGETS.includes(id) });
         settings.widgets = existing;
         settings.widgetStudio = normalizeWidgetStudio(settings.widgetStudio);
+        settings.monthly = normalizeMonthly(settings.monthly);
+        settings.appearance = normalizeAppearance(settings.appearance);
         return { ...current, ...p, settings, pending: { ...emptyPending(), ...(p.pending ?? {}) } };
       },
     },

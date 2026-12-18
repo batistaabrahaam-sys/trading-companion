@@ -8,6 +8,7 @@ import { MusicHost } from "@/components/music/music-host";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="app-backdrop relative min-h-dvh">
+      <div className="app-bg pointer-events-none fixed inset-0" aria-hidden />
       <div className="noise pointer-events-none fixed inset-0 opacity-60" aria-hidden />
       <div className="bg-grid pointer-events-none fixed inset-0 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" aria-hidden />
       <div className="relative mx-auto flex max-w-[1600px] gap-6 px-4 sm:px-6 lg:p-4">

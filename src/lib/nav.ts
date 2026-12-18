@@ -18,6 +18,7 @@ import {
   Headphones,
   Dumbbell,
   BookOpen,
+  Trophy,
   type LucideIcon,
 } from "lucide-react";
 
@@ -46,6 +47,7 @@ export const isGroup = (e: NavEntry): e is NavGroup => "children" in e;
 /** Main navigation, grouped the way a trader thinks about the day. */
 export const NAV_TREE: NavEntry[] = [
   { href: "/app", label: "Inicio", short: "Inicio", icon: Home, tour: "nav-home" },
+  { href: "/app/progress", label: "Mi progreso", short: "Progreso", icon: Trophy, hint: "Progreso mensual, pines e historial" },
   {
     id: "trading",
     label: "Mi trading",
@@ -63,7 +65,7 @@ export const NAV_TREE: NavEntry[] = [
   { href: "/app/tasks", label: "Tareas", short: "Tareas", icon: ListChecks, tour: "nav-tasks" },
   { href: "/app/notes", label: "Notas", short: "Notas", icon: StickyNote, tour: "nav-notes" },
   { href: "/app/music", label: "Music Studio", short: "Música", icon: Headphones, hint: "Busca y escucha música de YouTube" },
-  { href: "/app/gym", label: "Gym Zone", short: "Gym", icon: Dumbbell, hint: "Entrenamientos, progreso y rangos" },
+  { href: "/app/gym", label: "Gym Zone", short: "Gym", icon: Dumbbell, hint: "Entrenamientos, progreso y pines mensuales" },
   { href: "/app/books", label: "Book Companion", short: "Libros", icon: BookOpen, hint: "Tu biblioteca de trading con IA" },
   {
     id: "tools",

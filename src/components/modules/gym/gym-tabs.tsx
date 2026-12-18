@@ -1,17 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BarChart3, CheckCircle2, Circle, Dumbbell, Eye, EyeOff, Lock, Pencil, Repeat2, Save, Sparkles, Trash2, TrendingUp, Trophy, UserRound } from "lucide-react";
+import { Award, BarChart3, CheckCircle2, Circle, Dumbbell, Eye, EyeOff, Lock, Pencil, Repeat2, Save, Sparkles, Trash2, TrendingUp, Trophy, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { GlassPanel, PanelHeader, EmptyState } from "@/components/ui/panel";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea, Field } from "@/components/ui/input";
 import { deleteWorkout, restoreWorkout, updateProfile, useGymPrivate } from "@/lib/gym/actions";
-import { MUSCLES, MUSCLE_LABEL, TECHNIQUE_LABEL } from "@/lib/gym/catalog";
-import { RANKS, XP, type GymStats, type RankState } from "@/lib/gym/progress";
+import { MUSCLES, MUSCLE_LABEL, TECHNIQUE_LABEL, cardioSummary, entryName } from "@/lib/gym/catalog";
+import { GYM_PINS, XP, type GymMonth, type GymStats } from "@/lib/gym/progress";
+import { PIN_META, monthLabel, pinIndex } from "@/lib/progress/pins";
+import { PinBadge } from "@/components/ui/pin-badge";
 import type { GymProfile, GymWorkout, MuscleGroup } from "@/types/domain";
-import { RankBadge } from "./rank-badge";
 import { MuscleMap } from "./muscle-map";
 import { MetricLine, MuscleFrequencyChart, Sparkbars, WeeklyActivityChart } from "./gym-charts";
 
@@ -78,16 +79,26 @@ export function WorkoutsTab({ workouts, onLog }: { workouts: GymWorkout[]; onLog
                   {w.exercises.map((e) => (
                     <tr key={e.id} className="border-b border-white/[0.03] last:border-0">
                       <td className="px-2 py-1.5">
-                        <span className="font-medium text-fg">{e.name}</span>
+                        <span className="font-medium text-fg">{entryName(e)}</span>
                         {e.calisthenics && <span className="ml-1.5 text-[10px] text-[rgb(var(--cyan))]">calistenia</span>}
                         {e.notes && <span className="block text-[11px] text-muted">{e.notes}</span>}
                       </td>
-                      <td className={td}>{e.sets.length}</td>
-                      <td className={td}>{e.sets.map((s) => s.reps).join(" · ")}</td>
-                      <td className={td}>{e.sets.some((s) => s.weightKg) ? e.sets.map((s) => (s.weightKg ? `${s.weightKg}` : "—")).join(" · ") + " kg" : "Peso corporal"}</td>
-                      <td className={td}>
-                        {e.technique}/5 <span className="text-muted">{TECHNIQUE_LABEL[e.technique]}</span>
-                      </td>
+                      {e.muscle === "cardio" ? (
+                        <td className={td} colSpan={4}>
+                          {cardioSummary(e)}
+                        </td>
+                      ) : (
+                        <>
+                          <td className={td}>{e.sets.length || "—"}</td>
+                          <td className={td}>{e.sets.length ? e.sets.map((s) => s.reps || "—").join(" · ") : "—"}</td>
+                          <td className={td}>
+                            {!e.sets.length ? "—" : e.sets.some((s) => s.weightKg) ? e.sets.map((s) => (s.weightKg ? `${s.weightKg}` : "—")).join(" · ") + " kg" : "Peso corporal"}
+                          </td>
+                          <td className={td}>
+                            {e.technique}/5 <span className="text-muted">{TECHNIQUE_LABEL[e.technique]}</span>
+                          </td>
+                        </>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -182,7 +193,7 @@ export function MusclesTab({ stats, workouts }: { stats: GymStats; workouts: Gym
                 {recent.map(({ w, e }) => (
                   <tr key={`${w.id}-${e.id}`} className="border-b border-white/[0.03] last:border-0">
                     <td className={td}>{w.date}</td>
-                    <td className="px-2 py-1.5">{e.name}</td>
+                    <td className="px-2 py-1.5">{entryName(e)}</td>
                     <td className={td}>
                       {e.sets.length} × {e.sets.map((s) => s.reps).join("/")}
                       {e.sets.some((s) => s.weightKg) && ` · ${Math.max(...e.sets.map((s) => s.weightKg ?? 0))} kg`}
@@ -327,63 +338,60 @@ export function StatsTab({ stats }: { stats: GymStats }) {
 
 /* ------------------------------- ranks & badges ------------------------------- */
 export function RanksTab({ stats }: { stats: GymStats }) {
-  const r: RankState = stats.rank;
-  const curIdx = RANKS.findIndex((x) => x.id === r.current.id);
+  const mp = stats.monthPin;
+  const curIdx = pinIndex(mp.pin);
+  const past = stats.pinHistory.filter((h) => !h.current);
   return (
     <div className="space-y-5">
       <GlassPanel>
-        <PanelHeader title="Rangos" subtitle="XP + retos de constancia, técnica y progreso" icon={<Trophy />} />
-        <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          {RANKS.map((rank, i) => {
+        <PanelHeader
+          title={`Pin de ${monthLabel(mp.month, { year: false })}`}
+          subtitle="Cada mes empieza de cero: XP del mes + retos de constancia, técnica y progreso"
+          icon={<Trophy />}
+        />
+        <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+          {GYM_PINS.map((rule, i) => {
+            const meta = PIN_META[rule.id];
             const reached = i <= curIdx;
             const isNext = i === curIdx + 1;
-            const challenges = isNext ? r.nextChallenges : [];
             return (
               <li
-                key={rank.id}
-                className={cn("glass-inset flex flex-col items-center rounded-2xl p-4 text-center", i === curIdx && "ring-1")}
-                style={i === curIdx ? { boxShadow: `inset 0 0 0 1px rgb(${rank.color} / 0.6), 0 0 40px -12px rgb(${rank.color} / 0.6)` } : undefined}
+                key={rule.id}
+                className={cn("glass-inset flex flex-col items-center rounded-2xl p-4 text-center", isNext && "col-span-2 sm:col-span-3 xl:col-span-2")}
+                style={i === curIdx ? { boxShadow: `inset 0 0 0 1px rgb(${meta.color} / 0.6), 0 0 40px -12px rgb(${meta.color} / 0.6)` } : undefined}
                 aria-current={i === curIdx ? "step" : undefined}
               >
-                <RankBadge id={rank.id} color={rank.color} size={64} locked={!reached} label={`${rank.name}${reached ? "" : " (bloqueado)"}`} />
-                <p className="mt-2 font-display font-semibold" style={{ color: reached ? `rgb(${rank.color})` : undefined }}>
-                  {rank.name}
+                <PinBadge tier={rule.id} icon={Dumbbell} size={64} locked={!reached} />
+                <p className="mt-2 font-display font-semibold" style={{ color: reached ? `rgb(${meta.color})` : undefined }}>
+                  {meta.name}
                 </p>
-                <p className="text-[11px] text-muted">{rank.xp.toLocaleString("es")} XP</p>
-                {i === curIdx && <p className="mt-1 text-[11px] font-semibold text-[rgb(var(--emerald))]">Tu rango actual</p>}
-                {isNext && (
-                  <div className="mt-3 w-full space-y-2 text-left">
-                    <div>
-                      <div className="mb-0.5 flex justify-between text-[11px]">
-                        <span>XP</span>
-                        <span className="text-muted tabular-nums">
-                          {stats.xp}/{rank.xp}
-                        </span>
-                      </div>
-                      <div className="h-1.5 overflow-hidden rounded-full bg-white/8">
-                        <div className="h-full rounded-full" style={{ width: `${r.xpPct * 100}%`, background: `rgb(${rank.color})` }} />
-                      </div>
-                    </div>
-                    <p className="text-[10px] font-semibold tracking-wide text-muted uppercase">Retos</p>
-                    <ul className="space-y-1">
-                      {challenges.map((c) => (
-                        <li key={c.label} className="flex items-start gap-1.5 text-[11px]">
-                          {c.done ? <CheckCircle2 className="mt-px size-3.5 shrink-0 text-[rgb(var(--emerald))]" aria-label="Completado" /> : <Circle className="mt-px size-3.5 shrink-0 text-muted" aria-label="Pendiente" />}
-                          <span className={cn(c.done && "text-muted")}>
-                            {c.label}: {c.current}
-                            {c.unit ?? ""} / {c.target}
-                            {c.unit ?? ""}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                {!reached && !isNext && <p className="mt-2 text-[11px] text-muted">{rank.challenges({ ...stats }).length} retos</p>}
+                <p className="text-[11px] text-muted">{rule.xp.toLocaleString("es")} XP en el mes</p>
+                {i === curIdx && <p className="mt-1 text-[11px] font-semibold text-[rgb(var(--emerald))]">Tu pin de este mes</p>}
+                {isNext && <NextPin month={mp} />}
+                {!reached && !isNext && <p className="mt-2 text-[11px] text-muted">{rule.challenges(mp).length} retos</p>}
               </li>
             );
           })}
         </ol>
+      </GlassPanel>
+
+      <GlassPanel>
+        <PanelHeader title="Tu colección de pines" subtitle="Un pin por mes entrenado. Se guardan para siempre." icon={<Award />} />
+        {past.length ? (
+          <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+            {past.map((h) => (
+              <li key={h.month} className="glass-inset flex flex-col items-center gap-1.5 rounded-2xl p-3 text-center">
+                {h.pin ? <PinBadge tier={h.pin} icon={Dumbbell} size={56} /> : <PinBadge tier="bronze" icon={Dumbbell} size={56} locked label="Sin pin" />}
+                <p className="text-xs font-medium first-letter:uppercase">{monthLabel(h.month)}</p>
+                <p className="text-[11px] text-muted">
+                  {h.pin ? PIN_META[h.pin].name : "Sin pin"} · {h.workouts} entrenos
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">Al terminar este mes, su pin aparecerá aquí. Cada mes que entrenes suma uno a tu colección.</p>
+        )}
       </GlassPanel>
 
       <GlassPanel>
@@ -418,6 +426,7 @@ export function RanksTab({ stats }: { stats: GymStats }) {
                 ["Mejora personal con técnica 3/5 o más", XP.progress],
                 ["Semana constante (2+ entrenamientos)", XP.consistentWeek],
                 ["Semana sólida (3+ entrenamientos)", `+${XP.strongWeek}`],
+                ["Cardio registrado (+10 si dura 20 min o más)", XP.exercise],
                 ["Cumplir un objetivo", XP.goal],
                 ["Desbloquear un logro", "25–250"],
               ].map(([l, v]) => (
@@ -517,7 +526,7 @@ export function ProfileTab({ profile }: { profile: GymProfile }) {
           }
         />
         <p className="mb-3 text-xs text-muted">
-          No son obligatorios, no se sincronizan con la nube y no se usan nunca para calcular XP, niveles ni rangos. Solo están aquí por si quieres tenerlos a mano.
+          No son obligatorios, no se sincronizan con la nube y no se usan nunca para calcular XP, niveles ni pines. Solo están aquí por si quieres tenerlos a mano.
         </p>
         <form
           className="space-y-3"
@@ -555,6 +564,39 @@ export function ProfileTab({ profile }: { profile: GymProfile }) {
           </div>
         </form>
       </GlassPanel>
+    </div>
+  );
+}
+
+function NextPin({ month }: { month: GymMonth }) {
+  if (!month.next) return null;
+  const meta = PIN_META[month.next.id];
+  return (
+    <div className="mt-3 w-full space-y-2 text-left">
+      <div>
+        <div className="mb-0.5 flex justify-between text-[11px]">
+          <span>XP del mes</span>
+          <span className="text-muted tabular-nums">
+            {month.xp}/{month.next.xp}
+          </span>
+        </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-white/8">
+          <div className="h-full rounded-full" style={{ width: `${month.xpPct * 100}%`, background: `rgb(${meta.color})` }} />
+        </div>
+      </div>
+      <p className="text-[10px] font-semibold tracking-wide text-muted uppercase">Retos</p>
+      <ul className="space-y-1">
+        {month.nextChallenges.map((c) => (
+          <li key={c.label} className="flex items-start gap-1.5 text-[11px]">
+            {c.done ? <CheckCircle2 className="mt-px size-3.5 shrink-0 text-[rgb(var(--emerald))]" aria-label="Completado" /> : <Circle className="mt-px size-3.5 shrink-0 text-muted" aria-label="Pendiente" />}
+            <span className={cn(c.done && "text-muted")}>
+              {c.label}: {c.current}
+              {c.unit ?? ""} / {c.target}
+              {c.unit ?? ""}
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

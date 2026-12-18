@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, Download, LogOut, Upload, Trash2, User, Palette, Bell, LayoutGrid, SlidersHorizontal, Database, Cloud, AppWindow, ChevronRight, Compass } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, LogOut, Upload, Trash2, User, Bell, LayoutGrid, SlidersHorizontal, Database, Cloud, AppWindow, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/store";
 import { useHydrated } from "@/lib/store/hooks";
@@ -19,10 +19,10 @@ import { Field, Input, Select } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Segmented } from "@/components/ui/segmented";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { ACCENT_DOT } from "@/components/ui/badge";
 import { WIDGET_META } from "@/components/dashboard/dashboard";
+import { AppearancePanel } from "./appearance-panel";
 import { cn } from "@/lib/utils";
-import { COLLECTIONS, type AccentName } from "@/types/domain";
+import { COLLECTIONS } from "@/types/domain";
 
 function Row({ title, desc, children }: { title: string; desc?: string; children: React.ReactNode }) {
   return (
@@ -100,6 +100,7 @@ export function SettingsView() {
     <div>
       <PageHeader eyebrow="Configuración" title="Preferencias" description="Personaliza tu centro de control." />
       <div className="grid gap-4 xl:grid-cols-2">
+        <AppearancePanel />
         <GlassPanel>
           <PanelHeader title="Perfil" icon={<User />} />
           <div className="space-y-4">
@@ -126,50 +127,6 @@ export function SettingsView() {
                 ]}
               />
             </Field>
-          </div>
-        </GlassPanel>
-
-        <GlassPanel>
-          <PanelHeader title="Apariencia" icon={<Palette />} />
-          <div className="space-y-4">
-            <Field label="Tema">
-              <Segmented<"carbon" | "midnight">
-                value={settings.theme}
-                onChange={(v) => setSettings({ theme: v })}
-                options={[
-                  { value: "carbon", label: "Carbón" },
-                  { value: "midnight", label: "Midnight" },
-                ]}
-              />
-            </Field>
-            <Field label="Color de acento">
-              <div className="flex gap-3">
-                {(["blue", "emerald", "cyan", "violet", "orange"] as AccentName[]).map((c) => (
-                  <button
-                    key={c}
-                    onClick={() => setSettings({ accent: c })}
-                    aria-pressed={settings.accent === c}
-                    aria-label={c}
-                    className={cn("size-9 rounded-full ring-offset-2 ring-offset-bg-2 transition", ACCENT_DOT[c], settings.accent === c ? "ring-2 ring-white/80 scale-110" : "opacity-60 hover:opacity-100")}
-                  />
-                ))}
-              </div>
-            </Field>
-            <Row title="Reducir animaciones" desc="También se respeta la preferencia del sistema">
-              <Switch checked={settings.reduceMotion} onCheckedChange={(v) => setSettings({ reduceMotion: v })} aria-label="Reducir animaciones" />
-            </Row>
-            <Row title="Tour de bienvenida" desc="Recorrido guiado por las secciones principales">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setSettings({ tourDone: false });
-                  router.push("/app");
-                }}
-              >
-                <Compass /> Ver de nuevo
-              </Button>
-            </Row>
           </div>
         </GlassPanel>
 

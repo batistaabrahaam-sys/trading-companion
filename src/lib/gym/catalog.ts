@@ -1,4 +1,4 @@
-import type { MuscleGroup } from "@/types/domain";
+import type { GymExerciseEntry, MuscleGroup } from "@/types/domain";
 
 export const MUSCLES: { id: MuscleGroup; label: string }[] = [
   { id: "chest", label: "Pecho" },
@@ -9,7 +9,10 @@ export const MUSCLES: { id: MuscleGroup; label: string }[] = [
   { id: "legs", label: "Piernas" },
   { id: "abs", label: "Abdomen" },
 ];
-export const MUSCLE_LABEL: Record<MuscleGroup, string> = Object.fromEntries(MUSCLES.map((m) => [m.id, m.label])) as Record<MuscleGroup, string>;
+/** Body muscle groups plus cardio: the choices of an exercise in the workout editor. */
+export const ENTRY_GROUPS: { id: MuscleGroup; label: string }[] = [...MUSCLES, { id: "cardio", label: "Cardio" }];
+export const MUSCLE_LABEL: Record<MuscleGroup, string> = Object.fromEntries(ENTRY_GROUPS.map((m) => [m.id, m.label])) as Record<MuscleGroup, string>;
+export const INTENSITY_LABEL: Record<1 | 2 | 3, string> = { 1: "Suave", 2: "Moderada", 3: "Intensa" };
 
 export interface CatalogExercise {
   name: string;
@@ -36,6 +39,19 @@ export const CATALOG: CatalogExercise[] = [
   ...cal("legs", ["Sentadilla con peso corporal", "Sentadilla búlgara", "Sentadilla pistol asistida", "Puente de glúteo", "Saltos al cajón"]),
   ...gym("abs", ["Crunch en polea", "Rueda abdominal", "Press Pallof"]),
   ...cal("abs", ["Plancha", "Plancha lateral", "Elevaciones de piernas colgado", "L-sit", "Hollow hold", "Crunch"]),
+  ...gym("cardio", [
+    "Correr",
+    "Cinta",
+    "Caminar",
+    "Bicicleta",
+    "Bicicleta estática",
+    "Elíptica",
+    "Remo (máquina)",
+    "Natación",
+    "Saltar la cuerda",
+    "HIIT",
+    "Escaladora",
+  ]),
 ];
 
 /** Group of an exercise by name (catalog first, then the user's own history). */
@@ -51,3 +67,14 @@ export const TECHNIQUE_LABEL: Record<number, string> = {
   4: "Muy controlada",
   5: "Perfecta",
 };
+
+/** Display name: the name is optional, so fall back to the group. */
+export const entryName = (e: Pick<GymExerciseEntry, "name" | "muscle">) => e.name || (e.muscle === "cardio" ? "Cardio" : `Ejercicio de ${MUSCLE_LABEL[e.muscle].toLowerCase()}`);
+
+/** "30 min · 5 km · Moderada" for cardio entries. */
+export function cardioSummary(e: GymExerciseEntry): string {
+  const c = e.cardio;
+  if (!c) return "Sin datos";
+  const parts = [c.minutes ? `${c.minutes} min` : "", c.distanceKm ? `${c.distanceKm} km` : "", c.intensity ? INTENSITY_LABEL[c.intensity] : ""].filter(Boolean);
+  return parts.join(" · ") || "Sin datos";
+}

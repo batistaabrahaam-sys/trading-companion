@@ -24,7 +24,7 @@ const STEPS: Step[] = [
   },
   {
     title: "Tu inicio",
-    body: "Saludo, regla del día, acciones rápidas y tu progreso de hoy. Debajo verás la próxima sesión, tus tareas y la actividad reciente; «Organizar» lo personaliza.",
+    body: "Saludo, el progreso de tu mes (con su pin) y la regla del día. Debajo verás la próxima sesión, tus tareas y la actividad reciente; «Organizar» lo personaliza.",
     targets: ["dashboard"],
   },
   {

@@ -1,13 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, Copy, Plus, Trash2, X } from "lucide-react";
+import { AlertTriangle, Copy, HeartPulse, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea, Field } from "@/components/ui/input";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { CATALOG, MUSCLES, TECHNIQUE_LABEL, catalogFind } from "@/lib/gym/catalog";
+import { CATALOG, ENTRY_GROUPS, INTENSITY_LABEL, MUSCLE_LABEL, TECHNIQUE_LABEL, catalogFind } from "@/lib/gym/catalog";
 import { cleanEntries, newEntryId, saveWorkout } from "@/lib/gym/actions";
 import { bestWeight, exKey, type GymStats } from "@/lib/gym/progress";
 import type { GymExerciseEntry, GymWorkout, ISODate, MuscleGroup } from "@/types/domain";
@@ -25,6 +25,9 @@ interface EntryDraft {
   sets: SetDraft[];
   technique: number;
   notes: string;
+  minutes: string;
+  distance: string;
+  intensity: 1 | 2 | 3 | null;
 }
 
 const toDraft = (e: GymExerciseEntry): EntryDraft => ({
@@ -35,6 +38,9 @@ const toDraft = (e: GymExerciseEntry): EntryDraft => ({
   sets: e.sets.map((s) => ({ reps: String(s.reps), weight: s.weightKg != null ? String(s.weightKg) : "" })),
   technique: e.technique,
   notes: e.notes,
+  minutes: e.cardio?.minutes != null ? String(e.cardio.minutes) : "",
+  distance: e.cardio?.distanceKm != null ? String(e.cardio.distanceKm) : "",
+  intensity: e.cardio?.intensity ?? null,
 });
 const emptyEntry = (muscle: MuscleGroup = "chest"): EntryDraft => ({
   id: newEntryId(),
@@ -44,7 +50,11 @@ const emptyEntry = (muscle: MuscleGroup = "chest"): EntryDraft => ({
   sets: [{ reps: "", weight: "" }],
   technique: 3,
   notes: "",
+  minutes: "",
+  distance: "",
+  intensity: null,
 });
+const orNull = (v: number) => (Number.isNaN(v) ? null : v);
 const num = (v: string) => {
   const n = Number(v.replace(",", "."));
   return v.trim() && Number.isFinite(n) ? n : NaN;
@@ -83,10 +93,10 @@ function EditorForm({ seed, onClose, stats }: { seed: NonNullable<EditorSeed>; o
         calisthenics: e.calisthenics,
         technique: e.technique,
         notes: e.notes,
-        sets: e.sets.map((s) => ({ reps: num(s.reps), weightKg: Number.isNaN(num(s.weight)) ? null : num(s.weight) })),
+        sets: e.sets.map((s) => ({ reps: num(s.reps), weightKg: orNull(num(s.weight)) })),
+        cardio: e.muscle === "cardio" ? { minutes: orNull(num(e.minutes)), distanceKm: orNull(num(e.distance)), intensity: e.intensity } : null,
       })),
     );
-  const valid = build().length > 0;
 
   return (
     <form
@@ -94,10 +104,6 @@ function EditorForm({ seed, onClose, stats }: { seed: NonNullable<EditorSeed>; o
       onSubmit={(e) => {
         e.preventDefault();
         const exercises = build();
-        if (!exercises.length) {
-          toast.error("Añade al menos un ejercicio con una serie (repeticiones > 0).");
-          return;
-        }
         const d = num(duration);
         saveWorkout(
           {
@@ -118,7 +124,7 @@ function EditorForm({ seed, onClose, stats }: { seed: NonNullable<EditorSeed>; o
           <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ej. Empuje · Pecho y tríceps" maxLength={80} />
         </Field>
         <Field label="Fecha">
-          <Input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} required />
+          <Input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
         </Field>
         <Field label="Duración (min)">
           <Input inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="Opcional" />
@@ -137,21 +143,26 @@ function EditorForm({ seed, onClose, stats }: { seed: NonNullable<EditorSeed>; o
           />
         ))}
       </ol>
-      <Button type="button" variant="outline" className="w-full" onClick={() => setEntries((es) => [...es, emptyEntry(es[es.length - 1]?.muscle)])}>
-        <Plus /> Añadir ejercicio
-      </Button>
+      <div className="grid grid-cols-2 gap-2">
+        <Button type="button" variant="outline" onClick={() => setEntries((es) => [...es, emptyEntry(es.findLast((x) => x.muscle !== "cardio")?.muscle)])}>
+          <Plus /> Añadir ejercicio
+        </Button>
+        <Button type="button" variant="outline" onClick={() => setEntries((es) => [...es, emptyEntry("cardio")])}>
+          <HeartPulse /> Añadir cardio
+        </Button>
+      </div>
 
       <Field label="Notas del entrenamiento">
         <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={1000} placeholder="Sensaciones, descanso, qué mejorar la próxima vez…" />
       </Field>
 
       <div className="flex items-center justify-between gap-2 border-t border-white/6 pt-3">
-        <p className="text-[11px] text-muted">Progresa poco a poco. Gym Zone nunca premia intentos de máximo.</p>
+        <p className="text-[11px] text-muted">Ningún campo es obligatorio. Progresa poco a poco: Gym Zone nunca premia intentos de máximo.</p>
         <div className="flex gap-2">
           <Button variant="ghost" onClick={onClose}>
             Cancelar
           </Button>
-          <Button type="submit" variant="primary" disabled={!valid}>
+          <Button type="submit" variant="primary">
             Guardar
           </Button>
         </div>
@@ -161,8 +172,8 @@ function EditorForm({ seed, onClose, stats }: { seed: NonNullable<EditorSeed>; o
 }
 
 function defaultTitle(es: GymExerciseEntry[]) {
-  const groups = [...new Set(es.map((e) => MUSCLES.find((m) => m.id === e.muscle)!.label))];
-  return groups.slice(0, 3).join(" · ");
+  const groups = [...new Set(es.map((e) => MUSCLE_LABEL[e.muscle]))];
+  return groups.slice(0, 3).join(" · ") || "Entrenamiento";
 }
 
 function EntryCard({
@@ -179,6 +190,7 @@ function EntryCard({
   onRemove?: () => void;
 }) {
   const listId = `ex-${entry.id}`;
+  const isCardio = entry.muscle === "cardio";
   const suggestions = useMemo(() => {
     const own = [...stats.exerciseHistory.values()].filter((h) => h.muscle === entry.muscle).map((h) => h.name);
     const cat = CATALOG.filter((c) => c.muscle === entry.muscle).map((c) => c.name);
@@ -194,7 +206,7 @@ function EntryCard({
       <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
         <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[rgb(var(--emerald)/0.15)] text-[11px] font-semibold text-[rgb(var(--emerald))]">{n}</span>
         <Select value={entry.muscle} onChange={(e) => onChange({ muscle: e.target.value as MuscleGroup })} aria-label={`Grupo muscular del ejercicio ${n}`} className="h-9 w-36 flex-1 sm:flex-none">
-          {MUSCLES.map((m) => (
+          {ENTRY_GROUPS.map((m) => (
             <option key={m.id} value={m.id}>
               {m.label}
             </option>
@@ -208,7 +220,7 @@ function EntryCard({
             const c = catalogFind(name);
             onChange(c ? { name, muscle: c.muscle, calisthenics: c.calisthenics } : { name });
           }}
-          placeholder="Ejercicio (ej. Dominadas)"
+          placeholder={isCardio ? "Actividad (ej. Correr)" : "Ejercicio (ej. Dominadas)"}
           aria-label={`Nombre del ejercicio ${n}`}
           className="order-last h-9 w-full min-w-0 sm:order-none sm:w-auto sm:flex-1"
           maxLength={80}
@@ -225,6 +237,39 @@ function EntryCard({
         )}
       </div>
 
+      {isCardio ? (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Minutos">
+              <Input inputMode="numeric" value={entry.minutes} onChange={(e) => onChange({ minutes: e.target.value })} placeholder="Opcional" aria-label={`Minutos de cardio del ejercicio ${n}`} className="h-9" />
+            </Field>
+            <Field label="Distancia (km)">
+              <Input inputMode="decimal" value={entry.distance} onChange={(e) => onChange({ distance: e.target.value })} placeholder="Opcional" aria-label={`Distancia del ejercicio ${n}`} className="h-9" />
+            </Field>
+          </div>
+          <div>
+            <p className="mb-1.5 text-xs text-muted">Intensidad (opcional)</p>
+            <div role="radiogroup" aria-label={`Intensidad del ejercicio ${n}`} className="grid grid-cols-3 gap-1.5">
+              {([1, 2, 3] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="radio"
+                  aria-checked={entry.intensity === t}
+                  onClick={() => onChange({ intensity: entry.intensity === t ? null : t })}
+                  className={cn(
+                    "h-8 rounded-lg border text-xs font-semibold transition-colors",
+                    entry.intensity === t ? "border-[rgb(var(--emerald)/0.6)] bg-[rgb(var(--emerald)/0.15)] text-[rgb(var(--emerald))]" : "border-white/8 text-muted hover:text-fg",
+                  )}
+                >
+                  {INTENSITY_LABEL[t]}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
       <label className="flex items-center gap-2 text-xs text-muted">
         <input type="checkbox" checked={entry.calisthenics} onChange={(e) => onChange({ calisthenics: e.target.checked })} className="accent-[rgb(var(--emerald))]" />
         Calistenia / peso corporal
@@ -313,6 +358,8 @@ function EntryCard({
           ))}
         </div>
       </div>
+        </>
+      )}
       <Input value={entry.notes} onChange={(e) => onChange({ notes: e.target.value })} placeholder="Notas del ejercicio (opcional)" aria-label={`Notas del ejercicio ${n}`} className="h-9" maxLength={500} />
     </li>
   );

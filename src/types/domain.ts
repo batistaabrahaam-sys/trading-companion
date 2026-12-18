@@ -30,7 +30,12 @@ export interface Task extends BaseEntity {
   completedAt: ISODateTime | null;
   /** recurring completions keyed by day */
   completions: ISODate[];
+  /** "suspended" pauses the task (hidden from the day and from progress). Absent on older tasks = active. */
+  status?: "active" | "suspended";
 }
+
+/** What the user sees: En progreso, Hecho or Suspendido. */
+export type TaskState = "progress" | "done" | "suspended";
 
 export interface Rule extends BaseEntity {
   text: string;
@@ -164,7 +169,15 @@ export interface MusicHistory extends BaseEntity, MusicTrack {
 }
 
 /* -------------------------------- Gym Zone -------------------------------- */
-export type MuscleGroup = "chest" | "back" | "shoulders" | "biceps" | "triceps" | "legs" | "abs";
+export type MuscleGroup = "chest" | "back" | "shoulders" | "biceps" | "triceps" | "legs" | "abs" | "cardio";
+
+/** Cardio block (only on entries whose muscle is "cardio"). Every field is optional. */
+export interface GymCardio {
+  minutes: number | null;
+  distanceKm: number | null;
+  /** 1 easy, 2 moderate, 3 hard */
+  intensity: 1 | 2 | 3 | null;
+}
 
 export interface GymSet {
   reps: number;
@@ -181,6 +194,8 @@ export interface GymExerciseEntry {
   /** self-rated technique / control, 1 (poor) … 5 (perfect) */
   technique: number;
   notes: string;
+  /** cardio data; absent on strength entries and on entries saved before cardio existed */
+  cardio?: GymCardio | null;
 }
 
 export interface GymWorkout extends BaseEntity {
@@ -262,6 +277,8 @@ export interface Book extends BaseEntity {
   lastOpenedAt: ISODateTime | null;
   /** active reading time measured in the reader (visible tab + recent activity) */
   readingSeconds: number;
+  /** measured reading seconds per calendar day (feeds the monthly progress). Absent on older books. */
+  readingLog?: Record<ISODate, number>;
   finishedAt: ISODateTime | null;
   storagePath: string | null;
   /** the file has a text layer the assistant can read */
@@ -302,6 +319,7 @@ export interface BookReaderPrefs {
 }
 
 export type AccentName = "blue" | "emerald" | "cyan" | "violet" | "orange";
+export type ThemeName = "carbon" | "midnight" | "graphite" | "ocean" | "forest" | "wine";
 
 export type WidgetId =
   | "next-session"
@@ -318,7 +336,7 @@ export type WidgetId =
 export interface Settings {
   displayName: string;
   timezone: string;
-  theme: "carbon" | "midnight";
+  theme: ThemeName;
   accent: AccentName;
   notifications: boolean;
   widgets: { id: WidgetId; visible: boolean }[];
@@ -331,7 +349,49 @@ export interface Settings {
   widgetStudio: WidgetStudioConfig;
   /** Book Companion reader preferences */
   bookReader: BookReaderPrefs;
+  /** What the monthly progress measures */
+  monthly: MonthlySettings;
+  /** Backgrounds, cards and colors */
+  appearance: AppearanceSettings;
   updatedAt: ISODateTime;
+}
+
+export type ProgressArea = "tasks" | "goals" | "gym" | "reading" | "journal";
+
+export interface MonthlySettings {
+  /** areas counted in the monthly score */
+  areas: Record<ProgressArea, boolean>;
+  /** training days per week that make 100% in the Gym area */
+  gymPerWeek: number;
+  /** reading days per week that make 100% in the Reading area */
+  readingDaysPerWeek: number;
+}
+
+export type BackgroundStyle = "ambient" | "aurora" | "mesh" | "nebula" | "solid" | "photo";
+export type CardStyle = "glass" | "frosted" | "solid" | "outline";
+
+export interface AppearanceSettings {
+  background: BackgroundStyle;
+  /** subtle grid over the background */
+  grid: boolean;
+  /** film grain over the background */
+  noise: boolean;
+  card: CardStyle;
+  /** card fill opacity 0.2-1 */
+  cardOpacity: number;
+  /** card blur in px 0-40 */
+  cardBlur: number;
+  /** corner radius in rem */
+  radius: number;
+  /** colored rim around cards */
+  glow: "off" | "soft" | "strong";
+  /** custom accent colors "#rrggbb" (null = use the named accent) */
+  accentHex: string | null;
+  accent2Hex: string | null;
+  /** base font size in px */
+  fontSize: 14 | 15 | 16 | 17 | 18;
+  /** photo background dimming 0-0.9 (the photo itself stays on this device) */
+  photoDim: number;
 }
 
 export type EntityCollections = {

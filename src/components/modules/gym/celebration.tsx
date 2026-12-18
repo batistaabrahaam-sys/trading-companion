@@ -1,18 +1,19 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Sparkles, Trophy } from "lucide-react";
+import { Dumbbell, Sparkles, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { AchievementState, Rank } from "@/lib/gym/progress";
-import { RankBadge } from "./rank-badge";
+import type { AchievementState } from "@/lib/gym/progress";
+import { PIN_META, monthLabel, type MonthKey, type PinTier } from "@/lib/progress/pins";
+import { PinBadge } from "@/components/ui/pin-badge";
 
 export interface CelebrationData {
   level?: number;
-  rank?: Rank;
+  pin?: { tier: PinTier; month: MonthKey };
   achievements: AchievementState[];
 }
 
-/** Level-up / rank / badge unlock overlay. Shown once per event (tracked in the profile). */
+/** Level-up / monthly pin / badge unlock overlay. Shown once per event (tracked in the profile). */
 export function Celebration({ data, onClose }: { data: CelebrationData | null; onClose: () => void }) {
   const reduce = useReducedMotion();
   return (
@@ -49,9 +50,9 @@ export function Celebration({ data, onClose }: { data: CelebrationData | null; o
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-3 grid place-items-center">
-              {data.rank ? (
+              {data.pin ? (
                 <motion.div initial={{ rotate: reduce ? 0 : -20 }} animate={{ rotate: 0 }} transition={{ type: "spring", stiffness: 200 }}>
-                  <RankBadge id={data.rank.id} color={data.rank.color} size={96} label={`Rango ${data.rank.name}`} />
+                  <PinBadge tier={data.pin.tier} icon={Dumbbell} size={96} label={`Pin ${PIN_META[data.pin.tier].name}`} />
                 </motion.div>
               ) : data.level ? (
                 <div className="grid size-24 place-items-center rounded-full bg-[rgb(var(--emerald)/0.15)] ring-2 ring-[rgb(var(--emerald)/0.6)]">
@@ -68,9 +69,9 @@ export function Celebration({ data, onClose }: { data: CelebrationData | null; o
               ¡Buen trabajo!
             </p>
             <h2 className="mt-1 font-display text-xl font-semibold">
-              {data.rank ? `Nuevo rango: ${data.rank.name}` : data.level ? `¡Nivel ${data.level}!` : data.achievements.length === 1 ? "Logro desbloqueado" : "Logros desbloqueados"}
+              {data.pin ? `Pin ${PIN_META[data.pin.tier].name} de ${monthLabel(data.pin.month, { year: false })}` : data.level ? `¡Nivel ${data.level}!` : data.achievements.length === 1 ? "Logro desbloqueado" : "Logros desbloqueados"}
             </h2>
-            {data.level && data.rank && <p className="mt-1 text-sm text-muted">Y has subido al nivel {data.level}.</p>}
+            {data.level && data.pin && <p className="mt-1 text-sm text-muted">Y has subido al nivel {data.level}.</p>}
             {data.achievements.length > 0 && (
               <ul className="mt-4 space-y-2 text-left">
                 {data.achievements.map((a) => (

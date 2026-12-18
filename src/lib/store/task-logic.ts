@@ -1,4 +1,4 @@
-import type { ISODate, Task } from "@/types/domain";
+import type { ISODate, Task, TaskState } from "@/types/domain";
 import { dayKey, weekdayOfKey } from "@/lib/time";
 
 /* Pure domain helpers (safe on server and client). Re-exported by hooks.ts. */
@@ -23,9 +23,20 @@ export function isDoneOn(t: Task, day: ISODate) {
   return isRecurring(t) ? t.completions.includes(day) : !!t.completedAt;
 }
 
-/** Tasks relevant for a day: due/undated open one-offs + today's recurring + done today. */
+export const isSuspended = (t: Task) => t.status === "suspended";
+
+/** En progreso / Hecho / Suspendido on a given day (recurring tasks are done per day). */
+export function taskState(t: Task, day: ISODate): TaskState {
+  if (isSuspended(t)) return "suspended";
+  return isDoneOn(t, day) ? "done" : "progress";
+}
+
+export const TASK_STATE_LABEL: Record<TaskState, string> = { progress: "En progreso", done: "Hecho", suspended: "Suspendido" };
+
+/** Tasks relevant for a day: due/undated open one-offs + today's recurring + done today. Suspended tasks are left out. */
 export function tasksForDay(tasks: Task[], day: ISODate, tz: string) {
   return tasks.filter((t) => {
+    if (isSuspended(t)) return false;
     if (t.scope === "weekly" && !isRecurring(t)) return false;
     if (isRecurring(t)) return occursOn(t, day);
     if (t.completedAt) return dayKey(new Date(t.completedAt), tz) === day;

@@ -1,5 +1,6 @@
 import type { GymExerciseEntry, GymGoal, GymWorkout, ISODate, MuscleGroup } from "@/types/domain";
-import { MUSCLES } from "./catalog";
+import { MUSCLES, entryName } from "./catalog";
+import { monthOf, type MonthKey, type PinTier } from "@/lib/progress/pins";
 
 /**
  * Gym Zone progression. Pure and deterministic: everything is derived from the
@@ -32,14 +33,17 @@ export const XP = {
   consistentWeek: 40,
   strongWeek: 20,
   goal: 100,
+  cardio: 10,
 } as const;
 const MAX_COUNTED_WORKOUTS_PER_DAY = 2;
 const MAX_COUNTED_EXERCISES = 12;
 
+export type XpKind = "workout" | "exercise" | "technique" | "progress" | "week" | "goal" | "cardio" | "achievement";
 export interface XpEvent {
   date: ISODate;
   label: string;
   xp: number;
+  kind: XpKind;
 }
 
 /** Comparable "performance" of one exercise in one session. */
@@ -51,6 +55,9 @@ export function entryScore(e: GymExerciseEntry): number {
 export const totalReps = (e: GymExerciseEntry) => e.sets.reduce((a, s) => a + s.reps, 0);
 export const bestWeight = (e: GymExerciseEntry) => Math.max(0, ...e.sets.map((s) => s.weightKg ?? 0));
 export const exKey = (name: string) => name.trim().toLowerCase();
+const hasData = (e: GymExerciseEntry) => e.sets.length > 0 || !!(e.cardio && (e.cardio.minutes || e.cardio.distanceKm));
+/** A workout with real training data (sets, cardio or a duration). Empty logs count for nothing. */
+export const isTrained = (w: GymWorkout) => w.durationMin != null || w.exercises.some(hasData);
 
 /* -------------------------------- levels --------------------------------- */
 /** XP needed to go from `level` to `level + 1`. */
@@ -110,13 +117,19 @@ export interface GymStats {
   withNotes: number;
   goalsAchieved: number;
   musclesTrained: number;
+  cardioSessions: number;
+  cardioMinutes: number;
+  cardioKm: number;
   lastWorkout: GymWorkout | null;
   thisWeek: number;
   weekly: { week: ISODate; workouts: number }[];
   muscles: MuscleStat[];
   exerciseHistory: Map<string, { name: string; muscle: MuscleGroup; sessions: ExerciseSession[] }>;
   achievements: AchievementState[];
-  rank: RankState;
+  /** this month's pin (months start from zero) */
+  monthPin: GymMonth;
+  /** one entry per month with training, newest first (current month always included) */
+  pinHistory: GymMonth[];
 }
 
 const SET_LEVELS = [0, 10, 25, 50, 90, 140, 200, 280, 380, 500];
@@ -136,18 +149,36 @@ export function computeStats(workoutsIn: GymWorkout[], goals: GymGoal[], today: 
     techN = 0,
     perfect = 0,
     calis = 0,
-    withNotes = 0;
+    withNotes = 0,
+    cardioSessions = 0,
+    cardioMinutes = 0,
+    cardioKm = 0;
   const allEntries: { date: ISODate; e: GymExerciseEntry }[] = [];
 
   for (const w of workouts) {
     const n = (perDay.get(w.date) ?? 0) + 1;
     perDay.set(w.date, n);
-    if (n <= MAX_COUNTED_WORKOUTS_PER_DAY) events.push({ date: w.date, label: "Entrenamiento completado", xp: XP.workout });
+    // a workout earns XP only with real training data (sets, cardio or a duration)
+    const trained = w.durationMin != null || w.exercises.some(hasData);
+    if (trained && n <= MAX_COUNTED_WORKOUTS_PER_DAY) events.push({ date: w.date, label: "Entrenamiento completado", xp: XP.workout, kind: "workout" });
     const wk = weekStart(w.date, weekStartsOn);
-    weekCount.set(wk, (weekCount.get(wk) ?? 0) + 1);
+    if (trained) weekCount.set(wk, (weekCount.get(wk) ?? 0) + 1);
     if (w.notes.trim()) withNotes++;
     w.exercises.forEach((e, i) => {
+      if (e.muscle === "cardio") {
+        const c = e.cardio;
+        if (!c || !(c.minutes || c.distanceKm)) return;
+        cardioSessions++;
+        cardioMinutes += c.minutes ?? 0;
+        cardioKm += c.distanceKm ?? 0;
+        if (i < MAX_COUNTED_EXERCISES) {
+          events.push({ date: w.date, label: `Cardio: ${e.name || "sesión"}`, xp: XP.exercise, kind: "cardio" });
+          if ((c.minutes ?? 0) >= 20) events.push({ date: w.date, label: `Cardio de 20+ min: ${e.name || "sesión"}`, xp: XP.cardio, kind: "cardio" });
+        }
+        return;
+      }
       if (!e.sets.length) return;
+      const name = entryName(e);
       exercises++;
       sets += e.sets.length;
       reps += totalReps(e);
@@ -157,19 +188,19 @@ export function computeStats(workoutsIn: GymWorkout[], goals: GymGoal[], today: 
       if (e.calisthenics) calis++;
       allEntries.push({ date: w.date, e });
       if (i < MAX_COUNTED_EXERCISES) {
-        events.push({ date: w.date, label: `Ejercicio registrado: ${e.name}`, xp: XP.exercise });
-        if (e.technique >= 4) events.push({ date: w.date, label: `Técnica cuidada: ${e.name}`, xp: XP.technique });
+        events.push({ date: w.date, label: `Ejercicio registrado: ${name}`, xp: XP.exercise, kind: "exercise" });
+        if (e.technique >= 4) events.push({ date: w.date, label: `Técnica cuidada: ${name}`, xp: XP.technique, kind: "technique" });
       }
-      const k = exKey(e.name);
+      const k = exKey(name);
       const score = entryScore(e);
       const prev = best.get(k);
       // gradual progress only counts with correct technique (3+)
       if (prev != null && score > prev && e.technique >= 3) {
         improvements++;
-        events.push({ date: w.date, label: `Progreso personal: ${e.name}`, xp: XP.progress });
+        events.push({ date: w.date, label: `Progreso personal: ${name}`, xp: XP.progress, kind: "progress" });
       }
       if (prev == null || score > prev) best.set(k, score);
-      const h = history.get(k) ?? { name: e.name.trim(), muscle: e.muscle, sessions: [] };
+      const h = history.get(k) ?? { name, muscle: e.muscle, sessions: [] };
       h.sessions.push({ date: w.date, workoutId: w.id, sets: e.sets.length, reps: totalReps(e), bestWeight: bestWeight(e), technique: e.technique, score });
       history.set(k, h);
     });
@@ -186,8 +217,8 @@ export function computeStats(workoutsIn: GymWorkout[], goals: GymGoal[], today: 
     const c = weekCount.get(wk)!;
     if (c >= 2) {
       consistentWeeks++;
-      events.push({ date: addDays(wk, 6) > today ? today : addDays(wk, 6), label: "Semana constante (2+ entrenamientos)", xp: XP.consistentWeek });
-      if (c >= 3) events.push({ date: addDays(wk, 6) > today ? today : addDays(wk, 6), label: "Semana sólida (3+ entrenamientos)", xp: XP.strongWeek });
+      events.push({ date: addDays(wk, 6) > today ? today : addDays(wk, 6), label: "Semana constante (2+ entrenamientos)", xp: XP.consistentWeek, kind: "week" });
+      if (c >= 3) events.push({ date: addDays(wk, 6) > today ? today : addDays(wk, 6), label: "Semana sólida (3+ entrenamientos)", xp: XP.strongWeek, kind: "week" });
       run = prevWk && daysBetween(prevWk, wk) === 7 ? run + 1 : 1;
       prevWk = wk;
       bestWeekStreak = Math.max(bestWeekStreak, run);
@@ -207,7 +238,7 @@ export function computeStats(workoutsIn: GymWorkout[], goals: GymGoal[], today: 
   }
 
   const goalsAchieved = goals.filter((g) => g.achievedAt).length;
-  for (const g of goals) if (g.achievedAt) events.push({ date: g.achievedAt.slice(0, 10), label: `Objetivo cumplido: ${g.title}`, xp: XP.goal });
+  for (const g of goals) if (g.achievedAt) events.push({ date: g.achievedAt.slice(0, 10), label: `Objetivo cumplido: ${g.title}`, xp: XP.goal, kind: "goal" });
 
   // muscles
   const recentFrom = addDays(today, -13);
@@ -218,8 +249,8 @@ export function computeStats(workoutsIn: GymWorkout[], goals: GymGoal[], today: 
     const totalSets = entries.reduce((a, x) => a + x.e.sets.length, 0);
     const exMap = new Map<string, { name: string; count: number }>();
     for (const x of entries) {
-      const k = exKey(x.e.name);
-      const v = exMap.get(k) ?? { name: x.e.name.trim(), count: 0 };
+      const k = exKey(entryName(x.e));
+      const v = exMap.get(k) ?? { name: entryName(x.e), count: 0 };
       v.count++;
       exMap.set(k, v);
     }
@@ -261,10 +292,13 @@ export function computeStats(workoutsIn: GymWorkout[], goals: GymGoal[], today: 
     withNotes,
     goalsAchieved,
     musclesTrained: muscles.filter((m) => m.sets > 0).length,
+    cardioSessions,
+    cardioMinutes,
+    cardioKm: Math.round(cardioKm * 10) / 10,
   };
 
   const achievements = ACHIEVEMENTS.map((a) => ({ ...a, unlocked: a.test(partial) }));
-  for (const a of achievements) if (a.unlocked) events.push({ date: today, label: `Logro: ${a.title}`, xp: a.xp });
+  for (const a of achievements) if (a.unlocked) events.push({ date: today, label: `Logro: ${a.title}`, xp: a.xp, kind: "achievement" });
   const xp = events.reduce((s, e) => s + e.xp, 0);
 
   return {
@@ -281,7 +315,7 @@ export function computeStats(workoutsIn: GymWorkout[], goals: GymGoal[], today: 
     muscles,
     exerciseHistory: history,
     achievements,
-    rank: rankFor({ ...partial, xp }),
+    ...monthlyPins(workouts, events, today, weekStartsOn),
   };
 }
 
@@ -299,6 +333,7 @@ type Partial_ = Pick<
   | "goalsAchieved"
   | "musclesTrained"
   | "techniqueRecent"
+  | "cardioSessions"
 >;
 
 export interface Achievement {
@@ -328,11 +363,16 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "calisthenics-10", title: "Dueño de tu cuerpo", description: "10 ejercicios de calistenia registrados.", xp: 60, icon: "body", test: (s) => s.calisthenics >= 10 },
   { id: "first-goal", title: "Meta alcanzada", description: "Cumple tu primer objetivo.", xp: 50, icon: "target", test: (s) => s.goalsAchieved >= 1 },
   { id: "goals-5", title: "Cazador de metas", description: "Cumple 5 objetivos.", xp: 120, icon: "target", test: (s) => s.goalsAchieved >= 5 },
+  { id: "cardio-10", title: "Corazón fuerte", description: "10 sesiones de cardio registradas.", xp: 60, icon: "flame", test: (s) => s.cardioSessions >= 10 },
   { id: "journal-10", title: "Diario de entreno", description: "10 entrenamientos con notas.", xp: 40, icon: "book", test: (s) => s.withNotes >= 10 },
 ];
 
-/* ---------------------------------- ranks ---------------------------------- */
-export type RankId = "bronze" | "silver" | "gold" | "diamond" | "elite";
+/* ------------------------------ monthly pins ------------------------------ */
+/**
+ * Gym Zone pins are monthly: each month is measured only with its own workouts
+ * and XP (achievements, which are lifetime, do not count), so every month earns
+ * its own pin and past months form a collection.
+ */
 export interface Challenge {
   label: string;
   current: number;
@@ -340,89 +380,129 @@ export interface Challenge {
   /** display format */
   unit?: string;
 }
-export interface Rank {
-  id: RankId;
-  name: string;
+
+export interface GymMonthMetrics {
+  workouts: number;
+  consistentWeeks: number;
+  muscles: number;
+  techniqueAvg: number | null;
+  improvements: number;
+  cardio: number;
   xp: number;
-  /** RGB triplet */
-  color: string;
-  challenges: (s: Partial_ & { xp: number }) => Challenge[];
 }
 
-export const RANKS: Rank[] = [
-  { id: "bronze", name: "Bronce", xp: 0, color: "214 140 82", challenges: () => [] },
+export interface GymPinRule {
+  id: PinTier;
+  xp: number;
+  challenges: (m: GymMonthMetrics) => Challenge[];
+}
+
+const tech = (m: GymMonthMetrics) => Math.round((m.techniqueAvg ?? 0) * 10) / 10;
+export const GYM_PINS: GymPinRule[] = [
+  { id: "bronze", xp: 0, challenges: (m) => [{ label: "Entrenamientos del mes", current: m.workouts, target: 1 }] },
+  { id: "silver", xp: 400, challenges: (m) => [{ label: "Entrenamientos del mes", current: m.workouts, target: 4 }] },
   {
-    id: "silver",
-    name: "Plata",
-    xp: 600,
-    color: "190 200 214",
-    challenges: (s) => [
-      { label: "Entrenamientos completados", current: s.workouts, target: 8 },
-      { label: "Semanas constantes", current: s.consistentWeeks, target: 2 },
+    id: "gold",
+    xp: 900,
+    challenges: (m) => [
+      { label: "Entrenamientos del mes", current: m.workouts, target: 8 },
+      { label: "Semanas constantes (2+)", current: m.consistentWeeks, target: 2 },
     ],
   },
   {
-    id: "gold",
-    name: "Oro",
-    xp: 2000,
-    color: "246 196 70",
-    challenges: (s) => [
-      { label: "Semanas constantes seguidas", current: s.bestWeekStreak, target: 4 },
-      { label: "Grupos musculares entrenados", current: s.musclesTrained, target: 5 },
-      { label: "Mejoras personales con buena técnica", current: s.improvements, target: 5 },
+    id: "platinum",
+    xp: 1500,
+    challenges: (m) => [
+      { label: "Entrenamientos del mes", current: m.workouts, target: 10 },
+      { label: "Semanas constantes (2+)", current: m.consistentWeeks, target: 3 },
+      { label: "Grupos musculares trabajados", current: m.muscles, target: 5 },
     ],
   },
   {
     id: "diamond",
-    name: "Diamante",
-    xp: 5000,
-    color: "92 214 255",
-    challenges: (s) => [
-      { label: "Semanas constantes seguidas", current: s.bestWeekStreak, target: 8 },
-      { label: "Grupos musculares entrenados", current: s.musclesTrained, target: 7 },
-      { label: "Objetivos cumplidos", current: s.goalsAchieved, target: 2 },
-      { label: "Técnica media reciente", current: Math.round((s.techniqueRecent ?? 0) * 10) / 10, target: 3.5, unit: "/5" },
+    xp: 2200,
+    challenges: (m) => [
+      { label: "Entrenamientos del mes", current: m.workouts, target: 12 },
+      { label: "Semanas constantes (2+)", current: m.consistentWeeks, target: 4 },
+      { label: "Grupos musculares trabajados", current: m.muscles, target: 6 },
+      { label: "Técnica media del mes", current: tech(m), target: 3.5, unit: "/5" },
     ],
   },
   {
     id: "elite",
-    name: "Élite",
-    xp: 10000,
-    color: "186 150 255",
-    challenges: (s) => [
-      { label: "Semanas constantes seguidas", current: s.bestWeekStreak, target: 16 },
-      { label: "Mejoras personales con buena técnica", current: s.improvements, target: 30 },
-      { label: "Objetivos cumplidos", current: s.goalsAchieved, target: 5 },
-      { label: "Técnica media reciente", current: Math.round((s.techniqueRecent ?? 0) * 10) / 10, target: 4, unit: "/5" },
+    xp: 3000,
+    challenges: (m) => [
+      { label: "Entrenamientos del mes", current: m.workouts, target: 16 },
+      { label: "Semanas constantes (2+)", current: m.consistentWeeks, target: 4 },
+      { label: "Grupos musculares trabajados", current: m.muscles, target: 7 },
+      { label: "Técnica media del mes", current: tech(m), target: 4, unit: "/5" },
+      { label: "Mejoras personales con buena técnica", current: m.improvements, target: 3 },
     ],
   },
 ];
 
-export interface RankState {
-  current: Rank;
-  next: Rank | null;
-  /** XP progress toward the next rank (0-1) */
-  xpPct: number;
-  nextChallenges: (Challenge & { done: boolean })[];
-}
-
 export const challengeDone = (c: Challenge) => c.current >= c.target;
 
-export function rankFor(s: Partial_ & { xp: number }): RankState {
-  let idx = 0;
-  for (let i = 1; i < RANKS.length; i++) {
-    const r = RANKS[i];
-    if (s.xp >= r.xp && r.challenges(s).every(challengeDone)) idx = i;
+export interface GymMonth extends GymMonthMetrics {
+  month: MonthKey;
+  /** null: no pin yet this month */
+  pin: PinTier | null;
+  next: GymPinRule | null;
+  /** XP progress toward the next pin (0-1) */
+  xpPct: number;
+  nextChallenges: (Challenge & { done: boolean })[];
+  /** the month is still running: the pin can still go up */
+  current: boolean;
+}
+
+export function gymPinFor(m: GymMonthMetrics): { pin: PinTier | null; next: GymPinRule | null } {
+  let idx = -1;
+  for (let i = 0; i < GYM_PINS.length; i++) {
+    const r = GYM_PINS[i];
+    if (m.xp >= r.xp && r.challenges(m).every(challengeDone)) idx = i;
     else break;
   }
-  const current = RANKS[idx];
-  const next = RANKS[idx + 1] ?? null;
+  return { pin: idx >= 0 ? GYM_PINS[idx].id : null, next: GYM_PINS[idx + 1] ?? null };
+}
+
+function monthMetrics(workouts: GymWorkout[], events: XpEvent[], month: MonthKey, weekStartsOn: 0 | 1): GymMonthMetrics {
+  const ws = workouts.filter((w) => monthOf(w.date) === month && (w.durationMin != null || w.exercises.some(hasData)));
+  const perWeek = new Map<ISODate, number>();
+  for (const w of ws) perWeek.set(weekStart(w.date, weekStartsOn), (perWeek.get(weekStart(w.date, weekStartsOn)) ?? 0) + 1);
+  const strength = ws.flatMap((w) => w.exercises.filter((e) => e.muscle !== "cardio" && e.sets.length));
+  const ev = events.filter((e) => monthOf(e.date) === month && e.kind !== "achievement");
   return {
-    current,
-    next,
-    xpPct: next ? Math.min(1, Math.max(0, (s.xp - current.xp) / (next.xp - current.xp))) : 1,
-    nextChallenges: next ? next.challenges(s).map((c) => ({ ...c, done: challengeDone(c) })) : [],
+    workouts: ws.length,
+    consistentWeeks: [...perWeek.values()].filter((n) => n >= 2).length,
+    muscles: new Set(strength.map((e) => e.muscle)).size,
+    techniqueAvg: strength.length ? strength.reduce((a, e) => a + e.technique, 0) / strength.length : null,
+    improvements: ev.filter((e) => e.kind === "progress").length,
+    cardio: ws.reduce((a, w) => a + w.exercises.filter((e) => e.muscle === "cardio" && hasData(e)).length, 0),
+    xp: ev.reduce((a, e) => a + e.xp, 0),
   };
+}
+
+export function gymMonth(workouts: GymWorkout[], events: XpEvent[], month: MonthKey, today: ISODate, weekStartsOn: 0 | 1 = 1): GymMonth {
+  const m = monthMetrics(workouts, events, month, weekStartsOn);
+  const { pin, next } = gymPinFor(m);
+  const cur = pin ? GYM_PINS.find((r) => r.id === pin)! : null;
+  const from = cur?.xp ?? 0;
+  return {
+    ...m,
+    month,
+    pin,
+    next,
+    xpPct: next ? Math.min(1, Math.max(0, next.xp > from ? (m.xp - from) / (next.xp - from) : m.xp > 0 ? 1 : 0)) : 1,
+    nextChallenges: next ? next.challenges(m).map((c) => ({ ...c, done: challengeDone(c) })) : [],
+    current: month === monthOf(today),
+  };
+}
+
+function monthlyPins(workouts: GymWorkout[], events: XpEvent[], today: ISODate, weekStartsOn: 0 | 1) {
+  const cur = monthOf(today);
+  const months = [...new Set([cur, ...workouts.map((w) => monthOf(w.date)).filter((m) => m <= cur)])].sort().reverse();
+  const pinHistory = months.map((m) => gymMonth(workouts, events, m, today, weekStartsOn));
+  return { monthPin: pinHistory.find((h) => h.month === cur)!, pinHistory };
 }
 
 /* ---------------------------------- goals ---------------------------------- */

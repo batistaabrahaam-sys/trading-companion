@@ -20,6 +20,34 @@ const isMissingTable = (e: { code?: string; message?: string } | null) =>
   !!e && (e.code === "42P01" || e.code === "PGRST205" || /does not exist|could not find the table/i.test(e.message ?? ""));
 const pullKey = (uid: string) => `tc-last-pull:${uid}`;
 
+/**
+ * Columns added by later migrations (e.g. 0005 tasks.status) may not exist yet.
+ * PostgREST rejects the whole upsert with PGRST204; drop that column and retry,
+ * so older projects keep syncing everything else.
+ */
+const droppedColumns = new Map<string, Set<string>>();
+const missingColumn = (e: { code?: string; message?: string } | null) =>
+  e && (e.code === "PGRST204" || /could not find the '.+' column/i.test(e.message ?? "")) ? (/'([^']+)' column/.exec(e.message ?? "")?.[1] ?? null) : null;
+const withoutDropped = (table: string, row: Record<string, unknown>) => {
+  const drop = droppedColumns.get(table);
+  if (!drop?.size) return row;
+  const out = { ...row };
+  for (const c of drop) delete out[c];
+  return out;
+};
+
+async function upsertRows(sb: SupabaseClient, table: string, rows: Record<string, unknown>[]) {
+  let last: { code?: string; message?: string } | null = null;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const { error } = await sb.from(table).upsert(rows.map((r) => withoutDropped(table, r)));
+    last = error;
+    const col = missingColumn(error);
+    if (!col || droppedColumns.get(table)?.has(col)) return error;
+    droppedColumns.set(table, new Set([...(droppedColumns.get(table) ?? []), col]));
+  }
+  return last;
+}
+
 async function pull(sb: SupabaseClient, userId: string) {
   const since = localStorage.getItem(pullKey(userId)) ?? "1970-01-01T00:00:00Z";
   const started = new Date().toISOString();
@@ -46,7 +74,11 @@ async function push(sb: SupabaseClient, userId: string) {
     const ids = s.pending[col];
     if (!ids.length || missing.has(col)) continue;
     const snapshot = ids.map((id) => s[col][id]).filter(Boolean);
-    const { error } = await sb.from(tableOf(col)).upsert(snapshot.map((e) => toRow(e as unknown as Record<string, unknown>, userId)));
+    const error = await upsertRows(
+      sb,
+      tableOf(col),
+      snapshot.map((e) => toRow(e as unknown as Record<string, unknown>, userId)),
+    );
     if (isMissingTable(error)) {
       missing.add(col);
       continue;

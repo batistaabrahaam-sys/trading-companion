@@ -103,8 +103,9 @@ No se descarga ni se extrae audio.
 
 ## Gym Zone
 
-`/app/gym`: registro de entrenamientos (series, repeticiones, peso, técnica), mapa muscular,
-estadísticas, objetivos, XP, niveles, logros y rangos (Bronce → Élite). El progreso premia la
+`/app/gym`: registro de entrenamientos sin campos obligatorios (series, repeticiones, peso, técnica y
+cardio), mapa muscular, estadísticas, objetivos, XP, niveles, logros y un pin nuevo cada mes
+(Bronce, Plata, Oro, Platino, Diamante, Élite) que se guarda en tu colección. El progreso premia la
 constancia, la técnica y la mejora gradual; nunca usa el peso corporal, la altura ni la apariencia.
 
 Con Supabase, ejecuta también `supabase/migrations/0003_music_gym.sql` para sincronizar ambos
@@ -128,3 +129,22 @@ bucket privado `books` para que tus archivos se sincronicen entre PC y móvil. S
 libros se guardan en el dispositivo.
 
 Detalles: [`docs/BOOK-COMPANION.md`](docs/BOOK-COMPANION.md).
+
+## Mi progreso (mensual)
+
+`/app/progress`: cada mes tiene su propio progreso, su historial y sus pines. Mide Tareas, Objetivos
+diarios, Gym, Lectura y Diario de trading con tus datos reales, y otorga un pin por área y uno
+general (Bronce 25 %, Plata 45 %, Oro 65 %, Platino 80 %, Diamante 90 %, Élite 97 %). El Inicio
+muestra el porcentaje del mes arriba al centro. Las tareas tienen tres estados: En progreso, Hecho
+y Suspendido.
+
+Con Supabase, ejecuta también `supabase/migrations/0005_monthly_progress.sql` (estado de las tareas
+y minutos de lectura por día). Sin ella la app sigue sincronizando el resto.
+
+## Personalización
+
+Configuración → Apariencia: seis temas, colores de acento (también personalizados), fondos (ambiente,
+aurora, malla, nebulosa, liso o tu propia foto), cuadrícula y grano, estilo de tarjetas, opacidad,
+desenfoque, esquinas, brillo y tamaño del texto. La foto de fondo se guarda sólo en el dispositivo.
+
+Detalles: [`docs/MONTHLY-PROGRESS.md`](docs/MONTHLY-PROGRESS.md).

@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarClock, History, ListChecks, Pencil, Plus, Repeat, Search, Trash2 } from "lucide-react";
+import { CalendarClock, History, ListChecks, Pause, Pencil, Plus, Repeat, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/store";
-import { useCollection, useHydrated, useToday, tasksForDay, sortTasks, isDoneOn, isRecurring, occursOn } from "@/lib/store/hooks";
+import { useCollection, useHydrated, useToday, tasksForDay, sortTasks, isDoneOn, isRecurring, occursOn, isSuspended, taskState, TASK_STATE_LABEL } from "@/lib/store/hooks";
 import { dayKey, formatDayKey, weekKeys } from "@/lib/time";
 import { matches } from "@/lib/text";
 import { PageHeader } from "@/components/shell/page-header";
@@ -18,7 +18,7 @@ import { Input, Select } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { TaskForm, emptyTask, type TaskDraft } from "./task-form";
 import { cn } from "@/lib/utils";
-import type { Priority, Task } from "@/types/domain";
+import type { Priority, Task, TaskState } from "@/types/domain";
 
 type Tab = "today" | "week" | "all" | "history";
 
@@ -30,18 +30,25 @@ export function TasksView() {
   const tasks = useCollection("tasks");
   const tz = useAppStore((s) => s.settings.timezone);
   const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
-  const { create, update, remove, restore, toggleTask } = useAppStore.getState();
+  const { create, update, remove, restore, toggleTask, setTaskState } = useAppStore.getState();
   const today = useToday();
   const [tab, setTab] = useState<Tab>("today");
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("all");
   const [prio, setPrio] = useState<Priority | "all">("all");
+  const [state, setState] = useState<TaskState | "all">("all");
   const [editing, setEditing] = useState<Task | null>(null);
   const [creating, setCreating] = useState(false);
 
   const categories = useMemo(() => Array.from(new Set(tasks.map((t) => t.category))).sort(), [tasks]);
-  const filter = (list: Task[]) =>
-    list.filter((t) => matches(`${t.title} ${t.category}`, q) && (cat === "all" || t.category === cat) && (prio === "all" || t.priority === prio));
+  const filter = (list: Task[], day = today ?? "") =>
+    list.filter(
+      (t) =>
+        matches(`${t.title} ${t.category}`, q) &&
+        (cat === "all" || t.category === cat) &&
+        (prio === "all" || t.priority === prio) &&
+        (state === "all" || taskState(t, day) === state),
+    );
 
   const week = today ? weekKeys(today, weekStartsOn) : [];
 
@@ -64,7 +71,7 @@ export function TasksView() {
       update("tasks", editing.id, d);
       toast.success("Tarea actualizada");
     } else {
-      create("tasks", { ...d, completedAt: null, completions: [] });
+      create("tasks", { ...d, completedAt: null, completions: [], status: "active" });
       toast.success("Tarea creada");
     }
     setEditing(null);
@@ -78,10 +85,26 @@ export function TasksView() {
 
   const row = (t: Task, day: string) => {
     const done = isDoneOn(t, day);
-    const overdue = !isRecurring(t) && !done && t.dueDate && t.dueDate < today;
+    const suspended = isSuspended(t);
+    const st = taskState(t, day);
+    const overdue = !isRecurring(t) && !done && !suspended && t.dueDate && t.dueDate < today;
     return (
-      <motion.li key={t.id} layout initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 16 }} className={cn("group flex items-center gap-3 rounded-xl border px-3 py-2.5", done ? "border-transparent" : "border-white/7 bg-white/[0.03]")}>
-        <CheckButton checked={done} onChange={() => toggleTask(t.id, day)} label={t.title} />
+      <motion.li
+        key={t.id}
+        layout
+        initial={{ opacity: 0, y: -4 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, x: 16 }}
+        data-testid="task-row"
+        className={cn("group flex items-center gap-3 rounded-xl border px-3 py-2.5", done || suspended ? "border-transparent" : "border-white/7 bg-white/[0.03]", suspended && "opacity-60")}
+      >
+        {suspended ? (
+          <span className="grid size-5 shrink-0 place-items-center rounded-full border border-white/15 text-muted" aria-hidden>
+            <Pause className="size-3" />
+          </span>
+        ) : (
+          <CheckButton checked={done} onChange={() => toggleTask(t.id, day)} label={t.title} />
+        )}
         <div className="min-w-0 flex-1">
           <p className={cn("truncate text-sm", done && "text-muted line-through")}>{t.title}</p>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted">
@@ -99,6 +122,7 @@ export function TasksView() {
             )}
           </div>
         </div>
+        <StateSelect value={st} onChange={(v) => setTaskState(t.id, day, v)} title={t.title} />
         <PriorityPill priority={t.priority} />
         <div className="flex sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
           <Button size="icon-sm" variant="ghost" aria-label="Editar" onClick={() => setEditing(t)}>
@@ -120,11 +144,13 @@ export function TasksView() {
         </AnimatePresence>
       </ul>
     ) : (
-      <EmptyState compact icon={<ListChecks />} title={q || cat !== "all" || prio !== "all" ? "Sin resultados con estos filtros" : "No hay tareas aquí"} />
+      <EmptyState compact icon={<ListChecks />} title={q || cat !== "all" || prio !== "all" || state !== "all" ? "Sin resultados con estos filtros" : "No hay tareas aquí"} />
     );
 
   const todayList = sortTasks(filter(tasksForDay(tasks, today, tz)), today);
-  const weeklyOneOffs = filter(tasks.filter((t) => t.scope === "weekly" && !isRecurring(t)));
+  // Paused tasks that would be due today stay visible (dimmed, last) so they can be resumed.
+  const pausedToday = filter(tasks.filter((t) => isSuspended(t) && tasksForDay([{ ...t, status: "active" }], today, tz).length > 0));
+  const weeklyOneOffs = filter(tasks.filter((t) => t.scope === "weekly" && !isRecurring(t) && !isSuspended(t)));
 
   return (
     <div>
@@ -166,6 +192,14 @@ export function TasksView() {
             <option value="medium">Media</option>
             <option value="low">Baja</option>
           </Select>
+          <Select value={state} onChange={(e) => setState(e.target.value as TaskState | "all")} className="w-auto" aria-label="Estado">
+            <option value="all">Todo estado</option>
+            {(Object.keys(TASK_STATE_LABEL) as TaskState[]).map((k) => (
+              <option key={k} value={k}>
+                {TASK_STATE_LABEL[k]}
+              </option>
+            ))}
+          </Select>
         </div>
       </div>
 
@@ -177,7 +211,7 @@ export function TasksView() {
               {todayList.filter((t) => isDoneOn(t, today)).length}/{todayList.length}
             </Badge>
           </div>
-          {list_(todayList, today)}
+          {list_([...todayList, ...pausedToday], today)}
         </GlassPanel>
       )}
 
@@ -192,7 +226,10 @@ export function TasksView() {
           <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
             {week.map((d) => {
               const list = sortTasks(
-                filter(tasks.filter((t) => (isRecurring(t) ? occursOn(t, d) : t.scope === "daily" && t.dueDate === d))),
+                filter(
+                  tasks.filter((t) => !isSuspended(t) && (isRecurring(t) ? occursOn(t, d) : t.scope === "daily" && t.dueDate === d)),
+                  d,
+                ),
                 d,
               );
               return (
@@ -268,5 +305,29 @@ export function TasksView() {
         )}
       </Dialog>
     </div>
+  );
+}
+
+const STATE_TONE: Record<TaskState, string> = {
+  progress: "border-[rgb(var(--blue)/0.35)] bg-[rgb(var(--blue)/0.1)] text-[rgb(var(--blue))]",
+  done: "border-[rgb(var(--emerald)/0.35)] bg-[rgb(var(--emerald)/0.1)] text-[rgb(var(--emerald))]",
+  suspended: "border-white/15 bg-white/5 text-muted",
+};
+
+/** Compact status picker: En progreso / Hecho / Suspendido. */
+function StateSelect({ value, onChange, title }: { value: TaskState; onChange: (v: TaskState) => void; title: string }) {
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value as TaskState)}
+      aria-label={`Estado de ${title}`}
+      className={cn("h-7 shrink-0 cursor-pointer appearance-none rounded-full border px-2.5 text-[11px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-accent/50", STATE_TONE[value])}
+    >
+      {(Object.keys(TASK_STATE_LABEL) as TaskState[]).map((k) => (
+        <option key={k} value={k} className="bg-[rgb(var(--bg-2))] text-fg">
+          {TASK_STATE_LABEL[k]}
+        </option>
+      ))}
+    </select>
   );
 }

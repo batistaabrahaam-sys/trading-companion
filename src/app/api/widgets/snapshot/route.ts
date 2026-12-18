@@ -4,6 +4,7 @@ import { fromRow } from "@/lib/sync/mapping";
 import { buildSnapshot } from "@/lib/widgets/snapshot";
 import { defaultWidgetStudio, normalizeWidgetStudio } from "@/lib/widgets/config";
 import type { Note, Rule, Settings, Task, TradingSession } from "@/types/domain";
+import { DEFAULT_APPEARANCE, DEFAULT_MONTHLY } from "@/lib/appearance";
 
 /**
  * WidgetSnapshot for native widgets (Android Glance / iOS & macOS WidgetKit).
@@ -59,6 +60,8 @@ export async function GET(req: Request) {
       tourDone: true,
       widgetStudio: raw.widgetStudio ? normalizeWidgetStudio(raw.widgetStudio) : defaultWidgetStudio(),
       bookReader: { zoom: 1, fontScale: 100, theme: "dark" },
+      monthly: DEFAULT_MONTHLY,
+      appearance: DEFAULT_APPEARANCE,
       updatedAt: new Date(0).toISOString(),
     };
     const snap = buildSnapshot({ settings, tasks, rules, notes, sessions, focus: null, now: new Date() });

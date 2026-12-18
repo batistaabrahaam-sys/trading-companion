@@ -23,7 +23,7 @@ export const viewport: Viewport = {
 };
 
 /** Applies saved theme/accent before paint to avoid a colour flash. */
-const themeScript = `try{var s=JSON.parse(localStorage.getItem('trading-companion')||'{}').state;var t=s&&s.settings;if(t){var d=document.documentElement;d.dataset.theme=t.theme||'carbon';d.dataset.accent=t.accent||'blue';d.dataset.reduceMotion=String(!!t.reduceMotion)}}catch(e){}`;
+const themeScript = `try{var s=JSON.parse(localStorage.getItem('trading-companion')||'{}').state;var t=s&&s.settings;if(t){var d=document.documentElement;d.dataset.theme=t.theme||'carbon';d.dataset.accent=t.accent||'blue';d.dataset.reduceMotion=String(!!t.reduceMotion);var a=t.appearance;if(a){var p=localStorage.getItem('tc-bg-photo'),y=d.style,h=function(x){var n=parseInt(x.slice(1),16);return(n>>16&255)+' '+(n>>8&255)+' '+(n&255)};d.dataset.bg=a.background==='photo'&&!p?'ambient':a.background||'ambient';d.dataset.card=a.card||'glass';d.dataset.grid=String(a.grid!==false);d.dataset.noise=String(a.noise!==false);if(a.cardOpacity!=null)y.setProperty('--card-alpha',a.cardOpacity);if(a.cardBlur!=null)y.setProperty('--card-blur',a.cardBlur+'px');if(a.radius!=null)y.setProperty('--radius',a.radius+'rem');y.setProperty('--glow-k',a.glow==='off'?'0':a.glow==='strong'?'1.7':'1');if(a.fontSize)y.setProperty('--font-size',a.fontSize+'px');if(a.photoDim!=null)y.setProperty('--photo-dim',a.photoDim);if(/^#[0-9a-f]{6}$/i.test(a.accentHex||''))y.setProperty('--accent',h(a.accentHex));if(/^#[0-9a-f]{6}$/i.test(a.accent2Hex||''))y.setProperty('--accent-2',h(a.accent2Hex));if(a.background==='photo'&&p)y.setProperty('--bg-photo','url("'+p+'")')}}}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

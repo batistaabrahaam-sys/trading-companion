@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { CalendarDays, Zap, Plus, ArrowRight, ShieldCheck, Target, ListChecks, ClipboardCheck } from "lucide-react";
+import { CalendarDays, Zap, Plus, ArrowRight, ShieldCheck, Target, ListChecks, Trophy } from "lucide-react";
 import { useAppStore } from "@/lib/store";
-import { useCollection, useNow, ruleOfDay, tasksForDay, isDoneOn, useMediaQuery } from "@/lib/store/hooks";
-import { dayKey, formatCountdown, hourInTz, weekdayOfKey } from "@/lib/time";
+import { useCollection, useNow, ruleOfDay, tasksForDay, isDoneOn } from "@/lib/store/hooks";
+import { dayKey, formatCountdown, hourInTz } from "@/lib/time";
+import { useMonthlyProgress } from "@/lib/progress/use-monthly";
+import { PIN_META, monthLabel, nextScorePin } from "@/lib/progress/pins";
+import { PinBadge } from "@/components/ui/pin-badge";
 import { rankSessions } from "@/lib/widgets/snapshot";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { Button } from "@/components/ui/button";
@@ -20,28 +23,22 @@ function greeting(h: number) {
   return "Buenas noches";
 }
 
-/** Today's completion across tasks, goals and pre-session checklists (real data only). */
+/** Today's completion across tasks and goals (real data only). */
 export function useDailyScore(day: string | null) {
   const tasks = useCollection("tasks");
   const goals = useCollection("goals");
-  const sessions = useCollection("sessions");
   const tz = useAppStore((s) => s.settings.timezone);
-  const empty = { total: 0, done: 0, tasks: [0, 0], goals: [0, 0], checklist: [0, 0] } as const;
+  const empty = { total: 0, done: 0, tasks: [0, 0], goals: [0, 0] } as const;
   if (!day) return empty;
   const t = tasksForDay(tasks, day, tz);
   const g = goals.filter((x) => x.date === day);
-  const wd = weekdayOfKey(day);
-  const sess = sessions.filter((s) => s.enabled && s.days.includes(wd));
-  const checklistTotal = sess.reduce((a, s) => a + s.checklist.length, 0);
-  const checklistDone = sess.reduce((a, s) => a + (s.checklistDone[day] ?? []).filter((id) => s.checklist.some((c) => c.id === id)).length, 0);
   const tDone = t.filter((x) => isDoneOn(x, day)).length;
   const gDone = g.filter((x) => x.done).length;
   return {
-    total: t.length + g.length + checklistTotal,
-    done: tDone + gDone + checklistDone,
+    total: t.length + g.length,
+    done: tDone + gDone,
     tasks: [tDone, t.length],
     goals: [gDone, g.length],
-    checklist: [checklistDone, checklistTotal],
   } as const;
 }
 
@@ -110,7 +107,7 @@ export function DashboardHero() {
     <section className="relative overflow-hidden py-2 sm:py-4">
       <Waves />
       <div className="relative">
-        <h1 className="font-display text-[2rem] leading-tight font-semibold tracking-tight sm:text-5xl sm:leading-[1.08]">
+        <h1 className="font-display text-[2rem] leading-tight font-semibold tracking-tight sm:text-5xl sm:leading-[1.08] xl:text-[2.75rem]">
           {name ? (
             <>
               Hola, <span className="text-glow">{name}</span>
@@ -121,7 +118,7 @@ export function DashboardHero() {
             "Hola"
           )}
         </h1>
-        <p className="mt-2 max-w-2xl text-[15px] text-muted sm:text-lg">Tu centro de control de trading: organiza, enfócate y mejora cada día.</p>
+        <p className="mt-2 max-w-2xl text-[15px] text-muted sm:text-lg xl:text-base">Tu centro de control de trading: organiza, enfócate y mejora cada día.</p>
       </div>
     </section>
   );
@@ -137,17 +134,22 @@ export function RulePanel() {
   const rule = now ? ruleOfDay(rules, dayKey(now, tz)) : null;
   const [text, setText] = useState("");
   return (
-    <section className="glass relative flex items-center gap-4 overflow-hidden p-5 sm:gap-5 sm:p-6" aria-label="Regla del día">
-      <div aria-hidden className="pointer-events-none absolute -left-10 top-1/2 size-40 -translate-y-1/2 rounded-full bg-accent/20 blur-3xl" />
-      <Zap className="relative size-8 shrink-0 fill-accent/25 text-accent drop-shadow-[0_0_12px_rgb(var(--accent)/0.7)] sm:size-9" />
+    <section className="glass relative flex h-full flex-col gap-3 overflow-hidden p-5" aria-label="Regla del día">
+      <div aria-hidden className="pointer-events-none absolute -top-12 -right-10 size-40 rounded-full bg-accent/20 blur-3xl" />
+      <header className="relative flex items-center gap-2.5">
+        <Zap className="size-6 shrink-0 fill-accent/25 text-accent drop-shadow-[0_0_12px_rgb(var(--accent)/0.7)]" />
+        <p className="flex-1 text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">Regla del día</p>
+        {rule && (
+          <Link href="/app/rules" className="flex items-center gap-1 rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-muted hover:border-accent/40 hover:text-fg">
+            <ShieldCheck className="size-3" /> Reglas
+          </Link>
+        )}
+      </header>
       {rule ? (
-        <div className="relative min-w-0 flex-1">
-          <p className="mb-1 text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">Regla del día</p>
-          <blockquote className="font-display text-lg leading-snug font-medium text-balance sm:text-xl">“{rule.text}”</blockquote>
-        </div>
+        <blockquote className="relative flex flex-1 items-center font-display text-lg leading-snug font-medium text-balance">“{rule.text}”</blockquote>
       ) : (
         <form
-          className="relative flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center"
+          className="relative flex min-w-0 flex-1 flex-col justify-center gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             if (!text.trim()) return;
@@ -160,19 +162,12 @@ export function RulePanel() {
             onChange={(e) => setText(e.target.value)}
             placeholder="Escribe la regla que más necesitas recordar"
             aria-label="Nueva regla"
-            className="glass-inset h-10 min-w-0 flex-1 rounded-xl px-3 text-sm outline-none focus:border-accent/50"
+            className="glass-inset h-10 min-w-0 rounded-xl px-3 text-sm outline-none focus:border-accent/50"
           />
           <Button type="submit" size="sm" variant="primary" disabled={!text.trim()}>
             <Plus /> Guardar regla
           </Button>
         </form>
-      )}
-      {rule && (
-        <Button asChild size="sm" variant="ghost" className="relative shrink-0 max-sm:hidden">
-          <Link href="/app/rules">
-            <ShieldCheck /> Reglas
-          </Link>
-        </Button>
       )}
     </section>
   );
@@ -194,38 +189,53 @@ function SummaryRow({ icon: Icon, label, value }: { icon: typeof Target; label: 
   );
 }
 
-export function SummaryPanel() {
+/** Top-center card: this month's overall progress (Mi progreso), plus today's counts. */
+export function MonthPanel() {
   const tz = useAppStore((s) => s.settings.timezone);
   const now = useNow(60_000);
   const today = now ? dayKey(now, tz) : null;
   const score = useDailyScore(today);
-  const pct = score.total ? score.done / score.total : 0;
-  const compact = !useMediaQuery("(min-width: 1280px)");
+  const history = useMonthlyProgress();
+  const month = history?.[0];
+  const pin = month?.pin ?? null;
+  const next = month ? nextScorePin(month.score) : null;
+  const value = month?.score ?? 0;
   return (
-    <section className="glass flex h-full flex-col p-5 sm:p-6" aria-label="Tu progreso de hoy">
-      <header className="mb-4 flex items-center justify-between gap-2">
-        <h2 className="font-display text-[15px] font-semibold">Tu progreso de hoy</h2>
-        <Link href="/app/review" className="flex items-center gap-1 rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-muted hover:border-accent/40 hover:text-fg">
-          Semana <ArrowRight className="size-3" />
+    <section className="glass flex h-full flex-col p-5" aria-label="Progreso del mes">
+      <header className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="font-display text-[15px] font-semibold first-letter:uppercase">Progreso de {month ? monthLabel(month.month, { year: false }) : "este mes"}</h2>
+        <Link href="/app/progress" className="flex items-center gap-1 rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-muted hover:border-accent/40 hover:text-fg">
+          Mi progreso <ArrowRight className="size-3" />
         </Link>
       </header>
-      <div className={cn("flex flex-1 gap-5", compact ? "items-center" : "flex-col items-center justify-center")}>
+      <div className="flex flex-1 items-center gap-5">
         <div className="relative shrink-0">
           <div className="absolute inset-4 rounded-full bg-accent/20 blur-2xl" />
-          <ProgressRing value={pct} size={compact ? 104 : 168} stroke={compact ? 8 : 11}>
+          <ProgressRing value={value} size={128} stroke={10}>
             <div className="text-center">
-              <p className="font-display text-2xl font-semibold tabular-nums text-glow xl:text-4xl">{score.total ? Math.round(pct * 100) : 0}%</p>
-              <p className="text-[10px] text-muted xl:text-[11px]">{score.total ? `${score.done}/${score.total} hoy` : "Sin items"}</p>
+              <p className="font-display text-3xl font-semibold tabular-nums text-glow" data-testid="dashboard-month-score">
+                {month?.score == null ? "—" : `${Math.round(value * 100)}%`}
+              </p>
+              <p className="text-[10px] text-muted">del mes</p>
             </div>
           </ProgressRing>
         </div>
-        <ul className="w-full min-w-0 space-y-2.5">
-          <SummaryRow icon={ListChecks} label="Tareas" value={score.tasks} />
-          <SummaryRow icon={Target} label="Objetivos" value={score.goals} />
-          <SummaryRow icon={ClipboardCheck} label="Checklist pre-sesión" value={score.checklist} />
-        </ul>
+        <div className="min-w-0 flex-1 space-y-3">
+          <div className="flex items-center gap-2.5">
+            <PinBadge tier={pin ?? "bronze"} locked={!pin} icon={Trophy} size={40} />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">{pin ? `Pin ${PIN_META[pin].name}` : "Sin pin aún"}</p>
+              <p className="truncate text-[11px] text-muted">
+                {month?.score == null ? "Registra actividad para medir el mes" : next ? `${PIN_META[next.id].name} al ${Math.round(next.min * 100)}%` : "Nivel máximo"}
+              </p>
+            </div>
+          </div>
+          <ul className="space-y-2 border-t border-white/6 pt-3">
+            <SummaryRow icon={ListChecks} label="Tareas hoy" value={score.tasks} />
+            <SummaryRow icon={Target} label="Objetivos hoy" value={score.goals} />
+          </ul>
+        </div>
       </div>
-      {!score.total && <p className="mt-4 text-center text-xs text-muted">Añade tareas u objetivos para ver tu progreso.</p>}
     </section>
   );
 }
