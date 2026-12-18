@@ -58,6 +58,7 @@ export async function GET(req: Request) {
       reduceMotion: false,
       tourDone: true,
       widgetStudio: raw.widgetStudio ? normalizeWidgetStudio(raw.widgetStudio) : defaultWidgetStudio(),
+      bookReader: { zoom: 1, fontScale: 100, theme: "dark" },
       updatedAt: new Date(0).toISOString(),
     };
     const snap = buildSnapshot({ settings, tasks, rules, notes, sessions, focus: null, now: new Date() });

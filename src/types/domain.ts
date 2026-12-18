@@ -216,6 +216,91 @@ export interface GymProfile extends BaseEntity {
   celebratedAchievements: string[];
 }
 
+/* ----------------------------- Book Companion ----------------------------- */
+export type BookFormat = "pdf" | "epub";
+export type BookStatus = "pending" | "reading" | "finished";
+export type BookCategory = "psicologia" | "estrategia" | "finanzas" | "desarrollo" | "otros";
+
+/** One entry of the book's index. PDF: page (1-based). EPUB: href inside the book. */
+export interface BookTocItem {
+  title: string;
+  page: number | null;
+  href: string | null;
+  level: number;
+}
+
+/**
+ * A book the user imported (PDF or EPUB). The file itself is never stored here:
+ * it lives on the device (IndexedDB) and, when signed in, in the private Supabase
+ * Storage bucket `books` at `storagePath`.
+ */
+export interface Book extends BaseEntity {
+  title: string;
+  author: string;
+  category: BookCategory;
+  description: string;
+  format: BookFormat;
+  fileName: string;
+  fileSize: number;
+  /** SHA-256 of the file (hex): detects duplicates and re-linked files */
+  fileHash: string;
+  /** PDF pages, or EPUB sections */
+  pageCount: number;
+  /** small JPEG data URL rendered from the file, or chosen by the user */
+  coverDataUrl: string | null;
+  status: BookStatus;
+  favorite: boolean;
+  /** 0..1 */
+  progress: number;
+  /** last page read (PDF, 1-based) or section (EPUB) */
+  lastPage: number;
+  /** EPUB position (CFI) */
+  lastLocation: string | null;
+  lastChapter: string | null;
+  /** furthest page reached (PDF) */
+  furthestPage: number;
+  lastOpenedAt: ISODateTime | null;
+  /** active reading time measured in the reader (visible tab + recent activity) */
+  readingSeconds: number;
+  finishedAt: ISODateTime | null;
+  storagePath: string | null;
+  /** the file has a text layer the assistant can read */
+  hasText: boolean;
+  toc: BookTocItem[];
+}
+
+/** Bookmark or highlighted passage. Highlight rects are relative to the PDF page (0..1). */
+export interface BookMark extends BaseEntity {
+  bookId: ID;
+  kind: "bookmark" | "highlight";
+  page: number;
+  cfi: string | null;
+  text: string;
+  color: string;
+  rects: { x: number; y: number; w: number; h: number }[];
+}
+
+export type BookNoteKind = "note" | "idea" | "concept" | "quote" | "reflection";
+
+export interface BookNote extends BaseEntity {
+  bookId: ID;
+  page: number | null;
+  chapter: string | null;
+  cfi: string | null;
+  kind: BookNoteKind;
+  content: string;
+  /** passage of the book the note is about (copied from the file) */
+  quote: string | null;
+}
+
+export interface BookReaderPrefs {
+  /** PDF zoom over fit-width (1 = fit) */
+  zoom: number;
+  /** EPUB font size, percent */
+  fontScale: number;
+  theme: "dark" | "sepia" | "light";
+}
+
 export type AccentName = "blue" | "emerald" | "cyan" | "violet" | "orange";
 
 export type WidgetId =
@@ -244,6 +329,8 @@ export interface Settings {
   tourDone: boolean;
   /** Widget Studio (home-screen / desktop widgets) preferences */
   widgetStudio: WidgetStudioConfig;
+  /** Book Companion reader preferences */
+  bookReader: BookReaderPrefs;
   updatedAt: ISODateTime;
 }
 
@@ -265,6 +352,9 @@ export type EntityCollections = {
   gymWorkouts: GymWorkout;
   gymGoals: GymGoal;
   gymProfiles: GymProfile;
+  books: Book;
+  bookMarks: BookMark;
+  bookNotes: BookNote;
 };
 
 export type CollectionName = keyof EntityCollections;
@@ -286,4 +376,7 @@ export const COLLECTIONS: CollectionName[] = [
   "gymWorkouts",
   "gymGoals",
   "gymProfiles",
+  "books",
+  "bookMarks",
+  "bookNotes",
 ];

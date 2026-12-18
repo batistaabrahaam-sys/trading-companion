@@ -266,3 +266,42 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   .tc-range::-webkit-slider-thumb { opacity: 1; }
   .tc-range::-moz-range-thumb { opacity: 1; }
 }
+
+/* ---------------- Book Companion: pdf.js text layer (selectable text over the canvas) ---------------- */
+.tc-pdf-page .textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  text-align: initial;
+  line-height: 1;
+  opacity: 1;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  z-index: 2;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.tc-pdf-page .textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+.tc-pdf-page .textLayer > :not(.markedContent),
+.tc-pdf-page .textLayer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.tc-pdf-page .textLayer .markedContent { display: contents; }
+.tc-pdf-page .textLayer span[role="img"] { user-select: none; cursor: default; }
+.tc-pdf-page .textLayer ::selection { background: rgb(var(--accent) / 0.35); }
+.tc-pdf-page .textLayer br::selection { background: transparent; }
+.tc-pdf-page .textLayer .endOfContent { display: block; position: absolute; inset: 100% 0 0; z-index: 0; cursor: default; user-select: none; }

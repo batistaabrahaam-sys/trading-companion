@@ -111,3 +111,20 @@ Con Supabase, ejecuta también `supabase/migrations/0003_music_gym.sql` para sin
 módulos. Sin esa migración todo funciona en el dispositivo y se sube cuando las tablas existan.
 
 Detalles: [`docs/MUSIC-GYM.md`](docs/MUSIC-GYM.md).
+
+## Book Companion
+
+`/app/books`: tu biblioteca personal de libros de trading. La biblioteca empieza vacía: tú subes tus
+propios PDF o EPUB con «Agregar libro». La app no busca ni descarga libros de Internet.
+
+- Lector de PDF (pdf.js) y EPUB (epub.js) con índice, zoom o tamaño de letra, tema oscuro, sepia o
+  claro, modo sin distracciones y pantalla completa. Guarda la última página automáticamente.
+- Marcadores, resaltados y notas ligados a la página. Vista «Mis notas» y estadísticas de lectura.
+- Asistente de IA (`/api/books/chat`, `ANTHROPIC_API_KEY` sólo en el servidor): responde con
+  pasajes reales del libro, cita la página y separa lo que dice el libro de su propia explicación.
+
+Con Supabase, ejecuta también `supabase/migrations/0004_book_companion.sql`. Crea las tablas y el
+bucket privado `books` para que tus archivos se sincronicen entre PC y móvil. Sin esa migración los
+libros se guardan en el dispositivo.
+
+Detalles: [`docs/BOOK-COMPANION.md`](docs/BOOK-COMPANION.md).

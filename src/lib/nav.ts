@@ -17,6 +17,7 @@ import {
   GraduationCap,
   Headphones,
   Dumbbell,
+  BookOpen,
   type LucideIcon,
 } from "lucide-react";
 
@@ -63,6 +64,7 @@ export const NAV_TREE: NavEntry[] = [
   { href: "/app/notes", label: "Notas", short: "Notas", icon: StickyNote, tour: "nav-notes" },
   { href: "/app/music", label: "Music Studio", short: "Música", icon: Headphones, hint: "Busca y escucha música de YouTube" },
   { href: "/app/gym", label: "Gym Zone", short: "Gym", icon: Dumbbell, hint: "Entrenamientos, progreso y rangos" },
+  { href: "/app/books", label: "Book Companion", short: "Libros", icon: BookOpen, hint: "Tu biblioteca de trading con IA" },
   {
     id: "tools",
     label: "Herramientas",

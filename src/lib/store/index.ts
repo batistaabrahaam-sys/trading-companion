@@ -58,6 +58,7 @@ export const defaultSettings = (): Settings => ({
   reduceMotion: false,
   tourDone: false,
   widgetStudio: defaultWidgetStudio(),
+  bookReader: { zoom: 1, fontScale: 100, theme: "dark" },
   updatedAt: new Date(0).toISOString(),
 });
 
@@ -116,6 +117,9 @@ const emptyTables = (): Tables => ({
   gymWorkouts: {},
   gymGoals: {},
   gymProfiles: {},
+  books: {},
+  bookMarks: {},
+  bookNotes: {},
 });
 const emptyPending = (): Pending => ({
   tasks: [],
@@ -135,6 +139,9 @@ const emptyPending = (): Pending => ({
   gymWorkouts: [],
   gymGoals: [],
   gymProfiles: [],
+  books: [],
+  bookMarks: [],
+  bookNotes: [],
 });
 
 const addPending = (p: Pending, col: CollectionName, id: ID): Pending =>
