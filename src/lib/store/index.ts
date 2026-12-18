@@ -31,7 +31,6 @@ export const nowISO = () => new Date().toISOString();
 
 export const DEFAULT_WIDGETS: WidgetId[] = [
   "next-session",
-  "volatility",
   "tasks",
   "activity",
   "goals",
@@ -44,7 +43,7 @@ export const DEFAULT_WIDGETS: WidgetId[] = [
 ];
 
 /** Clean dashboard: only these show by default; the rest live in their own pages and can be re-enabled. */
-export const DEFAULT_VISIBLE_WIDGETS: WidgetId[] = ["next-session", "volatility", "tasks", "activity"];
+export const DEFAULT_VISIBLE_WIDGETS: WidgetId[] = ["next-session", "tasks", "activity"];
 export const defaultWidgetLayout = () => DEFAULT_WIDGETS.map((id) => ({ id, visible: DEFAULT_VISIBLE_WIDGETS.includes(id) }));
 
 export const defaultSettings = (): Settings => ({
