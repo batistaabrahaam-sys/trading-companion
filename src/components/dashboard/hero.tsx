@@ -11,6 +11,9 @@ import { PIN_META, monthLabel, nextScorePin } from "@/lib/progress/pins";
 import { PinBadge } from "@/components/ui/pin-badge";
 import { rankSessions } from "@/lib/widgets/snapshot";
 import { ProgressRing } from "@/components/ui/progress-ring";
+import { AnimatedCounter } from "@/components/ui/animated-counter";
+
+const pctText = (v: number) => `${Math.round(v)}%`;
 import { Button } from "@/components/ui/button";
 import { ACCENT_RGB } from "@/components/ui/badge";
 import { ProfileMenu } from "@/components/shell/profile-menu";
@@ -214,7 +217,7 @@ export function MonthPanel() {
           <ProgressRing value={value} size={128} stroke={10}>
             <div className="text-center">
               <p className="font-display text-3xl font-semibold tabular-nums text-glow" data-testid="dashboard-month-score">
-                {month?.score == null ? "—" : `${Math.round(value * 100)}%`}
+                {month?.score == null ? "—" : <AnimatedCounter value={Math.round(value * 100)} format={pctText} />}
               </p>
               <p className="text-[10px] text-muted">del mes</p>
             </div>

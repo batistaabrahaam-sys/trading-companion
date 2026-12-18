@@ -53,7 +53,7 @@ export function TrackRow({
         <TrackArt track={track} className="h-12 w-16 sm:h-14 sm:w-20" />
         <span
           className={cn(
-            "absolute inset-0 grid place-items-center rounded-xl bg-black/45 text-white transition-opacity",
+            "absolute inset-0 grid place-items-center rounded-xl bg-black/45 text-snow transition-opacity",
             current ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
           )}
         >

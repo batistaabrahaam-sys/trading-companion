@@ -127,13 +127,13 @@ export function ReviewView() {
               <div className="h-56" role="img" aria-label="Gráfico de tareas completadas por día">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data.perDay} margin={{ top: 8, right: 4, left: -24, bottom: 0 }}>
-                    <CartesianGrid vertical={false} stroke="rgb(255 255 255 / 0.06)" />
-                    <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: "rgb(143 154 160)", fontSize: 11 }} />
-                    <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: "rgb(143 154 160)", fontSize: 11 }} />
+                    <CartesianGrid vertical={false} stroke="rgb(var(--line) / 0.06)" />
+                    <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: "rgb(var(--muted))", fontSize: 11 }} />
+                    <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: "rgb(var(--muted))", fontSize: 11 }} />
                     <Tooltip
-                      cursor={{ fill: "rgb(255 255 255 / 0.04)" }}
-                      contentStyle={{ background: "rgb(13 16 19 / 0.95)", border: "1px solid rgb(255 255 255 / 0.1)", borderRadius: 12, fontSize: 12, color: "rgb(236 241 240)" }}
-                      labelStyle={{ color: "rgb(143 154 160)" }}
+                      cursor={{ fill: "rgb(var(--line) / 0.04)" }}
+                      contentStyle={{ background: "rgb(var(--bg-2) / 0.96)", border: "1px solid rgb(var(--line) / 0.1)", borderRadius: 12, fontSize: 12, color: "rgb(var(--fg))" }}
+                      labelStyle={{ color: "rgb(var(--muted))" }}
                       formatter={(v) => [`${v}`, "Completadas"]}
                       labelFormatter={(_, p) => (p?.[0] ? formatDayKey((p[0].payload as { d: string }).d, { weekday: "long", day: "numeric" }) : "")}
                     />

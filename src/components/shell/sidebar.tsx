@@ -103,7 +103,7 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        "glass sticky top-4 hidden h-[calc(100dvh-2rem)] shrink-0 flex-col !rounded-3xl p-3 transition-[width] duration-300 ease-out lg:flex",
+        "glass glass-premium sticky top-4 hidden h-[calc(100dvh-2rem)] shrink-0 flex-col !rounded-3xl p-3 transition-[width] duration-300 ease-out lg:flex",
         compact ? "w-[76px]" : "w-[248px]",
       )}
     >

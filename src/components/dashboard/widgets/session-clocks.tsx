@@ -28,7 +28,7 @@ export function SessionClocksWidget() {
             const color = `rgb(${ACCENT_RGB[s.color]})`;
             return (
               <li key={s.id} className="flex items-center gap-3 rounded-xl px-2 py-1.5">
-                <span className="size-2 shrink-0 rounded-full" style={{ background: open ? color : "rgb(255 255 255 / 0.18)", boxShadow: open ? `0 0 10px ${color}` : undefined }} />
+                <span className="size-2 shrink-0 rounded-full" style={{ background: open ? color : "rgb(var(--line) / 0.18)", boxShadow: open ? `0 0 10px ${color}` : undefined }} />
                 <span className="min-w-0 flex-1 truncate text-sm">{s.name}</span>
                 <span className={open ? "text-[11px] font-medium" : "text-[11px] text-muted"} style={open ? { color } : undefined}>
                   {open ? "Abierta" : "Cerrada"}

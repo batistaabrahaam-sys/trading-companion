@@ -319,7 +319,9 @@ export interface BookReaderPrefs {
 }
 
 export type AccentName = "blue" | "emerald" | "cyan" | "violet" | "orange";
-export type ThemeName = "carbon" | "midnight" | "graphite" | "ocean" | "forest" | "wine";
+/** "light" is the Claro mode, "graphite" the Gris mode; the rest are tones of the Oscuro mode. */
+export type ThemeName = "carbon" | "midnight" | "graphite" | "ocean" | "forest" | "wine" | "light";
+export type ThemeMode = "dark" | "gray" | "light";
 
 export type WidgetId =
   | "next-session"
@@ -367,7 +369,9 @@ export interface MonthlySettings {
   readingDaysPerWeek: number;
 }
 
-export type BackgroundStyle = "ambient" | "aurora" | "mesh" | "nebula" | "solid" | "photo";
+/** "wallpaper" = an image from the built-in gallery; "photo" = the user's own image (kept on the device unless they opt in to cloud). */
+export type BackgroundStyle = "wallpaper" | "photo" | "ambient" | "aurora" | "mesh" | "nebula" | "solid";
+export type PerfProfile = "performance" | "balanced" | "ultra";
 export type CardStyle = "glass" | "frosted" | "solid" | "outline";
 
 export interface AppearanceSettings {
@@ -390,8 +394,37 @@ export interface AppearanceSettings {
   accent2Hex: string | null;
   /** base font size in px */
   fontSize: 14 | 15 | 16 | 17 | 18;
-  /** photo background dimming 0-0.9 (the photo itself stays on this device) */
+  /** wallpaper/photo dimming 0-0.9 (the photo itself stays on this device unless wallpaperCloud) */
   photoDim: number;
+  /** gallery wallpaper id, or "auto" for the default of the current mode */
+  wallpaperId: string;
+  /** show the wallpaper image (off = only the ambient gradient) */
+  wallpaperOn: boolean;
+  /** wallpaper blur in px 0-24 */
+  wpBlur: number;
+  /** wallpaper opacity 0.2-1 */
+  wpIntensity: number;
+  /** wallpaper focal point in % 0-100 */
+  wpPosX: number;
+  wpPosY: number;
+  /** wallpaper zoom 1-2 */
+  wpScale: number;
+  wpFit: "cover" | "contain";
+  /** user opted in to keep their own photo in their private cloud storage */
+  wallpaperCloud: boolean;
+  /** Liquid Glass: reflections 0-1.5, shadows 0-1.5, lighting (accent rim) 0-1.7 */
+  reflections: number;
+  shadows: number;
+  lighting: number;
+  /** motion */
+  animations: boolean;
+  animIntensity: number;
+  pageTransitions: boolean;
+  hoverEffects: boolean;
+  cursorEffects: boolean;
+  perfProfile: PerfProfile;
+  /** settings format revision (2 = Liquid Glass) */
+  rev: number;
 }
 
 export type EntityCollections = {

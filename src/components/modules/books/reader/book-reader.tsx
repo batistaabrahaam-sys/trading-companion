@@ -421,7 +421,7 @@ export function BookReader({ id, initialPage, initialPanel }: { id: string; init
                 type="button"
                 aria-label="Página anterior"
                 onClick={() => engine.current?.prev()}
-                className="absolute top-1/2 left-1 z-10 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-black/30 text-white/70 backdrop-blur transition hover:bg-black/50 hover:text-white lg:grid"
+                className="absolute top-1/2 left-1 z-10 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-black/30 text-snow/70 backdrop-blur transition hover:bg-black/50 hover:text-snow lg:grid"
               >
                 <ChevronLeft className="size-5" />
               </button>
@@ -429,7 +429,7 @@ export function BookReader({ id, initialPage, initialPanel }: { id: string; init
                 type="button"
                 aria-label="Página siguiente"
                 onClick={() => engine.current?.next()}
-                className="absolute top-1/2 right-1 z-10 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-black/30 text-white/70 backdrop-blur transition hover:bg-black/50 hover:text-white lg:grid"
+                className="absolute top-1/2 right-1 z-10 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-black/30 text-snow/70 backdrop-blur transition hover:bg-black/50 hover:text-snow lg:grid"
               >
                 <ChevronRight className="size-5" />
               </button>

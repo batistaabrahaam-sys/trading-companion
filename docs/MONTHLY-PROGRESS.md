@@ -34,21 +34,10 @@ Cada tarea está En progreso, Hecho o Suspendido. «Suspendido» pausa la tarea:
 (atenuada) para poder reanudarla, pero no cuenta en el día ni en el progreso. En las tareas
 recurrentes, «Hecho» se marca por día.
 
-## Personalización (Configuración → Apariencia)
+## Personalización
 
-- Temas: Carbón, Midnight, Grafito, Océano, Bosque y Vino.
-- Acento: cinco colores base, seis extra y un selector libre, más un color secundario opcional.
-- Fondo: Ambiente, Aurora, Malla, Nebulosa, Liso o tu propia foto (con control de oscurecido), y
-  cuadrícula y grano activables.
-- Tarjetas: Cristal, Esmerilado, Sólido o Contorno; opacidad, desenfoque, redondeo de esquinas y
-  brillo del acento.
-- Tamaño del texto de 14 a 18 px.
-
-Todo se aplica con atributos `data-*` y variables CSS en `<html>` (`applyAppearance` en
-`src/lib/appearance.ts`) y un script previo al pintado en `src/app/layout.tsx`, así que no hay
-parpadeo al recargar. Los ajustes se sincronizan con tu cuenta. La foto de fondo se reduce a
-1920 px en JPEG y se guarda sólo en el dispositivo (`localStorage`, clave `tc-bg-photo`); nunca se
-sube a la nube.
+La personalización tiene ahora su propia pantalla, Apariencia y Personalización. Está descrita en
+[`docs/LIQUID-GLASS.md`](LIQUID-GLASS.md).
 
 ## Supabase
 

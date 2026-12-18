@@ -1,13 +1,19 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
+export type GlassLevel = "subtle" | "standard" | "premium" | "floating";
+const LEVEL: Record<GlassLevel, string> = { subtle: "glass-subtle", standard: "", premium: "glass-premium", floating: "glass-floating" };
+
+/** GlassCard: a Liquid Glass surface. `level` picks the strength (see the levels in globals.css). */
 export function GlassPanel({
   className,
   as: Tag = "section",
+  level = "standard",
   ...props
-}: React.HTMLAttributes<HTMLElement> & { as?: "section" | "div" | "article" | "aside" }) {
-  return <Tag className={cn("glass p-4 sm:p-5", className)} {...props} />;
+}: React.HTMLAttributes<HTMLElement> & { as?: "section" | "div" | "article" | "aside"; level?: GlassLevel }) {
+  return <Tag className={cn("glass p-4 sm:p-5", LEVEL[level], className)} {...props} />;
 }
+export const GlassCard = GlassPanel;
 
 export function PanelHeader({
   title,

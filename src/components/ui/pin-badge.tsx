@@ -62,9 +62,9 @@ export function PinBadge({
       <svg viewBox="0 0 100 100" className="absolute inset-0 size-full overflow-visible" aria-hidden style={{ filter: locked ? undefined : `drop-shadow(0 6px 14px rgb(${c} / 0.45))` }}>
         <defs>
           <linearGradient id={`${id}-rim`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor={locked ? "rgb(255 255 255 / 0.16)" : `rgb(${c})`} />
-            <stop offset="0.5" stopColor={locked ? "rgb(255 255 255 / 0.07)" : `rgb(${c} / 0.55)`} />
-            <stop offset="1" stopColor={locked ? "rgb(255 255 255 / 0.12)" : `rgb(${c} / 0.9)`} />
+            <stop offset="0" style={{ stopColor: locked ? "rgb(var(--line) / 0.16)" : `rgb(${c})` }} />
+            <stop offset="0.5" style={{ stopColor: locked ? "rgb(var(--line) / 0.07)" : `rgb(${c} / 0.55)` }} />
+            <stop offset="1" style={{ stopColor: locked ? "rgb(var(--line) / 0.12)" : `rgb(${c} / 0.9)` }} />
           </linearGradient>
           <radialGradient id={`${id}-enamel`} cx="0.35" cy="0.3" r="0.9">
             <stop offset="0" stopColor={locked ? "rgb(40 44 56)" : `rgb(${c} / 0.55)`} />
@@ -75,7 +75,7 @@ export function PinBadge({
           </clipPath>
         </defs>
         {/* metal rim */}
-        <Shape tier={tier} fill={`url(#${id}-rim)`} stroke={locked ? "rgb(255 255 255 / 0.14)" : "rgb(255 255 255 / 0.6)"} strokeWidth="1.5" strokeLinejoin="round" />
+        <Shape tier={tier} fill={`url(#${id}-rim)`} style={{ stroke: locked ? "rgb(var(--line) / 0.14)" : "rgb(255 255 255 / 0.6)" }} strokeWidth="1.5" strokeLinejoin="round" />
         {/* enamel face */}
         <g transform={`translate(50 ${center}) scale(0.76) translate(-50 -${center})`}>
           <Shape tier={tier} fill={`url(#${id}-enamel)`} stroke={locked ? "none" : `rgb(${c} / 0.9)`} strokeWidth="2" strokeLinejoin="round" />
@@ -88,7 +88,7 @@ export function PinBadge({
         )}
       </svg>
       <Glyph
-        className={cn("relative", locked ? "text-muted" : "text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.6)]")}
+        className={cn("relative", locked ? "text-muted" : "text-snow drop-shadow-[0_1px_2px_rgb(0_0_0/0.6)]")}
         style={{ width: size * 0.34, height: size * 0.34, marginTop: tier === "diamond" ? -size * 0.12 : tier === "gold" ? -size * 0.04 : 0 }}
         aria-hidden
       />

@@ -141,10 +141,23 @@ y Suspendido.
 Con Supabase, ejecuta también `supabase/migrations/0005_monthly_progress.sql` (estado de las tareas
 y minutos de lectura por día). Sin ella la app sigue sincronizando el resto.
 
-## Personalización
+## Apariencia y Personalización (Liquid Glass)
 
-Configuración → Apariencia: seis temas, colores de acento (también personalizados), fondos (ambiente,
-aurora, malla, nebulosa, liso o tu propia foto), cuadrícula y grano, estilo de tarjetas, opacidad,
-desenfoque, esquinas, brillo y tamaño del texto. La foto de fondo se guarda sólo en el dispositivo.
+Configuración → Apariencia y Personalización (`/app/settings/appearance`):
 
-Detalles: [`docs/MONTHLY-PROGRESS.md`](docs/MONTHLY-PROGRESS.md).
+- Tema Oscuro (con tonos Carbón, Midnight, Océano, Bosque y Vino), Gris o Claro. Cambia al instante,
+  se guarda y se aplica antes del primer pintado, sin parpadeo.
+- Fondo de pantalla: galería de 20 fondos originales en 8 categorías, tu propia imagen (JPG, PNG o
+  WebP desde el móvil o el ordenador) con vista previa, Aplicar, Cancelar, Eliminar y Restaurar, y
+  ajustes de desenfoque, oscurecimiento, intensidad, posición, escala y ajuste.
+- Liquid Glass en cuatro niveles (sutil, estándar, premium y flotante), con controles de desenfoque,
+  transparencia, reflejos, sombras e iluminación.
+- Animaciones, intensidad, transiciones de página, efectos al pasar el cursor y reflejo del cursor.
+- Color de acento, incluidos Azul eléctrico, Azul hielo, Violeta, Verde, Plata y uno personalizado.
+- Perfil de rendimiento: Rendimiento, Equilibrado (predeterminado) o Ultra.
+- Restaurar todos los ajustes visuales, con confirmación.
+
+Tu foto se guarda sólo en el dispositivo. Sólo se sube a tu almacenamiento privado si activas
+«Guardar mi foto en mi cuenta» (requiere la migración `0006_wallpapers.sql`).
+
+Detalles: [`docs/LIQUID-GLASS.md`](docs/LIQUID-GLASS.md).

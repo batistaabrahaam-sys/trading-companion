@@ -22,12 +22,12 @@ export function DialogContent({
 }) {
   return (
     <D.Portal>
-      <D.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm data-[state=open]:animate-[fade-in_.2s_ease-out]" />
+      <D.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm light:bg-slate-900/25 data-[state=closed]:animate-[overlay-out_.16s_ease-in_forwards] data-[state=open]:animate-[overlay-in_.2s_ease-out]" />
       <D.Content
         className={cn(
           "glass glass-strong fixed z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-1.5rem)] max-w-lg flex-col overflow-hidden p-0 outline-none",
           "bottom-3 left-1/2 -translate-x-1/2 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2",
-          "data-[state=open]:animate-[dialog-in_.28s_cubic-bezier(.2,.8,.2,1)]",
+          "data-[state=open]:animate-[dialog-in_.28s_cubic-bezier(.2,.8,.2,1)] data-[state=closed]:animate-[dialog-out_.16s_ease-in_forwards]",
           className,
         )}
       >

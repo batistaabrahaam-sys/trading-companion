@@ -54,7 +54,7 @@ export function ProfileMenu({ className }: { className?: string }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ duration: 0.16 }}
-            className="glass glass-strong absolute top-12 right-0 z-50 w-60 !rounded-2xl p-1.5"
+            className="glass glass-floating absolute top-12 right-0 z-50 w-60 !rounded-2xl p-1.5"
           >
             <div className="px-2.5 pt-1.5 pb-2">
               <p className="truncate text-sm font-medium">{name || "Sin nombre"}</p>

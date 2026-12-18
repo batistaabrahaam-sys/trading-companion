@@ -1,16 +1,19 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where([data-theme], [data-theme] *));
+@custom-variant dark (&:where([data-mode="dark"], [data-mode="dark"] *, [data-mode="gray"], [data-mode="gray"] *));
+@custom-variant light (&:where([data-mode="light"], [data-mode="light"] *));
 
 /* ----------------------------------------------------------------------------
    Penguin Companion — Liquid Glass tokens
 ---------------------------------------------------------------------------- */
+/* Dark mode (default). Tones: carbon (default), midnight, ocean, forest, wine. */
 :root {
   /* carbon black with a navy undertone */
   --bg: 5 8 15;
   --bg-2: 10 15 27;
   --fg: 235 240 248;
   --muted: 139 152 176;
+  /* ink for hairlines and overlays (white on dark modes, dark ink on Claro) */
   --line: 255 255 255;
 
   --emerald: 52 232 158;
@@ -23,13 +26,32 @@
   --accent: var(--blue);
   --accent-2: var(--cyan);
 
+  /* Liquid Glass material, per mode */
+  --glass-tint: 255 255 255; /* specular highlights */
+  --glass-rim: 178 214 255; /* lit edge: ice blue (Oscuro), silver (Gris), white (Claro) */
+  --glass-sat: 150%;
+  --shadow-rgb: 0 0 0;
+  --shadow-a: 0.7;
+  --inset-bg: 0 0 0 / 0.28;
+
   --radius: 1.25rem;
-  /* Appearance (Configuración → Apariencia); set at runtime on <html> */
+  /* Appearance (Configuración → Apariencia); set at runtime on <html> by applyLook() */
   --card-alpha: 0.55;
   --card-blur: 22px;
   --glow-k: 1;
-  --photo-dim: 0.55;
+  --refl-k: 1;
+  --shadow-k: 1;
+  --motion-k: 1;
+  --blur-cap: 48px;
+  --wp-dim: 0.45;
+  --wp-blur: 0px;
+  --wp-opacity: 1;
+  --wp-x: 50%;
+  --wp-y: 50%;
+  --wp-scale: 1;
+  --wp-size: cover;
   --font-size: 16px;
+  --ease-glass: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: dark;
 }
 
@@ -37,12 +59,6 @@
   --bg: 4 6 20;
   --bg-2: 10 13 34;
   --muted: 140 150 184;
-}
-
-[data-theme="graphite"] {
-  --bg: 12 12 14;
-  --bg-2: 22 22 26;
-  --muted: 150 152 160;
 }
 [data-theme="ocean"] {
   --bg: 3 14 20;
@@ -58,6 +74,45 @@
   --bg: 16 6 12;
   --bg-2: 30 12 22;
   --muted: 170 140 156;
+}
+
+/* Gray mode: graphite with silver reflections */
+[data-theme="graphite"] {
+  --bg: 24 26 30;
+  --bg-2: 46 49 56;
+  --fg: 238 240 244;
+  --muted: 163 169 180;
+  --glass-rim: 226 231 240;
+  --glass-sat: 120%;
+  --shadow-a: 0.55;
+}
+
+/* Light mode: very light gray (not pure white), translucent glass, dark text */
+[data-theme="light"] {
+  --bg: 228 232 239;
+  --bg-2: 250 251 253;
+  --fg: 15 23 42;
+  --muted: 78 90 112;
+  --line: 15 23 42;
+  --emerald: 5 150 105;
+  --cyan: 8 145 178;
+  --violet: 109 76 236;
+  --orange: 234 88 12;
+  --blue: 28 100 242;
+  --danger: 220 38 38;
+  --glass-rim: 255 255 255;
+  --glass-sat: 160%;
+  --shadow-rgb: 30 41 72;
+  --shadow-a: 0.22;
+  --inset-bg: 15 23 42 / 0.045;
+  /* Tailwind's white/x overlays (bg-white/5, border-white/10 ...) become dark ink here */
+  --color-white: rgb(15 23 42);
+  color-scheme: light;
+}
+
+/* Claro: accents are darker, so text on solid accent fills turns white for contrast */
+[data-mode="light"] :is(.bg-accent, .bg-blue, .bg-violet, .bg-emerald, .bg-cyan, .bg-orange).text-black {
+  color: #fff;
 }
 
 [data-accent="cyan"] { --accent: var(--cyan); --accent-2: var(--violet); }
@@ -79,6 +134,8 @@
   --color-orange: rgb(var(--orange));
   --color-blue: rgb(var(--blue));
   --color-danger: rgb(var(--danger));
+  /* always white, in every mode (text over photos, covers and video thumbnails) */
+  --color-snow: #fff;
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-display), var(--font-body), ui-sans-serif, sans-serif;
   --font-mono: var(--font-mono-face), ui-monospace, monospace;
@@ -103,31 +160,71 @@ body {
 }
 
 /* ------------------------------- surfaces -------------------------------- */
+/*
+  Liquid Glass levels (one material, four strengths):
+    .glass-subtle    small chips and nested blocks      (less fill, less blur)
+    .glass           Standard: cards and panels
+    .glass-premium   hero cards, sidebar, settings      (more depth and light)
+    .glass-floating  modals, menus, dock, player, toasts (.glass-strong is the same level)
+  Sliders in Apariencia drive --card-alpha, --card-blur, --refl-k, --shadow-k and --glow-k.
+  Blur is capped by --blur-cap (performance profile and screen size).
+*/
 @layer components {
   .glass {
+    --ga: var(--card-alpha);
+    --gb: var(--card-blur);
+    --gs: 1;
     position: relative;
     background:
-      linear-gradient(155deg, rgb(255 255 255 / 0.075), rgb(255 255 255 / 0.018) 42%, rgb(255 255 255 / 0.03)),
-      rgb(var(--bg-2) / var(--card-alpha));
+      linear-gradient(155deg, rgb(var(--glass-tint) / calc(0.075 * var(--refl-k))), rgb(var(--glass-tint) / calc(0.018 * var(--refl-k))) 42%, rgb(var(--glass-tint) / calc(0.03 * var(--refl-k)))),
+      rgb(var(--bg-2) / var(--ga));
     border: 1px solid rgb(var(--line) / 0.08);
     box-shadow:
-      inset 0 1px 0 0 rgb(255 255 255 / 0.07),
-      inset 0 0 0 1px rgb(255 255 255 / 0.015),
-      0 24px 48px -24px rgb(0 0 0 / 0.7);
-    backdrop-filter: blur(var(--card-blur)) saturate(150%);
-    -webkit-backdrop-filter: blur(var(--card-blur)) saturate(150%);
+      inset 0 1px 0 0 rgb(var(--glass-tint) / calc(0.08 * var(--refl-k))),
+      inset 0 0 0 1px rgb(var(--glass-tint) / calc(0.015 * var(--refl-k))),
+      0 24px 48px -24px rgb(var(--shadow-rgb) / calc(var(--shadow-a) * var(--shadow-k) * var(--gs)));
+    backdrop-filter: blur(min(var(--gb), var(--blur-cap))) saturate(var(--glass-sat));
     border-radius: var(--radius);
   }
-  /* specular sheen across the top edge */
+  .glass-subtle {
+    --ga: calc(var(--card-alpha) * 0.6);
+    --gb: calc(var(--card-blur) * 0.6);
+    --gs: 0.5;
+  }
+  .glass-premium {
+    --ga: min(calc(var(--card-alpha) * 1.12), 0.94);
+    --gb: calc(var(--card-blur) * 1.25);
+    --gs: 1.35;
+  }
+  .glass-strong,
+  .glass-floating {
+    --ga: max(calc(var(--card-alpha) * 1.35), 0.8);
+    --gb: calc(var(--card-blur) * 1.3);
+    --gs: 1.6;
+    background:
+      linear-gradient(155deg, rgb(var(--glass-tint) / calc(0.1 * var(--refl-k))), rgb(var(--glass-tint) / calc(0.03 * var(--refl-k)))),
+      rgb(var(--bg-2) / var(--ga));
+  }
+  /* specular sheen across the top-left; follows the pointer when cursor reflections are on */
   .glass::before {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    background: radial-gradient(120% 60% at 0% 0%, rgb(255 255 255 / 0.07), transparent 55%);
+    background: radial-gradient(120% 60% at 0% 0%, rgb(var(--glass-tint) / calc(0.07 * var(--refl-k))), transparent 55%);
   }
-  /* thin luminous rim (reference: lit glass edge) — no extra blur cost */
+  .glass-premium::before {
+    background:
+      radial-gradient(120% 70% at 0% 0%, rgb(var(--glass-tint) / calc(0.1 * var(--refl-k))), transparent 55%),
+      linear-gradient(180deg, rgb(var(--glass-rim) / calc(0.05 * var(--refl-k))), transparent 30%);
+  }
+  .glass[data-lit]::before {
+    background:
+      radial-gradient(22rem circle at var(--mx, 50%) var(--my, 50%), rgb(var(--glass-tint) / calc(0.075 * var(--refl-k))), transparent 60%),
+      radial-gradient(120% 60% at 0% 0%, rgb(var(--glass-tint) / calc(0.06 * var(--refl-k))), transparent 55%);
+  }
+  /* lit glass edge: white/ice reflection plus an accent hint — no extra blur cost */
   .glass::after {
     content: "";
     position: absolute;
@@ -135,20 +232,28 @@ body {
     border-radius: inherit;
     pointer-events: none;
     padding: 1px;
-    background: linear-gradient(135deg, rgb(var(--accent) / calc(0.26 * var(--glow-k))), rgb(255 255 255 / 0.04) 30%, transparent 55%, rgb(var(--accent) / calc(0.14 * var(--glow-k))));
+    background: linear-gradient(
+      135deg,
+      rgb(var(--glass-rim) / calc(0.3 * var(--refl-k))),
+      rgb(var(--accent) / calc(0.2 * var(--glow-k))) 24%,
+      transparent 52%,
+      rgb(var(--accent) / calc(0.12 * var(--glow-k))) 82%,
+      rgb(var(--glass-rim) / calc(0.12 * var(--refl-k)))
+    );
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0.85;
+    transition: opacity 0.3s var(--ease-glass);
   }
-  .glass-strong {
-    background:
-      linear-gradient(155deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.03)),
-      rgb(var(--bg-2) / 0.78);
+  /* glass inside glass: no second backdrop blur (cheaper, and the parent already blurs) */
+  .glass .glass:not(.glass-strong, .glass-floating) {
+    backdrop-filter: none;
   }
   .glass-inset {
-    background: rgb(0 0 0 / 0.28);
+    background: rgb(var(--inset-bg));
     border: 1px solid rgb(var(--line) / 0.06);
-    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.4);
+    box-shadow: inset 0 1px 2px rgb(var(--shadow-rgb) / calc(var(--shadow-a) * 0.55));
   }
   .glow-ring {
     box-shadow:
@@ -184,8 +289,46 @@ body {
   }
 }
 
-/* Ambient app backdrop: carbon + navy, lit corners */
-/* .app-bg is the fixed layer in the app shell; its style follows Configuración → Apariencia (data-bg on <html>) */
+/* ------------------------- interaction (hover, press) ------------------------- */
+@media (hover: hover) {
+  [data-hover="true"] .glass:hover::after {
+    opacity: 1;
+  }
+  [data-hover="true"] :is(a, button).glass,
+  [data-hover="true"] .glass-lift {
+    transition:
+      transform 0.35s var(--ease-glass),
+      box-shadow 0.35s var(--ease-glass),
+      border-color 0.35s var(--ease-glass);
+  }
+  [data-hover="true"] :is(a, button).glass:hover,
+  [data-hover="true"] .glass-lift:hover {
+    transform: translateY(calc(-2px * var(--motion-k)));
+    border-color: rgb(var(--line) / 0.14);
+    box-shadow:
+      inset 0 1px 0 0 rgb(var(--glass-tint) / calc(0.12 * var(--refl-k))),
+      0 28px 56px -26px rgb(var(--shadow-rgb) / calc(var(--shadow-a) * var(--shadow-k) * 1.2)),
+      0 0 0 1px rgb(var(--accent) / calc(0.12 * var(--glow-k)));
+  }
+}
+:is(a, button).glass:active,
+.glass-lift:active {
+  transform: translateY(0) scale(0.985);
+  box-shadow: inset 0 2px 10px rgb(var(--shadow-rgb) / calc(var(--shadow-a) * 0.45));
+  transition-duration: 0.08s;
+}
+:is(button, a)[aria-pressed="true"].glass,
+.glass[data-selected="true"] {
+  border-color: rgb(var(--accent) / 0.45);
+  box-shadow:
+    0 0 0 1px rgb(var(--accent) / 0.35),
+    0 0 28px -6px rgb(var(--accent) / calc(0.5 * var(--glow-k))),
+    inset 0 1px 0 0 rgb(var(--glass-tint) / calc(0.1 * var(--refl-k)));
+}
+
+/* ------------------------------ background layer ------------------------------ */
+/* .app-bg is the fixed layer in the app shell; its style follows Configuración → Apariencia (data-bg on <html>).
+   The wallpaper image sits inside it (.tc-wp) and never above content. */
 .app-backdrop,
 .app-bg {
   background:
@@ -193,6 +336,11 @@ body {
     radial-gradient(50rem 36rem at -10% 110%, rgb(var(--accent-2) / 0.08), transparent 60%),
     radial-gradient(40rem 30rem at 50% 50%, rgb(var(--bg-2)), transparent 80%),
     rgb(var(--bg));
+}
+.app-bg {
+  z-index: 0;
+  overflow: hidden;
+  contain: strict;
 }
 [data-bg="aurora"] .app-bg {
   background:
@@ -230,11 +378,39 @@ body {
 [data-bg="solid"] .app-bg {
   background: rgb(var(--bg));
 }
-[data-bg="photo"] .app-bg {
-  background:
-    linear-gradient(rgb(var(--bg) / var(--photo-dim)), rgb(var(--bg) / var(--photo-dim))),
-    var(--bg-photo, none) center / cover no-repeat,
-    rgb(var(--bg));
+/* wallpaper image layers (two, for the crossfade); the first one also paints before hydration */
+.tc-wp {
+  position: absolute;
+  inset: calc(var(--wp-blur) * -2);
+  background-repeat: no-repeat;
+  background-size: var(--wp-size);
+  background-position: var(--wp-x) var(--wp-y);
+  transform: scale(var(--wp-scale));
+  transform-origin: var(--wp-x) var(--wp-y);
+  filter: blur(var(--wp-blur));
+  opacity: 0;
+  transition: opacity calc(0.7s * var(--motion-k)) var(--ease-glass);
+}
+.tc-wp[data-show="true"] {
+  opacity: var(--wp-opacity);
+}
+.tc-wp-pre {
+  background-image: var(--wp-url, none);
+}
+[data-wp="true"] .tc-wp-pre:not([data-show="false"]) {
+  opacity: var(--wp-opacity);
+}
+.tc-wp-dim {
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--bg) / var(--wp-dim));
+  opacity: 0;
+}
+[data-wp="true"] .tc-wp-dim {
+  opacity: 1;
+}
+[data-wp="true"] .app-bg {
+  background: rgb(var(--bg));
 }
 [data-grid="false"] .bg-grid,
 [data-noise="false"] .noise {
@@ -244,43 +420,91 @@ body {
 /* Card styles (data-card on <html>) */
 [data-card="frosted"] .glass {
   background:
-    linear-gradient(155deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.06) 50%, rgb(255 255 255 / 0.08)),
-    rgb(var(--bg-2) / var(--card-alpha));
-  backdrop-filter: blur(var(--card-blur)) saturate(180%) brightness(1.08);
-  -webkit-backdrop-filter: blur(var(--card-blur)) saturate(180%) brightness(1.08);
+    linear-gradient(155deg, rgb(var(--glass-tint) / 0.16), rgb(var(--glass-tint) / 0.06) 50%, rgb(var(--glass-tint) / 0.08)),
+    rgb(var(--bg-2) / var(--ga));
+  backdrop-filter: blur(min(var(--gb), var(--blur-cap))) saturate(180%) brightness(1.08);
 }
 [data-card="solid"] .glass {
   background: rgb(var(--bg-2));
   backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 [data-card="solid"] .glass::before {
   display: none;
 }
 [data-card="outline"] .glass {
-  background: rgb(var(--bg) / calc(var(--card-alpha) * 0.35));
+  background: rgb(var(--bg) / calc(var(--ga) * 0.35));
   border-color: rgb(var(--accent) / 0.22);
   box-shadow: none;
-  backdrop-filter: blur(calc(var(--card-blur) / 3));
-  -webkit-backdrop-filter: blur(calc(var(--card-blur) / 3));
+  backdrop-filter: blur(min(calc(var(--gb) / 3), var(--blur-cap)));
 }
 [data-card="outline"] .glass::before {
   display: none;
 }
 
-/* Lighter blur on small screens: cheaper to composite on phones */
+/* Safari before 18 only understands the prefixed property. It lives in separate zero-specificity rules:
+   when both are declared in one rule the CSS compiler keeps only one of them. */
+:where(.glass) {
+  -webkit-backdrop-filter: blur(min(var(--gb), var(--blur-cap))) saturate(var(--glass-sat));
+}
+:where([data-card="frosted"] .glass) {
+  -webkit-backdrop-filter: blur(min(var(--gb), var(--blur-cap))) saturate(180%) brightness(1.08);
+}
+:where([data-card="outline"] .glass) {
+  -webkit-backdrop-filter: blur(min(calc(var(--gb) / 3), var(--blur-cap)));
+}
+:where(.glass .glass:not(.glass-strong, .glass-floating), [data-card="solid"] .glass) {
+  -webkit-backdrop-filter: none;
+}
+
+/* ---------------------------- performance profiles ---------------------------- */
+/* Rendimiento: little blur, no sheen/grain/ambient animation, no wallpaper blur. Ultra: full blur. */
+[data-perf="performance"] {
+  --blur-cap: 10px;
+  --glass-sat: 115%;
+}
+[data-perf="performance"] .glass::before,
+[data-perf="performance"] .noise {
+  display: none;
+}
+[data-perf="performance"] .app-bg,
+[data-perf="performance"] .tc-wp {
+  animation: none !important;
+  filter: none;
+}
+[data-perf="ultra"] {
+  --blur-cap: 64px;
+}
+[data-perf="ultra"] .glass {
+  --glass-sat: 175%;
+}
+/* low-end device in Equilibrado (detected at runtime): cheaper blur */
+[data-lowend="true"][data-perf="balanced"] {
+  --blur-cap: 16px;
+}
+/* tab in the background: pause every animation */
+[data-hidden="true"] *,
+[data-hidden="true"] *::before,
+[data-hidden="true"] *::after {
+  animation-play-state: paused !important;
+}
+
+/* Lighter blur and shadows on small screens: cheaper to composite on phones */
 @media (max-width: 767px) {
-  .glass {
-    backdrop-filter: blur(min(var(--card-blur), 14px)) saturate(140%);
-    -webkit-backdrop-filter: blur(min(var(--card-blur), 14px)) saturate(140%);
+  :root {
+    --blur-cap: 14px;
   }
-  [data-card="solid"] .glass {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+  :root[data-perf="ultra"] {
+    --blur-cap: 22px;
+  }
+  :root[data-perf="performance"] {
+    --blur-cap: 8px;
+  }
+  .glass {
+    --gs: 0.6;
   }
 }
 
-/* Reduce motion: honour OS and in-app preference */
+/* Reduce motion: honour OS and in-app preference (also "Animaciones" off) */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
@@ -289,15 +513,30 @@ body {
     scroll-behavior: auto !important;
   }
 }
-[data-reduce-motion="true"] *, [data-reduce-motion="true"] *::before {
+[data-reduce-motion="true"] *, [data-reduce-motion="true"] *::before, [data-reduce-motion="true"] *::after {
   animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
+}
+
+/* page transition (data-page-anim on <html>) */
+@keyframes tc-page-in {
+  from { opacity: 0; transform: translateY(calc(8px * var(--motion-k))); }
+  to { opacity: 1; transform: none; }
+}
+[data-page-anim="true"] .tc-page {
+  /* backwards fill: no transform remains after the entrance, so fixed children are not affected */
+  animation: tc-page-in calc(0.42s * var(--motion-k)) var(--ease-glass) backwards;
 }
 
 input[type="time"]::-webkit-calendar-picker-indicator,
 input[type="date"]::-webkit-calendar-picker-indicator {
   filter: invert(0.8);
   opacity: 0.6;
+}
+[data-mode="light"] input[type="time"]::-webkit-calendar-picker-indicator,
+[data-mode="light"] input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: none;
 }
 
 @keyframes pulse-dot {
@@ -311,7 +550,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   to { background-position: 200% 0; }
 }
 .skeleton {
-  background: linear-gradient(90deg, rgb(255 255 255 / 0.03), rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.03));
+  background: linear-gradient(90deg, rgb(var(--line) / 0.03), rgb(var(--line) / 0.08), rgb(var(--line) / 0.03));
   background-size: 200% 100%;
   animation: shimmer 1.6s linear infinite;
   border-radius: 0.75rem;
@@ -319,9 +558,15 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
 @keyframes dialog-in {
-  from { opacity: 0; scale: 0.96; }
-  to { opacity: 1; scale: 1; }
+  from { opacity: 0; scale: 0.96; translate: 0 6px; }
+  to { opacity: 1; scale: 1; translate: 0 0; }
 }
+@keyframes dialog-out {
+  from { opacity: 1; scale: 1; }
+  to { opacity: 0; scale: 0.97; }
+}
+@keyframes overlay-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes overlay-out { from { opacity: 1 } to { opacity: 0 } }
 
 /* ---------- range slider (Music Studio progress / volume) ---------- */
 .tc-range {
@@ -336,12 +581,12 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .tc-range::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 999px;
-  background: linear-gradient(to right, rgb(var(--range)) var(--pct), rgb(255 255 255 / 0.12) var(--pct));
+  background: linear-gradient(to right, rgb(var(--range)) var(--pct), rgb(var(--line) / 0.12) var(--pct));
 }
 .tc-range::-moz-range-track {
   height: 4px;
   border-radius: 999px;
-  background: linear-gradient(to right, rgb(var(--range)) var(--pct), rgb(255 255 255 / 0.12) var(--pct));
+  background: linear-gradient(to right, rgb(var(--range)) var(--pct), rgb(var(--line) / 0.12) var(--pct));
 }
 .tc-range::-webkit-slider-thumb {
   -webkit-appearance: none;

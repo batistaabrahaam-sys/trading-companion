@@ -313,7 +313,7 @@ function NowPlaying() {
             <button
               type="button"
               onClick={() => useMusic.getState().resume()}
-              className="absolute inset-0 grid place-items-center bg-black/30 text-white"
+              className="absolute inset-0 grid place-items-center bg-black/30 text-snow"
               aria-label={`Continuar ${track.title}`}
             >
               <span className="grid size-14 place-items-center rounded-full bg-[rgb(var(--emerald))] text-black shadow-lg">

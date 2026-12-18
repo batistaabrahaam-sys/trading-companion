@@ -14,7 +14,7 @@ import {
   type WidgetId,
 } from "@/types/domain";
 import { browserTimezone } from "@/lib/time";
-import { DEFAULT_APPEARANCE, DEFAULT_MONTHLY, normalizeAppearance, normalizeMonthly } from "@/lib/appearance";
+import { DEFAULT_APPEARANCE, DEFAULT_MONTHLY, normalizeAppearance, normalizeMonthly, normalizeTheme } from "@/lib/appearance";
 import { defaultWidgetStudio, normalizeWidgetStudio } from "@/lib/widgets/config";
 
 export function uid(): string {
@@ -226,6 +226,7 @@ export const useAppStore = create<AppState>()(
           return {
             settings: {
               ...next,
+              theme: normalizeTheme(next.theme),
               widgetStudio: normalizeWidgetStudio(next.widgetStudio),
               monthly: normalizeMonthly(next.monthly),
               appearance: normalizeAppearance(next.appearance),
@@ -325,6 +326,7 @@ export const useAppStore = create<AppState>()(
         settings.widgetStudio = normalizeWidgetStudio(settings.widgetStudio);
         settings.monthly = normalizeMonthly(settings.monthly);
         settings.appearance = normalizeAppearance(settings.appearance);
+        settings.theme = normalizeTheme(settings.theme);
         return { ...current, ...p, settings, pending: { ...emptyPending(), ...(p.pending ?? {}) } };
       },
     },

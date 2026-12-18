@@ -236,7 +236,7 @@ export function PdfView({
         className={cn("pointer-events-none absolute inset-0 grid place-items-center transition-opacity", rendering ? "opacity-100" : "opacity-0")}
         aria-hidden={!rendering}
       >
-        <Loader2 className={cn("size-6 animate-spin", prefs.theme === "dark" ? "text-white/50" : "text-black/40")} />
+        <Loader2 className={cn("size-6 animate-spin", prefs.theme === "dark" ? "text-snow/50" : "text-black/40")} />
       </div>
     </div>
   );

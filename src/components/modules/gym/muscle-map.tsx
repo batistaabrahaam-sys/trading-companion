@@ -83,8 +83,8 @@ function Figure({
       <svg viewBox="0 0 200 392" className={cn(compact ? "h-44" : "h-72 sm:h-80")} aria-label={`Vista ${title.toLowerCase()}`} role="group">
         <defs>
           <linearGradient id={`${uid}-skin`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="rgb(255 255 255 / 0.10)" />
-            <stop offset="1" stopColor="rgb(255 255 255 / 0.04)" />
+            <stop offset="0" style={{ stopColor: "rgb(var(--line) / 0.10)" }} />
+            <stop offset="1" style={{ stopColor: "rgb(var(--line) / 0.04)" }} />
           </linearGradient>
           <radialGradient id={`${uid}-floor`}>
             <stop offset="0" stopColor="rgb(var(--emerald) / 0.35)" />
@@ -117,7 +117,7 @@ function Figure({
           const st = stats.get(g)!;
           const t = max > 0 ? st.setsRecent / max : 0;
           const active = st.setsRecent > 0;
-          const fill = active ? `rgb(var(--emerald) / ${(0.3 + 0.65 * t).toFixed(2)})` : "rgb(255 255 255 / 0.13)";
+          const fill = active ? `rgb(var(--emerald) / ${(0.3 + 0.65 * t).toFixed(2)})` : "rgb(var(--line) / 0.13)";
           const sel = selected === g;
           const label = `${st.label}: ${st.setsRecent} series en los últimos 14 días`;
           return (
@@ -145,7 +145,7 @@ function Figure({
                     key={i}
                     d={s.d}
                     fill={fill}
-                    stroke={sel ? "rgb(255 255 255 / 0.95)" : active ? "rgb(var(--emerald) / 0.6)" : "rgb(255 255 255 / 0.24)"}
+                    stroke={sel ? "rgb(var(--line) / 0.95)" : active ? "rgb(var(--emerald) / 0.6)" : "rgb(var(--line) / 0.24)"}
                     strokeWidth={sel ? 1.4 : 0.7}
                     strokeLinejoin="round"
                     style={{ transition: "fill .3s, stroke .3s" }}

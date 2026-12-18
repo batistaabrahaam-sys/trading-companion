@@ -73,10 +73,10 @@ export function BookCover({ book, className }: { book: Pick<Book, "title" | "aut
       )}
       style={{ background: `linear-gradient(150deg, hsl(${h} 45% 28%), hsl(${(h + 40) % 360} 40% 12%))` }}
     >
-      <BookOpen className="size-4 text-white/60" />
+      <BookOpen className="size-4 text-snow/60" />
       <div>
-        <p className="line-clamp-4 font-display text-[12px] leading-tight font-semibold text-white">{book.title}</p>
-        {book.author && <p className="mt-1 line-clamp-1 text-[10px] text-white/60">{book.author}</p>}
+        <p className="line-clamp-4 font-display text-[12px] leading-tight font-semibold text-snow">{book.title}</p>
+        {book.author && <p className="mt-1 line-clamp-1 text-[10px] text-snow/60">{book.author}</p>}
       </div>
     </div>
   );

@@ -4,11 +4,11 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Too
 import type { GymStats, MuscleStat } from "@/lib/gym/progress";
 
 /* Single-hue charts (emerald), one axis each, tooltip on every mark, table views beside them. */
-const AXIS = { fill: "rgb(143 154 160)", fontSize: 11 };
-const GRID = "rgb(255 255 255 / 0.06)";
+const AXIS = { fill: "rgb(var(--muted))", fontSize: 11 };
+const GRID = "rgb(var(--line) / 0.06)";
 const TIP = {
-  contentStyle: { background: "rgb(13 16 19 / 0.95)", border: "1px solid rgb(255 255 255 / 0.1)", borderRadius: 12, fontSize: 12, color: "rgb(236 241 240)" },
-  labelStyle: { color: "rgb(143 154 160)" },
+  contentStyle: { background: "rgb(var(--bg-2) / 0.96)", border: "1px solid rgb(var(--line) / 0.1)", borderRadius: 12, fontSize: 12, color: "rgb(var(--fg))" },
+  labelStyle: { color: "rgb(var(--muted))" },
   itemStyle: { color: "rgb(236 241 240)" },
 };
 const C = "rgb(var(--emerald))";
@@ -23,7 +23,7 @@ export function WeeklyActivityChart({ weekly, height = 200 }: { weekly: GymStats
           <CartesianGrid vertical={false} stroke={GRID} />
           <XAxis dataKey="label" tickLine={false} axisLine={false} tick={AXIS} interval="preserveStartEnd" minTickGap={8} />
           <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={AXIS} />
-          <Tooltip cursor={{ fill: "rgb(255 255 255 / 0.04)" }} {...TIP} labelFormatter={(l) => `Semana del ${l}`} formatter={(v) => [v, "Entrenamientos"]} />
+          <Tooltip cursor={{ fill: "rgb(var(--line) / 0.04)" }} {...TIP} labelFormatter={(l) => `Semana del ${l}`} formatter={(v) => [v, "Entrenamientos"]} />
           <Bar dataKey="workouts" fill={C} radius={[4, 4, 0, 0]} maxBarSize={22} />
         </BarChart>
       </ResponsiveContainer>
@@ -40,7 +40,7 @@ export function MuscleFrequencyChart({ muscles }: { muscles: MuscleStat[] }) {
           <CartesianGrid horizontal={false} stroke={GRID} />
           <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} tick={AXIS} />
           <YAxis type="category" dataKey="label" tickLine={false} axisLine={false} tick={AXIS} width={70} />
-          <Tooltip cursor={{ fill: "rgb(255 255 255 / 0.04)" }} {...TIP} formatter={(v) => [v, "Series (14 días)"]} />
+          <Tooltip cursor={{ fill: "rgb(var(--line) / 0.04)" }} {...TIP} formatter={(v) => [v, "Series (14 días)"]} />
           <Bar dataKey="sets" fill={C} radius={[0, 4, 4, 0]} maxBarSize={16} />
         </BarChart>
       </ResponsiveContainer>
@@ -57,7 +57,7 @@ export function MetricLine({ data, dataKey, name, unit, height = 180 }: { data: 
           <CartesianGrid vertical={false} stroke={GRID} />
           <XAxis dataKey="label" tickLine={false} axisLine={false} tick={AXIS} minTickGap={12} />
           <YAxis tickLine={false} axisLine={false} tick={AXIS} allowDecimals domain={["auto", "auto"]} />
-          <Tooltip cursor={{ stroke: "rgb(255 255 255 / 0.25)" }} {...TIP} formatter={(v) => [`${v} ${unit}`, name]} />
+          <Tooltip cursor={{ stroke: "rgb(var(--line) / 0.25)" }} {...TIP} formatter={(v) => [`${v} ${unit}`, name]} />
           <Line type="monotone" dataKey={dataKey} stroke={C} strokeWidth={2} dot={{ r: 4, fill: C, stroke: "rgb(8 12 16)", strokeWidth: 2 }} activeDot={{ r: 5 }} />
         </LineChart>
       </ResponsiveContainer>

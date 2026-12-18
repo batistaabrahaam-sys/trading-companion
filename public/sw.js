@@ -1,6 +1,6 @@
 /* Penguin Companion service worker: offline app shell, notification clicks and
  * Windows 11 Widgets Board widgets (Edge, manifest "widgets"). */
-const VERSION = "tc-v3";
+const VERSION = "tc-v4";
 const WIDGET_CACHE = "tc-widgets";
 const SHELL = ["/app", "/app/tasks", "/app/sessions", "/app/rules", "/app/notes", "/app/focus", "/icons/icon-192.png"];
 

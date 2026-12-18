@@ -275,7 +275,7 @@ export function MusicHost() {
             exit={{ opacity: 0, y: 24, scale: 0.98 }}
             transition={{ type: "spring", stiffness: 380, damping: 34 }}
             className={cn(
-              "glass glass-strong fixed z-40 p-2.5 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.85)]",
+              "glass glass-floating fixed z-40 p-2.5 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.85)]",
               "inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] flex gap-3",
               "lg:inset-x-auto lg:right-5 lg:bottom-5 lg:w-[380px] lg:flex-col lg:gap-2.5 lg:p-3",
             )}
@@ -338,7 +338,7 @@ export function MusicHost() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
-            className="glass glass-strong fixed right-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 flex max-w-[calc(100vw-1.5rem)] items-center gap-2 !rounded-full py-1.5 pr-1.5 pl-1.5 lg:right-5 lg:bottom-5"
+            className="glass glass-floating fixed right-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 flex max-w-[calc(100vw-1.5rem)] items-center gap-2 !rounded-full py-1.5 pr-1.5 pl-1.5 lg:right-5 lg:bottom-5"
             role="region"
             aria-label="Música en pausa"
           >

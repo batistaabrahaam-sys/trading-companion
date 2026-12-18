@@ -34,12 +34,12 @@ export function BookCard({ book, onEdit, onDelete, index = 0 }: { book: Book; on
           aria-pressed={book.favorite}
           className="absolute top-1.5 right-1.5 grid size-8 place-items-center rounded-full bg-black/45 backdrop-blur-md transition hover:bg-black/65"
         >
-          <Heart className={cn("size-4", book.favorite ? "fill-danger text-danger" : "text-white/80")} />
+          <Heart className={cn("size-4", book.favorite ? "fill-danger text-danger" : "text-snow/80")} />
         </button>
         {!book.storagePath && (
           <span
             title="El archivo solo está en el dispositivo donde lo importaste"
-            className="absolute bottom-1.5 left-1.5 grid size-6 place-items-center rounded-full bg-black/55 text-white/70"
+            className="absolute bottom-1.5 left-1.5 grid size-6 place-items-center rounded-full bg-black/55 text-snow/70"
           >
             <CloudOff className="size-3.5" />
           </span>

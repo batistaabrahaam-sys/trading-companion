@@ -210,7 +210,7 @@ export function EpubView({
     <div className="relative h-full w-full" style={{ background: THEME_BG[prefs.theme] }} data-testid="epub-view">
       <div ref={host} className="absolute inset-x-2 inset-y-3 sm:inset-x-8" />
       <div className={cn("pointer-events-none absolute inset-0 grid place-items-center transition-opacity", ready ? "opacity-0" : "opacity-100")}>
-        <Loader2 className={cn("size-6 animate-spin", prefs.theme === "dark" ? "text-white/50" : "text-black/40")} />
+        <Loader2 className={cn("size-6 animate-spin", prefs.theme === "dark" ? "text-snow/50" : "text-black/40")} />
       </div>
     </div>
   );

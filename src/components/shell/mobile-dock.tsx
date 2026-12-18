@@ -35,7 +35,7 @@ export function MobileDock() {
             />
             <motion.nav
               aria-label="Más módulos"
-              className="glass glass-strong fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 max-h-[70dvh] space-y-3 overflow-y-auto !rounded-3xl p-3 lg:hidden"
+              className="glass glass-floating fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 max-h-[70dvh] space-y-3 overflow-y-auto !rounded-3xl p-3 lg:hidden"
               initial={{ opacity: 0, y: 24, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 16, scale: 0.98 }}
@@ -74,7 +74,7 @@ export function MobileDock() {
 
       <nav
         aria-label="Navegación"
-        className="glass glass-strong fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 flex h-16 items-stretch justify-around !rounded-[1.4rem] px-1 lg:hidden"
+        className="glass glass-floating fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 flex h-16 items-stretch justify-around !rounded-[1.4rem] px-1 lg:hidden"
       >
         {items.map((n) => {
           const Icon = n.icon;

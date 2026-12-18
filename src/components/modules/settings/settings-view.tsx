@@ -20,7 +20,7 @@ import { Switch } from "@/components/ui/switch";
 import { Segmented } from "@/components/ui/segmented";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { WIDGET_META } from "@/components/dashboard/dashboard";
-import { AppearancePanel } from "./appearance-panel";
+import { AppearanceLinkCard } from "./appearance-link";
 import { cn } from "@/lib/utils";
 import { COLLECTIONS } from "@/types/domain";
 
@@ -100,7 +100,7 @@ export function SettingsView() {
     <div>
       <PageHeader eyebrow="Configuración" title="Preferencias" description="Personaliza tu centro de control." />
       <div className="grid gap-4 xl:grid-cols-2">
-        <AppearancePanel />
+        <AppearanceLinkCard />
         <GlassPanel>
           <PanelHeader title="Perfil" icon={<User />} />
           <div className="space-y-4">

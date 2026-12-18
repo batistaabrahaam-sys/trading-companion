@@ -46,12 +46,12 @@ export function VideoCard({
             />
           )}
           {video.durationSec > 0 && (
-            <span className="absolute right-2 bottom-2 rounded-md bg-black/75 px-1.5 py-0.5 text-[11px] font-medium text-white tabular-nums">
+            <span className="absolute right-2 bottom-2 rounded-md bg-black/75 px-1.5 py-0.5 text-[11px] font-medium text-snow tabular-nums">
               {fmtDuration(video.durationSec)}
             </span>
           )}
           {video.live !== "none" && (
-            <span className="absolute top-2 left-2 rounded-md bg-danger/90 px-1.5 py-0.5 text-[10px] font-semibold text-white uppercase">
+            <span className="absolute top-2 left-2 rounded-md bg-danger/90 px-1.5 py-0.5 text-[10px] font-semibold text-snow uppercase">
               {video.live === "live" ? "En directo" : "Próximamente"}
             </span>
           )}
@@ -96,7 +96,7 @@ export function VideoCard({
           aria-label={state?.favorite ? "Quitar de favoritos" : "Añadir a favoritos"}
           className={cn(
             "absolute top-2 right-2 grid size-8 place-items-center rounded-full bg-black/55 backdrop-blur transition hover:bg-black/75",
-            state?.favorite ? "text-danger" : "text-white/80 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 max-md:opacity-100",
+            state?.favorite ? "text-danger" : "text-snow/80 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 max-md:opacity-100",
           )}
         >
           <Heart className={cn("size-4", state?.favorite && "fill-current")} />

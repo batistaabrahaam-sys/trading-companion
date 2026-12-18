@@ -162,7 +162,7 @@ function CreatorCard({ creator, library, index }: { creator: Creator; library: L
             },
           });
         }}
-        className="absolute top-2 right-2 grid size-8 place-items-center rounded-full bg-black/50 text-white/80 opacity-0 backdrop-blur transition group-hover:opacity-100 hover:text-danger focus-visible:opacity-100 max-md:opacity-100"
+        className="absolute top-2 right-2 grid size-8 place-items-center rounded-full bg-black/50 text-snow/80 opacity-0 backdrop-blur transition group-hover:opacity-100 hover:text-danger focus-visible:opacity-100 max-md:opacity-100"
       >
         <Trash2 className="size-3.5" />
       </button>
