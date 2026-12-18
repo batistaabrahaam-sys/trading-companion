@@ -6,19 +6,31 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { MoreHorizontal, X } from "lucide-react";
 import { DOCK, NAV, NAV_TREE, isActive, isGroup, type NavItem } from "@/lib/nav";
+import { SOCIAL_DOCK, SOCIAL_EXTRA, SOCIAL_NAV, isSocialPath, socialActive } from "@/lib/social/nav";
+import { useSocialBadges } from "@/lib/social/badges";
 import { cn } from "@/lib/utils";
 
 export function MobileDock() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const items = NAV.filter((n) => DOCK.includes(n.href));
-  const rest = NAV.filter((n) => !DOCK.includes(n.href));
-  const moreActive = rest.some((n) => isActive(pathname, n.href));
+  const messages = useSocialBadges((s) => s.messages);
+  // Inside Social Hub the dock switches to its sections; "Más" keeps a way back.
+  const social = isSocialPath(pathname);
+  const active = social ? socialActive : isActive;
+  const items = social ? SOCIAL_NAV.filter((n) => SOCIAL_DOCK.includes(n.href)) : NAV.filter((n) => DOCK.includes(n.href));
+  const rest = social ? [...SOCIAL_NAV, ...SOCIAL_EXTRA].filter((n) => !SOCIAL_DOCK.includes(n.href)) : NAV.filter((n) => !DOCK.includes(n.href));
+  const moreActive = rest.some((n) => active(pathname, n.href));
   // "Más" sheet keeps the same grouping as the desktop sidebar
-  const sections: { label: string; items: NavItem[] }[] = [
-    { label: "General", items: NAV_TREE.filter((e): e is NavItem => !isGroup(e) && !DOCK.includes(e.href)) },
-    ...NAV_TREE.filter(isGroup).map((g) => ({ label: g.label, items: g.children })),
-  ];
+  const sections: { label: string; items: NavItem[] }[] = social
+    ? [
+        { label: "Social Hub", items: rest },
+        { label: "Penguin Companion", items: NAV.filter((n) => DOCK.includes(n.href)) },
+      ]
+    : [
+        { label: "General", items: NAV_TREE.filter((e): e is NavItem => !isGroup(e) && !DOCK.includes(e.href)) },
+        ...NAV_TREE.filter(isGroup).map((g) => ({ label: g.label, items: g.children })),
+      ];
+  const badge = (href: string) => (social && href === "/app/social/messages" ? messages : 0);
 
   return (
     <>
@@ -47,7 +59,7 @@ export function MobileDock() {
                   <div className="grid grid-cols-3 gap-2">
                     {sec.items.map((n) => {
                       const Icon = n.icon;
-                      const active = isActive(pathname, n.href);
+                      const on = active(pathname, n.href);
                       return (
                         <Link
                           key={n.href}
@@ -56,7 +68,7 @@ export function MobileDock() {
                           data-tour={n.tour ? `${n.tour}-sheet` : undefined}
                           className={cn(
                             "flex flex-col items-center gap-1.5 rounded-2xl border px-2 py-3 text-xs font-medium",
-                            active ? "border-accent/30 bg-accent/10 text-accent" : "border-white/6 bg-white/[0.03] text-muted",
+                            on ? "border-accent/30 bg-accent/10 text-accent" : "border-white/6 bg-white/[0.03] text-muted",
                           )}
                         >
                           <Icon className="size-5" />
@@ -78,16 +90,23 @@ export function MobileDock() {
       >
         {items.map((n) => {
           const Icon = n.icon;
-          const active = isActive(pathname, n.href);
+          const on = active(pathname, n.href);
+          const count = badge(n.href);
           return (
             <Link
               key={n.href}
               href={n.href}
-              aria-current={active ? "page" : undefined}
+              aria-current={on ? "page" : undefined}
+              aria-label={count ? `${n.short} (${count} sin leer)` : undefined}
               data-tour={n.tour}
-              className={cn("relative flex flex-1 flex-col items-center justify-center gap-1 text-[10.5px] font-medium", active ? "text-accent" : "text-muted")}
+              className={cn("relative flex flex-1 flex-col items-center justify-center gap-1 text-[10.5px] font-medium", on ? "text-accent" : "text-muted")}
             >
-              {active && (
+              {count > 0 && (
+                <span className="absolute top-1.5 left-1/2 ml-1.5 grid min-w-4 place-items-center rounded-full bg-accent px-1 text-[9.5px] font-bold text-black">
+                  {count > 99 ? "99+" : count}
+                </span>
+              )}
+              {on && (
                 <motion.span
                   layoutId="dock-active"
                   className="absolute top-0 h-0.5 w-8 rounded-full bg-accent shadow-[0_0_12px_rgb(var(--accent))]"

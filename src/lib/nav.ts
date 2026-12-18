@@ -19,6 +19,7 @@ import {
   Dumbbell,
   BookOpen,
   Trophy,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -48,6 +49,7 @@ export const isGroup = (e: NavEntry): e is NavGroup => "children" in e;
 export const NAV_TREE: NavEntry[] = [
   { href: "/app", label: "Inicio", short: "Inicio", icon: Home, tour: "nav-home" },
   { href: "/app/progress", label: "Mi progreso", short: "Progreso", icon: Trophy, hint: "Progreso mensual, pines e historial" },
+  { href: "/app/social", label: "Social Hub", short: "Social", icon: UsersRound, hint: "Feed, Moments, mensajes y comunidades" },
   {
     id: "trading",
     label: "Mi trading",

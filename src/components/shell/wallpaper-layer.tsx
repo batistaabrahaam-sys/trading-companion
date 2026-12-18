@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useWallpaperUrl } from "@/lib/wallpaper-url";
+import { SOCIAL_ROOT, isSocialPath } from "@/lib/social/nav";
 import { useAppStore } from "@/lib/store";
 import {
   restoreWallpaperFromCloud,
@@ -108,11 +109,22 @@ export function WallpaperLayer() {
   );
 }
 
-/** PageTransition: a short fade/rise when the route changes (off with Animaciones or Transiciones off). */
-export function PageTransition({ children }: { children: React.ReactNode }) {
+/**
+ * PageTransition: a short fade/rise when the route changes (off with Animaciones or
+ * Transiciones off). Social Hub keeps its own shell mounted across its sections and
+ * animates only its content (`exact`).
+ */
+export function PageTransition({
+  children,
+  exact,
+}: {
+  children: React.ReactNode;
+  exact?: boolean;
+}) {
   const path = usePathname();
+  const key = !exact && isSocialPath(path) ? SOCIAL_ROOT : path;
   return (
-    <div key={path} className="tc-page">
+    <div key={key} className="tc-page">
       {children}
     </div>
   );
