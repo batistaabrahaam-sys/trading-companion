@@ -10,7 +10,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ kind: s
   if (!isStudioKind(kind)) return new Response("Not found", { status: 404 });
   const name = WIDGET_INFO[kind].name.replace(" Widget", "");
   const body = {
-    name: `${name} · Trading Companion`,
+    name: `${name} · Penguin Companion`,
     short_name: name,
     id: `/w/${kind}`,
     start_url: `/w/${kind}`,

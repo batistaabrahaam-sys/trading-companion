@@ -9,7 +9,7 @@ export const maxDuration = 60;
 
 const MODEL = process.env.AI_MODEL || "claude-opus-5-5";
 
-const SYSTEM = `Eres el Asistente de Lectura de Book Companion, dentro de Trading Companion.
+const SYSTEM = `Eres el Asistente de Lectura de Book Companion, dentro de Penguin Companion.
 El usuario está leyendo un libro que él mismo importó (PDF o EPUB) y te pregunta sobre él.
 
 Tu única fuente sobre el contenido del libro son los pasajes que recibes en <pasajes>, cada uno con su número de página (o sección en EPUB). No conoces el resto del libro.

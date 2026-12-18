@@ -29,7 +29,7 @@ export function MarketingNav() {
         )}
         aria-label="Principal"
       >
-        <Link href="/" aria-label="Trading Companion">
+        <Link href="/" aria-label="Penguin Companion">
           <Logo />
         </Link>
         <div className="hidden items-center gap-7 text-[13px] text-muted md:flex">

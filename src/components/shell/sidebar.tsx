@@ -107,7 +107,7 @@ export function Sidebar() {
         compact ? "w-[76px]" : "w-[248px]",
       )}
     >
-      <Link href="/app" className={cn("pt-1.5 pb-5", compact ? "mx-auto" : "px-2")} aria-label="Inicio de Trading Companion">
+      <Link href="/app" className={cn("pt-1.5 pb-5", compact ? "mx-auto" : "px-2")} aria-label="Inicio de Penguin Companion">
         {compact ? <LogoMark /> : <Logo />}
       </Link>
       <nav className="scrollbar-none flex-1 overflow-x-hidden overflow-y-auto" aria-label="Principal">

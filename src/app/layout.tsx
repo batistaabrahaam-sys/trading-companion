@@ -8,11 +8,11 @@ const display = Sora({ variable: "--font-display", subsets: ["latin"], display: 
 const mono = JetBrains_Mono({ variable: "--font-mono-face", subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Trading Companion", template: "%s · Trading Companion" },
+  title: { default: "Penguin Companion", template: "%s · Penguin Companion" },
   description: "Tu centro de control personal de trading: sesiones, reglas, tareas, notas y rutinas.",
-  applicationName: "Trading Companion",
+  applicationName: "Penguin Companion",
   appleWebApp: { capable: true, title: "Companion", statusBarStyle: "black-translucent" },
-  icons: { icon: "/icons/icon.svg", apple: "/icons/apple-touch-icon.png" },
+  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {

@@ -150,7 +150,7 @@ export function WidgetStudio() {
                 variant="primary"
                 onClick={async () => {
                   const r = await install.prompt();
-                  if (r === "accepted") toast.success("Trading Companion instalada");
+                  if (r === "accepted") toast.success("Penguin Companion instalada");
                 }}
               >
                 <Download /> Instalar app

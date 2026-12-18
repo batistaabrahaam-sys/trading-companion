@@ -1,6 +1,6 @@
 # Book Companion
 
-Biblioteca digital dentro de Trading Companion (`/app/books`). Usa la misma sesión, el mismo
+Biblioteca digital dentro de Penguin Companion (`/app/books`). Usa la misma sesión, el mismo
 almacén local (Zustand persistido) y la misma sincronización con Supabase que el resto de la app.
 
 ## Carga de libros

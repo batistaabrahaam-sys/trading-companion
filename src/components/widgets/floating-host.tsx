@@ -13,7 +13,7 @@ import { WidgetView } from "./widget-view";
 /**
  * Floating widget: an always-on-top mini window (Document Picture-in-Picture,
  * Chrome/Edge 116+ on desktop). It renders live from this tab, so it only
- * exists while Trading Companion stays open in the browser or as an app.
+ * exists while Penguin Companion stays open in the browser or as an app.
  */
 type PipWindow = Window & typeof globalThis;
 interface DocumentPiP {
@@ -72,7 +72,7 @@ export async function openFloating(kind: StudioWidgetKind) {
     const v = root.dataset[k];
     if (v) d.documentElement.dataset[k] = v;
   }
-  d.title = "Trading Companion";
+  d.title = "Penguin Companion";
   d.body.className = "app-backdrop min-h-full";
   const mount = d.createElement("div");
   mount.className = "h-dvh p-2";

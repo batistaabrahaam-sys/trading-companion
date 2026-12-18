@@ -18,7 +18,7 @@ interface Step {
 
 const STEPS: Step[] = [
   {
-    title: "Bienvenido a Trading Companion",
+    title: "Bienvenido a Penguin Companion",
     body: "Tu centro de control personal: sesiones, reglas, tareas, notas y rutinas en un solo lugar. No da señales ni datos de mercado; te ayuda a operar con disciplina.",
     targets: [],
   },

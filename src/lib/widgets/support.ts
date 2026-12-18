@@ -31,7 +31,7 @@ const floating: SupportMethod = {
   steps: [
     "Usa Chrome o Edge (versión 116 o superior) en el ordenador.",
     "En Widget Studio pulsa «Flotante» en el widget que quieras.",
-    "Coloca la ventana donde quieras. Se cierra si cierras Trading Companion.",
+    "Coloca la ventana donde quieras. Se cierra si cierras Penguin Companion.",
   ],
 };
 
@@ -54,10 +54,10 @@ export const SUPPORT: Record<Exclude<OS, "linux" | "other">, { title: string; ve
         level: "experimental",
         summary: "Widgets reales del sistema (Win + W) con los datos de tu última sesión en la app.",
         steps: [
-          "Abre Trading Companion en Microsoft Edge en Windows 11.",
-          "Menú ⋯ → Aplicaciones → «Instalar Trading Companion».",
+          "Abre Penguin Companion en Microsoft Edge en Windows 11.",
+          "Menú ⋯ → Aplicaciones → «Instalar Penguin Companion».",
           "Abre la app instalada una vez para que guarde tus datos para los widgets.",
-          "Pulsa Win + W → «+» (Añadir widgets) → busca Trading Companion y elige el widget.",
+          "Pulsa Win + W → «+» (Añadir widgets) → busca Penguin Companion y elige el widget.",
         ],
         note: "Microsoft lo ofrece como función experimental de Edge: según la versión de Windows/Edge o la región puede no aparecer. Windows decide cada cuánto se refresca (como mínimo cada 15 min); los datos nuevos llegan al abrir la app.",
       },
@@ -107,8 +107,8 @@ export const SUPPORT: Record<Exclude<OS, "linux" | "other">, { title: string; ve
         id: "shortcuts",
         title: "Accesos directos de la app",
         level: "alternative",
-        summary: "Con Trading Companion instalada, mantén pulsado su icono: Focus Mode, Nueva nota y Sesiones.",
-        steps: ["Instala Trading Companion.", "Mantén pulsado el icono y arrastra un acceso directo a la pantalla de inicio."],
+        summary: "Con Penguin Companion instalada, mantén pulsado su icono: Focus Mode, Nueva nota y Sesiones.",
+        steps: ["Instala Penguin Companion.", "Mantén pulsado el icono y arrastra un acceso directo a la pantalla de inicio."],
       },
     ],
   },

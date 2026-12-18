@@ -55,7 +55,7 @@ export function Expansion() {
         <div className="exp-frame relative aspect-[16/10] w-[92vw] overflow-hidden rounded-[20px] md:absolute md:inset-0 md:aspect-auto md:w-full md:rounded-none">
           <Image
             src="/shots/dashboard.jpg"
-            alt="Vista del dashboard de Trading Companion con próxima sesión, prioridades y regla del día"
+            alt="Vista del dashboard de Penguin Companion con próxima sesión, prioridades y regla del día"
             fill
             sizes="100vw"
             priority={false}

@@ -1,4 +1,4 @@
-/* Runs on the Trading Companion web app. Asks the app for the same AI snapshot
+/* Runs on the Penguin Companion web app. Asks the app for the same AI snapshot
  * its own chat uses (tasks, rules, notes, sessions…) and hands it to the
  * extension, so the TradingView assistant knows your plan. Read-only. */
 (() => {

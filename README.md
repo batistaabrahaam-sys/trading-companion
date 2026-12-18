@@ -1,4 +1,4 @@
-# Trading Companion
+# Penguin Companion
 
 Centro de control personal para traders: sesiones, reglas, tareas, notas, rutinas y reflexión diaria.
 No es un journal de operaciones ni una plataforma de señales.

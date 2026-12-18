@@ -1,6 +1,6 @@
 # ICT Knowledge Engine
 
-Módulo de aprendizaje dentro de Trading Companion: `/app/knowledge`.
+Módulo de aprendizaje dentro de Penguin Companion: `/app/knowledge`.
 
 | Ruta | Pantalla |
 |---|---|

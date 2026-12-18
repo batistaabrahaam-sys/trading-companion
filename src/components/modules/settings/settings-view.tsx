@@ -70,7 +70,7 @@ export function SettingsView() {
   const importData = async (file: File) => {
     try {
       const json = JSON.parse(await file.text());
-      if (json?.app !== "trading-companion") throw new Error("El archivo no es una copia de Trading Companion.");
+      if (json?.app !== "trading-companion") throw new Error("El archivo no es una copia de Penguin Companion.");
       const st = useAppStore.getState();
       for (const c of COLLECTIONS) if (json[c]) st.applyRemote(c, Object.values(json[c]) as never);
       if (json.settings) setSettings({ ...json.settings });

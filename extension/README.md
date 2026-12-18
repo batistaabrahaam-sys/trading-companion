@@ -1,6 +1,6 @@
-# Trading Companion · Floating AI (extensión de Chrome)
+# Penguin Companion · Floating AI (extensión de Chrome)
 
-Asistente flotante de Trading Companion dentro de TradingView. Manifest V3, sin dependencias ni
+Asistente flotante de Penguin Companion dentro de TradingView. Manifest V3, sin dependencias ni
 paso de compilación: la carpeta `extension/` se carga tal cual en Chrome (también en ChromeOS).
 
 ## Qué hace
@@ -21,15 +21,15 @@ TradingView.
 ```
 TradingView (content.js) ─► background.js ─► POST /api/ai  { client: "extension", messages, images, snapshot }
                                              GET  /api/ai  → { configured, authRequired, signedIn }
-Trading Companion (bridge.js) ─► background.js   (copia del resumen que usa el AI Companion de la app)
+Penguin Companion (bridge.js) ─► background.js   (copia del resumen que usa el AI Companion de la app)
 ```
 
 - **Un solo backend.** Las peticiones van al `/api/ai` existente. La clave `ANTHROPIC_API_KEY`
   vive sólo en el servidor y la extensión no la contiene.
-- **Sesión.** Si Trading Companion usa Supabase, la extensión envía las cookies de tu sesión
+- **Sesión.** Si Penguin Companion usa Supabase, la extensión envía las cookies de tu sesión
   (`credentials: "include"`). Inicia sesión en la app en el mismo Chrome.
 - **Tus datos.** La IA de la app recibe un resumen (tareas, reglas, notas, sesiones…) generado en
-  el navegador. Cuando abres Trading Companion con la extensión instalada, `bridge.js` pide ese
+  el navegador. Cuando abres Penguin Companion con la extensión instalada, `bridge.js` pide ese
   mismo resumen a la app y lo guarda en `chrome.storage.local`. El asistente indica cuándo se copió.
   Puedes borrarlo en las opciones.
 - **Sólo lectura.** Con `client: "extension"` el servidor ofrece a la IA únicamente las
@@ -55,7 +55,7 @@ Nada se captura ni se envía sin una acción tuya:
 | `https://trading-companion.penguinsnq.workers.dev/*`, `http://localhost/*` | Hablar con `/api/ai` y copiar el resumen de la app |
 | `storage` | Posición, historial del chat (últimos 30 mensajes, sin imágenes) y resumen |
 | `activeTab` | Capturar la pestaña tras pulsar el icono o el atajo |
-| `scripting` | Activar el puente en otra URL de Trading Companion si la cambias en las opciones |
+| `scripting` | Activar el puente en otra URL de Penguin Companion si la cambias en las opciones |
 | `https://*/*` (opcional) | Sólo si configuras otra URL; Chrome la pide en ese momento |
 
 ## Instalar (modo desarrollador)
@@ -63,7 +63,7 @@ Nada se captura ni se envía sin una acción tuya:
 1. Descarga el repositorio (Code → Download ZIP) y descomprímelo.
 2. Abre `chrome://extensions` y activa **Modo de desarrollador**.
 3. Pulsa **Cargar descomprimida** y elige la carpeta `extension`.
-4. Abre Trading Companion una vez para que la extensión copie tus datos.
+4. Abre Penguin Companion una vez para que la extensión copie tus datos.
 5. Abre un gráfico de TradingView: verás la burbuja abajo a la derecha.
 
 Tras actualizar los archivos, pulsa ↻ en la tarjeta de la extensión y recarga TradingView.
@@ -83,6 +83,6 @@ Tras actualizar los archivos, pulsa ↻ en la tarjeta de la extensión y recarga
 | `manifest.json` | Manifest V3 |
 | `background.js` | Service worker: estado, chat, captura, almacenamiento del resumen |
 | `content.js` / `content.css` | Interfaz flotante en TradingView (Shadow DOM) |
-| `bridge.js` | Copia el resumen desde la app de Trading Companion |
+| `bridge.js` | Copia el resumen desde la app de Penguin Companion |
 | `options.html` / `options.js` / `options.css` | Estado de la conexión, URL del servidor, restablecer posición |
 | `icons/` | Corona (`crown.svg`) y PNG de 16, 32, 48 y 128 px |

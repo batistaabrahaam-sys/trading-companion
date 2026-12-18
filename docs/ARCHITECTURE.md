@@ -1,4 +1,4 @@
-# Trading Companion — Arquitectura (Etapa 1)
+# Penguin Companion — Arquitectura (Etapa 1)
 
 Centro de control personal para traders: sesiones, reglas, tareas, notas, rutinas y
 reflexión. No es journal de operaciones ni plataforma de señales.

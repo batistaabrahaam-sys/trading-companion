@@ -1,6 +1,6 @@
-/* Trading Companion · Floating AI — service worker.
- * Talks to the existing Trading Companion backend (/api/ai). No API keys here:
- * the key lives only on the Trading Companion server. */
+/* Penguin Companion · Floating AI — service worker.
+ * Talks to the existing Penguin Companion backend (/api/ai). No API keys here:
+ * the key lives only on the Penguin Companion server. */
 
 const DEFAULT_SERVER = "https://trading-companion.penguinsnq.workers.dev";
 const SNAPSHOT_KEY = "tcSnapshot";
@@ -82,7 +82,7 @@ async function chat({ messages, images }) {
     if (!res.ok) return { ok: false, status: res.status, error: data.error || `Error ${res.status} del servidor.` };
     return { ok: true, reply: String(data.reply || "") };
   } catch (e) {
-    return { ok: false, error: e && e.name === "AbortError" ? "La IA tardó demasiado en responder." : "No se pudo conectar con Trading Companion." };
+    return { ok: false, error: e && e.name === "AbortError" ? "La IA tardó demasiado en responder." : "No se pudo conectar con Penguin Companion." };
   } finally {
     t.done();
   }
@@ -115,7 +115,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         }
       }
       case "tc:snapshot": {
-        // from bridge.js on the Trading Companion app only
+        // from bridge.js on the Penguin Companion app only
         const from = (() => { try { return new URL(sender.url || "").origin; } catch { return ""; } })();
         const server = new URL(await serverUrl()).origin;
         if (from !== server && !/^http:\/\/localhost(:\d+)?$/.test(from)) return { ok: false };

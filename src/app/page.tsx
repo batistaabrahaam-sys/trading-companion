@@ -19,7 +19,7 @@ export default function Home() {
           id="sesiones"
           eyebrow="Session Planner"
           title="Cada mercado, a su hora. Siempre."
-          text="Define tus sesiones en la zona horaria del mercado. Trading Companion las convierte a tu hora y ajusta automáticamente los cambios de horario de verano de Europa y EE. UU."
+          text="Define tus sesiones en la zona horaria del mercado. Penguin Companion las convierte a tu hora y ajusta automáticamente los cambios de horario de verano de Europa y EE. UU."
           bullets={["Cuenta regresiva y estado en vivo", "Checklist pre-sesión por mercado", "Aviso configurable antes de la apertura"]}
           image="/shots/sessions.jpg"
           alt="Session Planner con línea de tiempo de sesiones y checklists"

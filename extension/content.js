@@ -1,4 +1,4 @@
-/* Trading Companion · Floating AI — TradingView content script.
+/* Penguin Companion · Floating AI — TradingView content script.
  * Everything lives in one Shadow DOM host: no global CSS, no changes to
  * TradingView's own DOM. Only the bubble/panel receive pointer events. */
 (() => {
@@ -37,12 +37,12 @@
   app.className = "tc-root";
   app.style.visibility = "hidden"; // until the stylesheet is in
   app.innerHTML = `
-    <button class="tc-bubble" type="button" aria-label="Abrir Trading Companion" title="Trading Companion">${crown()}</button>
-    <section class="tc-panel" role="dialog" aria-label="Trading Companion" hidden>
+    <button class="tc-bubble" type="button" aria-label="Abrir Penguin Companion" title="Penguin Companion">${crown()}</button>
+    <section class="tc-panel" role="dialog" aria-label="Penguin Companion" hidden>
       <header class="tc-head">
         <span class="tc-logo">${crown()}</span>
         <div class="tc-title">
-          <strong>Trading Companion</strong>
+          <strong>Penguin Companion</strong>
           <span class="tc-status" data-state="pending"><i class="tc-dot"></i><span class="tc-status-text">Conectando…</span></span>
         </div>
         <button class="tc-icon tc-clear" type="button" aria-label="Borrar conversación" title="Borrar conversación">${I.trash}</button>
@@ -248,7 +248,7 @@
   $(".tc-min").addEventListener("click", () => setMode("bubble"));
   $(".tc-close").addEventListener("click", () => {
     setMode("hidden");
-    showToast("Asistente oculto. Pulsa el icono de Trading Companion en la barra de Chrome (o Alt+Shift+K) para volver a mostrarlo.");
+    showToast("Asistente oculto. Pulsa el icono de Penguin Companion en la barra de Chrome (o Alt+Shift+K) para volver a mostrarlo.");
   });
   $(".tc-clear").addEventListener("click", () => {
     history = [];
@@ -326,21 +326,21 @@
       const when = mins < 1 ? "ahora" : mins < 60 ? `hace ${mins} min` : mins < 1440 ? `hace ${Math.round(mins / 60)} h` : `hace ${Math.round(mins / 1440)} d`;
       const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
       el.textContent = `Tu plan: ${pl(d.rules, "regla", "reglas")}, ${pl(d.sessions, "sesión", "sesiones")} y ${pl(d.tasks, "tarea", "tareas")} (copiado ${when} desde la app).`;
-    } else el.textContent = "Abre Trading Companion en otra pestaña para que use tus reglas, sesiones y tareas.";
+    } else el.textContent = "Abre Penguin Companion en otra pestaña para que use tus reglas, sesiones y tareas.";
   }
 
   async function refreshStatus() {
     const s = await chrome.runtime.sendMessage({ type: "tc:status" }).catch(() => null);
     lastStatus = s;
     let state = "err";
-    let text = "Sin conexión con Trading Companion";
+    let text = "Sin conexión con Penguin Companion";
     if (s && s.ok) {
       if (!s.configured) {
         state = "warn";
         text = "IA no configurada en el servidor";
       } else if (s.authRequired && !s.signedIn) {
         state = "warn";
-        text = "Inicia sesión en Trading Companion";
+        text = "Inicia sesión en Penguin Companion";
       } else {
         state = "ok";
         text = "IA conectada";

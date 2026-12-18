@@ -27,7 +27,7 @@ export function CompactWidget({ kind }: { kind: StudioWidgetKind }) {
           <WidgetView kind={kind} snap={snap} now={hydrated ? now : null} actions={actions} className="h-full" />
         </div>
         <Link href="/app" className="mt-4 inline-flex items-center gap-1.5 text-xs text-muted hover:text-fg">
-          <ArrowLeft className="size-3.5" /> Abrir Trading Companion
+          <ArrowLeft className="size-3.5" /> Abrir Penguin Companion
         </Link>
       </main>
       <SyncEngine />

@@ -27,7 +27,7 @@ export function FinalCta() {
           href="/app"
           className="group relative mt-8 inline-flex h-12 items-center gap-2 rounded-2xl bg-accent px-7 text-[15px] font-semibold text-black shadow-[0_12px_40px_-8px_rgb(var(--accent)/0.8)] hover:brightness-110"
         >
-          Abrir Trading Companion <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+          Abrir Penguin Companion <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
         </Link>
       </div>
       <footer className="mx-auto mt-14 flex max-w-5xl flex-col items-center justify-between gap-4 border-t border-white/5 pt-8 text-xs text-muted sm:flex-row">

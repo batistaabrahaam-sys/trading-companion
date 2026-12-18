@@ -1,6 +1,6 @@
 # Music Studio y Gym Zone
 
-Dos módulos independientes dentro de Trading Companion. Usan la misma sesión, el mismo almacén
+Dos módulos independientes dentro de Penguin Companion. Usan la misma sesión, el mismo almacén
 local (Zustand persistido) y la misma sincronización con Supabase que el resto de la app.
 
 ## Music Studio (`/app/music`)

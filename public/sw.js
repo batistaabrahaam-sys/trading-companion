@@ -1,6 +1,6 @@
-/* Trading Companion service worker: offline app shell, notification clicks and
+/* Penguin Companion service worker: offline app shell, notification clicks and
  * Windows 11 Widgets Board widgets (Edge, manifest "widgets"). */
-const VERSION = "tc-v2";
+const VERSION = "tc-v3";
 const WIDGET_CACHE = "tc-widgets";
 const SHELL = ["/app", "/app/tasks", "/app/sessions", "/app/rules", "/app/notes", "/app/focus", "/icons/icon-192.png"];
 
@@ -112,7 +112,7 @@ function clock(ms) {
 
 function cardData(kind, snap, state) {
   const base = { title: TITLE[kind], headline: "", detail: "", lines: [], updated: "", actionTitle: "Abrir", canCycle: false };
-  if (!snap) return { ...base, headline: "Abre Trading Companion", detail: "El widget mostrará tus datos después de abrir la app en este equipo." };
+  if (!snap) return { ...base, headline: "Abre Penguin Companion", detail: "El widget mostrará tus datos después de abrir la app en este equipo." };
   const tz = snap.timezone || "UTC";
   const fmt = (d) => new Intl.DateTimeFormat("es", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: tz }).format(d);
   const now = Date.now();

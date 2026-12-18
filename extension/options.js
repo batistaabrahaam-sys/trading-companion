@@ -27,7 +27,7 @@ async function check() {
       text = "IA no configurada en el servidor (falta ANTHROPIC_API_KEY)";
     } else if (s.authRequired && !s.signedIn) {
       cls = "warn";
-      text = "Inicia sesión en Trading Companion en este Chrome";
+      text = "Inicia sesión en Penguin Companion en este Chrome";
     } else {
       cls = "ok";
       text = "IA conectada";
@@ -38,7 +38,7 @@ async function check() {
   $("ai").className = "pill " + cls;
   $("data").textContent = s.data
     ? `${plural(s.data.rules, "regla", "reglas")}, ${plural(s.data.sessions, "sesión", "sesiones")}, ${plural(s.data.tasks, "tarea", "tareas")} · copiado ${ago(s.data.syncedAt)}`
-    : "Aún no copiados. Abre Trading Companion en una pestaña.";
+    : "Aún no copiados. Abre Penguin Companion en una pestaña.";
 }
 
 async function load() {
@@ -81,7 +81,7 @@ $("save").addEventListener("click", async () => {
   }
   await chrome.storage.sync.set({ serverUrl: origin });
   $("url").value = origin;
-  $("msg").textContent = "Guardado. Recarga la pestaña de Trading Companion para copiar tus datos.";
+  $("msg").textContent = "Guardado. Recarga la pestaña de Penguin Companion para copiar tus datos.";
   check();
 });
 

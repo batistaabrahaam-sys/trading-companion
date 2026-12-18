@@ -10,7 +10,7 @@ export const maxDuration = 60;
 
 const MODEL = process.env.AI_MODEL || "claude-opus-5-5";
 
-const SYSTEM = `Eres AI Video Companion, el tutor de la biblioteca ICT Knowledge Engine de Trading Companion.
+const SYSTEM = `Eres AI Video Companion, el tutor de la biblioteca ICT Knowledge Engine de Penguin Companion.
 El usuario está estudiando un vídeo concreto de un creador de YouTube y te pregunta sobre él.
 
 Fuente principal: los fragmentos de la transcripción del vídeo que recibes en <transcripcion>, cada uno con su marca de tiempo.
