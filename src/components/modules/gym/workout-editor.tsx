@@ -1,0 +1,319 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { AlertTriangle, Copy, Plus, Trash2, X } from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input, Select, Textarea, Field } from "@/components/ui/input";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { CATALOG, MUSCLES, TECHNIQUE_LABEL, catalogFind } from "@/lib/gym/catalog";
+import { cleanEntries, newEntryId, saveWorkout } from "@/lib/gym/actions";
+import { bestWeight, exKey, type GymStats } from "@/lib/gym/progress";
+import type { GymExerciseEntry, GymWorkout, ISODate, MuscleGroup } from "@/types/domain";
+
+/* Form values keep raw strings so inputs can be empty while typing. */
+interface SetDraft {
+  reps: string;
+  weight: string;
+}
+interface EntryDraft {
+  id: string;
+  name: string;
+  muscle: MuscleGroup;
+  calisthenics: boolean;
+  sets: SetDraft[];
+  technique: number;
+  notes: string;
+}
+
+const toDraft = (e: GymExerciseEntry): EntryDraft => ({
+  id: newEntryId(),
+  name: e.name,
+  muscle: e.muscle,
+  calisthenics: e.calisthenics,
+  sets: e.sets.map((s) => ({ reps: String(s.reps), weight: s.weightKg != null ? String(s.weightKg) : "" })),
+  technique: e.technique,
+  notes: e.notes,
+});
+const emptyEntry = (muscle: MuscleGroup = "chest"): EntryDraft => ({
+  id: newEntryId(),
+  name: "",
+  muscle,
+  calisthenics: false,
+  sets: [{ reps: "", weight: "" }],
+  technique: 3,
+  notes: "",
+});
+const num = (v: string) => {
+  const n = Number(v.replace(",", "."));
+  return v.trim() && Number.isFinite(n) ? n : NaN;
+};
+
+export type EditorSeed = { workout?: GymWorkout; template?: GymWorkout; date: ISODate } | null;
+
+export function WorkoutEditor({ seed, onClose, stats }: { seed: EditorSeed; onClose: () => void; stats: GymStats }) {
+  return (
+    <Dialog open={!!seed} onOpenChange={(o) => !o && onClose()}>
+      {seed && (
+        <DialogContent title={seed.workout ? "Editar entrenamiento" : "Registrar entrenamiento"} description="Anota cada ejercicio con sus series. La técnica cuenta más que el peso." className="max-w-2xl">
+          <EditorForm key={seed.workout?.id ?? seed.template?.id ?? "new"} seed={seed} onClose={onClose} stats={stats} />
+        </DialogContent>
+      )}
+    </Dialog>
+  );
+}
+
+function EditorForm({ seed, onClose, stats }: { seed: NonNullable<EditorSeed>; onClose: () => void; stats: GymStats }) {
+  const src = seed.workout ?? seed.template;
+  const [date, setDate] = useState<ISODate>(seed.workout?.date ?? seed.date);
+  const [title, setTitle] = useState(src?.title ?? "");
+  const [duration, setDuration] = useState(src?.durationMin != null ? String(src.durationMin) : "");
+  const [notes, setNotes] = useState(seed.workout?.notes ?? "");
+  const [entries, setEntries] = useState<EntryDraft[]>(src?.exercises.length ? src.exercises.map(toDraft) : [emptyEntry()]);
+
+  const patch = (id: string, p: Partial<EntryDraft>) => setEntries((es) => es.map((e) => (e.id === id ? { ...e, ...p } : e)));
+
+  const build = (): GymExerciseEntry[] =>
+    cleanEntries(
+      entries.map((e) => ({
+        id: e.id,
+        name: e.name,
+        muscle: e.muscle,
+        calisthenics: e.calisthenics,
+        technique: e.technique,
+        notes: e.notes,
+        sets: e.sets.map((s) => ({ reps: num(s.reps), weightKg: Number.isNaN(num(s.weight)) ? null : num(s.weight) })),
+      })),
+    );
+  const valid = build().length > 0;
+
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const exercises = build();
+        if (!exercises.length) {
+          toast.error("Añade al menos un ejercicio con una serie (repeticiones > 0).");
+          return;
+        }
+        const d = num(duration);
+        saveWorkout(
+          {
+            date,
+            title: title.trim() || defaultTitle(exercises),
+            notes,
+            durationMin: Number.isNaN(d) || d <= 0 ? null : Math.min(600, Math.round(d)),
+            exercises,
+          },
+          seed.workout?.id,
+        );
+        toast.success(seed.workout ? "Entrenamiento actualizado" : "Entrenamiento registrado");
+        onClose();
+      }}
+    >
+      <div className="grid gap-3 sm:grid-cols-[1fr_150px_120px]">
+        <Field label="Título">
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ej. Empuje · Pecho y tríceps" maxLength={80} />
+        </Field>
+        <Field label="Fecha">
+          <Input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} required />
+        </Field>
+        <Field label="Duración (min)">
+          <Input inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="Opcional" />
+        </Field>
+      </div>
+
+      <ol className="space-y-3">
+        {entries.map((e, i) => (
+          <EntryCard
+            key={e.id}
+            n={i + 1}
+            entry={e}
+            stats={stats}
+            onChange={(p) => patch(e.id, p)}
+            onRemove={entries.length > 1 ? () => setEntries((es) => es.filter((x) => x.id !== e.id)) : undefined}
+          />
+        ))}
+      </ol>
+      <Button type="button" variant="outline" className="w-full" onClick={() => setEntries((es) => [...es, emptyEntry(es[es.length - 1]?.muscle)])}>
+        <Plus /> Añadir ejercicio
+      </Button>
+
+      <Field label="Notas del entrenamiento">
+        <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={1000} placeholder="Sensaciones, descanso, qué mejorar la próxima vez…" />
+      </Field>
+
+      <div className="flex items-center justify-between gap-2 border-t border-white/6 pt-3">
+        <p className="text-[11px] text-muted">Progresa poco a poco. Gym Zone nunca premia intentos de máximo.</p>
+        <div className="flex gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" variant="primary" disabled={!valid}>
+            Guardar
+          </Button>
+        </div>
+      </div>
+    </form>
+  );
+}
+
+function defaultTitle(es: GymExerciseEntry[]) {
+  const groups = [...new Set(es.map((e) => MUSCLES.find((m) => m.id === e.muscle)!.label))];
+  return groups.slice(0, 3).join(" · ");
+}
+
+function EntryCard({
+  n,
+  entry,
+  stats,
+  onChange,
+  onRemove,
+}: {
+  n: number;
+  entry: EntryDraft;
+  stats: GymStats;
+  onChange: (p: Partial<EntryDraft>) => void;
+  onRemove?: () => void;
+}) {
+  const listId = `ex-${entry.id}`;
+  const suggestions = useMemo(() => {
+    const own = [...stats.exerciseHistory.values()].filter((h) => h.muscle === entry.muscle).map((h) => h.name);
+    const cat = CATALOG.filter((c) => c.muscle === entry.muscle).map((c) => c.name);
+    return [...new Set([...own, ...cat])];
+  }, [stats, entry.muscle]);
+  const prev = stats.exerciseHistory.get(exKey(entry.name))?.sessions.at(-1);
+  const prevBest = Math.max(0, ...(stats.exerciseHistory.get(exKey(entry.name))?.sessions.map((s) => s.bestWeight) ?? [0]));
+  const draftBest = bestWeight({ sets: entry.sets.map((s) => ({ reps: 1, weightKg: Number.isNaN(num(s.weight)) ? null : num(s.weight) })) } as GymExerciseEntry);
+  const bigJump = prevBest > 0 && draftBest > prevBest * 1.1;
+
+  return (
+    <li className="glass-inset space-y-3 rounded-2xl p-3">
+      <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[rgb(var(--emerald)/0.15)] text-[11px] font-semibold text-[rgb(var(--emerald))]">{n}</span>
+        <Select value={entry.muscle} onChange={(e) => onChange({ muscle: e.target.value as MuscleGroup })} aria-label={`Grupo muscular del ejercicio ${n}`} className="h-9 w-36 flex-1 sm:flex-none">
+          {MUSCLES.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label}
+            </option>
+          ))}
+        </Select>
+        <Input
+          list={listId}
+          value={entry.name}
+          onChange={(e) => {
+            const name = e.target.value;
+            const c = catalogFind(name);
+            onChange(c ? { name, muscle: c.muscle, calisthenics: c.calisthenics } : { name });
+          }}
+          placeholder="Ejercicio (ej. Dominadas)"
+          aria-label={`Nombre del ejercicio ${n}`}
+          className="order-last h-9 w-full min-w-0 sm:order-none sm:w-auto sm:flex-1"
+          maxLength={80}
+        />
+        <datalist id={listId}>
+          {suggestions.map((s) => (
+            <option key={s} value={s} />
+          ))}
+        </datalist>
+        {onRemove && (
+          <button type="button" onClick={onRemove} className="grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-white/5 hover:text-danger" aria-label={`Quitar ejercicio ${n}`}>
+            <Trash2 className="size-4" />
+          </button>
+        )}
+      </div>
+
+      <label className="flex items-center gap-2 text-xs text-muted">
+        <input type="checkbox" checked={entry.calisthenics} onChange={(e) => onChange({ calisthenics: e.target.checked })} className="accent-[rgb(var(--emerald))]" />
+        Calistenia / peso corporal
+      </label>
+
+      {prev && (
+        <p className="text-[11px] text-muted">
+          Última vez ({prev.date}): {prev.sets} series · {prev.reps} reps{prev.bestWeight > 0 && ` · hasta ${prev.bestWeight} kg`} · técnica {prev.technique}/5
+        </p>
+      )}
+
+      <div className="space-y-1.5">
+        <div className="grid grid-cols-[2.5rem_1fr_1fr_2rem] gap-2 px-1 text-[10px] font-semibold tracking-wide text-muted uppercase">
+          <span>Serie</span>
+          <span>Reps</span>
+          <span>Peso (kg)</span>
+          <span />
+        </div>
+        {entry.sets.map((s, i) => (
+          <div key={i} className="grid grid-cols-[2.5rem_1fr_1fr_2rem] items-center gap-2">
+            <span className="text-center text-xs text-muted tabular-nums">{i + 1}</span>
+            <Input
+              inputMode="numeric"
+              value={s.reps}
+              onChange={(e) => onChange({ sets: entry.sets.map((x, k) => (k === i ? { ...x, reps: e.target.value } : x)) })}
+              aria-label={`Repeticiones serie ${i + 1} del ejercicio ${n}`}
+              className="h-9"
+              placeholder="10"
+            />
+            <Input
+              inputMode="decimal"
+              value={s.weight}
+              onChange={(e) => onChange({ sets: entry.sets.map((x, k) => (k === i ? { ...x, weight: e.target.value } : x)) })}
+              aria-label={`Peso serie ${i + 1} del ejercicio ${n}`}
+              className="h-9"
+              placeholder={entry.calisthenics ? "—" : "0"}
+            />
+            <button
+              type="button"
+              disabled={entry.sets.length === 1}
+              onClick={() => onChange({ sets: entry.sets.filter((_, k) => k !== i) })}
+              className="grid size-8 place-items-center rounded-lg text-muted hover:text-fg disabled:opacity-30"
+              aria-label={`Quitar serie ${i + 1}`}
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+        ))}
+        <div className="flex gap-2 pt-1">
+          <Button size="sm" variant="ghost" onClick={() => onChange({ sets: [...entry.sets, { ...(entry.sets.at(-1) ?? { reps: "", weight: "" }) }] })}>
+            <Copy /> Repetir serie
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => onChange({ sets: [...entry.sets, { reps: "", weight: "" }] })}>
+            <Plus /> Serie vacía
+          </Button>
+        </div>
+      </div>
+
+      {bigJump && (
+        <p role="note" className="flex items-start gap-2 rounded-xl border border-[rgb(var(--orange)/0.3)] bg-[rgb(var(--orange)/0.08)] px-3 py-2 text-[11px] text-fg/90">
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-[rgb(var(--orange))]" />
+          Es más de un 10% sobre tu mejor peso registrado ({prevBest} kg). Sube de forma gradual y mantén la técnica: no hace falta buscar tu máximo.
+        </p>
+      )}
+
+      <div>
+        <p className="mb-1.5 text-xs text-muted">
+          Técnica y control: <span className="font-medium text-fg">{TECHNIQUE_LABEL[entry.technique]}</span>
+        </p>
+        <div role="radiogroup" aria-label={`Técnica del ejercicio ${n}`} className="grid grid-cols-5 gap-1.5">
+          {[1, 2, 3, 4, 5].map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="radio"
+              aria-checked={entry.technique === t}
+              aria-label={`${t}: ${TECHNIQUE_LABEL[t]}`}
+              onClick={() => onChange({ technique: t })}
+              className={cn(
+                "h-8 rounded-lg border text-xs font-semibold transition-colors",
+                entry.technique === t ? "border-[rgb(var(--emerald)/0.6)] bg-[rgb(var(--emerald)/0.15)] text-[rgb(var(--emerald))]" : "border-white/8 text-muted hover:text-fg",
+              )}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      </div>
+      <Input value={entry.notes} onChange={(e) => onChange({ notes: e.target.value })} placeholder="Notas del ejercicio (opcional)" aria-label={`Notas del ejercicio ${n}`} className="h-9" maxLength={500} />
+    </li>
+  );
+}

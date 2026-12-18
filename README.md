@@ -93,3 +93,21 @@ creadores, progreso, favoritos, apuntes, conversaciones y transcripciones entre 
 Sin esa migración todo funciona en el dispositivo y se sube cuando las tablas existan.
 
 Detalles, flujo de transcripciones y límites: [`docs/ICT-KNOWLEDGE.md`](docs/ICT-KNOWLEDGE.md).
+
+## Music Studio
+
+`/app/music`: busca canciones, artistas, géneros o títulos con la YouTube Data API v3 (la misma
+`YOUTUBE_API_KEY`, sólo en el servidor) y escúchalas con el reproductor oficial de YouTube.
+Favoritos, playlists, historial y cola. La música sigue sonando mientras navegas por la app.
+No se descarga ni se extrae audio.
+
+## Gym Zone
+
+`/app/gym`: registro de entrenamientos (series, repeticiones, peso, técnica), mapa muscular,
+estadísticas, objetivos, XP, niveles, logros y rangos (Bronce → Élite). El progreso premia la
+constancia, la técnica y la mejora gradual; nunca usa el peso corporal, la altura ni la apariencia.
+
+Con Supabase, ejecuta también `supabase/migrations/0003_music_gym.sql` para sincronizar ambos
+módulos. Sin esa migración todo funciona en el dispositivo y se sube cuando las tablas existan.
+
+Detalles: [`docs/MUSIC-GYM.md`](docs/MUSIC-GYM.md).

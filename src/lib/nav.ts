@@ -15,6 +15,8 @@ import {
   AppWindow,
   LayoutGrid,
   GraduationCap,
+  Headphones,
+  Dumbbell,
   type LucideIcon,
 } from "lucide-react";
 
@@ -59,6 +61,8 @@ export const NAV_TREE: NavEntry[] = [
   { href: "/app/routines", label: "Rutinas", short: "Rutinas", icon: CalendarCheck2, hint: "Objetivos, hábitos y recordatorios", tour: "nav-routines" },
   { href: "/app/tasks", label: "Tareas", short: "Tareas", icon: ListChecks, tour: "nav-tasks" },
   { href: "/app/notes", label: "Notas", short: "Notas", icon: StickyNote, tour: "nav-notes" },
+  { href: "/app/music", label: "Music Studio", short: "Música", icon: Headphones, hint: "Busca y escucha música de YouTube" },
+  { href: "/app/gym", label: "Gym Zone", short: "Gym", icon: Dumbbell, hint: "Entrenamientos, progreso y rangos" },
   {
     id: "tools",
     label: "Herramientas",

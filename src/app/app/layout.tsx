@@ -3,6 +3,7 @@ import { MobileDock } from "@/components/shell/mobile-dock";
 import { MobileHeader } from "@/components/shell/mobile-header";
 import { BackgroundEngines } from "@/components/shell/engines";
 import { WelcomeTour } from "@/components/onboarding/welcome-tour";
+import { MusicHost } from "@/components/music/music-host";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -11,7 +12,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="bg-grid pointer-events-none fixed inset-0 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" aria-hidden />
       <div className="relative mx-auto flex max-w-[1600px] gap-6 px-4 sm:px-6 lg:p-4">
         <Sidebar />
-        <main id="main" className="min-w-0 flex-1 pb-28 lg:py-4 lg:pr-2 lg:pb-10">
+        <main id="main" className="min-w-0 flex-1 pb-[calc(7rem+var(--music-h,0px))] lg:py-4 lg:pr-2 lg:pb-[calc(2.5rem+var(--music-h,0px))]">
           <MobileHeader />
           {children}
         </main>
@@ -19,6 +20,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <MobileDock />
       <BackgroundEngines />
       <WelcomeTour />
+      <MusicHost />
     </div>
   );
 }

@@ -2,64 +2,8 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore } from "react";
 import { Loader2 } from "lucide-react";
-
-/* Minimal typing of the official YouTube IFrame Player API we use. */
-interface YTPlayer {
-  playVideo(): void;
-  pauseVideo(): void;
-  seekTo(seconds: number, allowSeekAhead: boolean): void;
-  getCurrentTime(): number;
-  getDuration(): number;
-  getPlayerState(): number;
-  setPlaybackRate(rate: number): void;
-  getPlaybackRate(): number;
-  destroy(): void;
-}
-interface YTNamespace {
-  Player: new (
-    el: HTMLElement,
-    opts: {
-      videoId: string;
-      host?: string;
-      width?: string;
-      height?: string;
-      playerVars?: Record<string, string | number>;
-      events?: {
-        onReady?: () => void;
-        onStateChange?: (e: { data: number }) => void;
-        onPlaybackRateChange?: (e: { data: number }) => void;
-        onError?: (e: { data: number }) => void;
-      };
-    },
-  ) => YTPlayer;
-}
-declare global {
-  interface Window {
-    YT?: YTNamespace;
-    onYouTubeIframeAPIReady?: () => void;
-  }
-}
-
-let apiP: Promise<YTNamespace> | null = null;
-function loadApi(): Promise<YTNamespace> {
-  if (window.YT?.Player) return Promise.resolve(window.YT);
-  apiP ??= new Promise<YTNamespace>((resolve, reject) => {
-    const prev = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
-      prev?.();
-      if (window.YT) resolve(window.YT);
-    };
-    const s = document.createElement("script");
-    s.src = "https://www.youtube.com/iframe_api";
-    s.async = true;
-    s.onerror = () => {
-      apiP = null;
-      reject(new Error("No se pudo cargar el reproductor de YouTube."));
-    };
-    document.head.appendChild(s);
-  });
-  return apiP;
-}
+import { loadYouTubeApi as loadApi, YT_ERRORS as ERRORS, YT_HOST, type YTPlayer } from "@/lib/youtube-iframe";
+import { announcePlayback, MEDIA_EVENT } from "@/lib/music/player-store";
 
 /* ----------------------- shared playback clock ------------------------ */
 /** Current time / state of the player, readable by any panel without re-rendering the page. */
@@ -94,14 +38,6 @@ export interface PlayerHandle {
   pause: () => void;
 }
 
-const ERRORS: Record<number, string> = {
-  2: "ID de vídeo no válido.",
-  5: "El navegador no puede reproducir este vídeo.",
-  100: "El vídeo no existe o es privado.",
-  101: "El creador no permite reproducir este vídeo fuera de YouTube.",
-  150: "El creador no permite reproducir este vídeo fuera de YouTube.",
-};
-
 export const YouTubePlayer = forwardRef<
   PlayerHandle,
   {
@@ -122,6 +58,14 @@ export const YouTubePlayer = forwardRef<
   useEffect(() => {
     cbs.current = { onPause, onEnded };
   });
+
+  useEffect(() => {
+    const on = (e: Event) => {
+      if ((e as CustomEvent).detail !== "knowledge" && player.current && ready.current && player.current.getPlayerState() === 1) player.current.pauseVideo();
+    };
+    window.addEventListener(MEDIA_EVENT, on);
+    return () => window.removeEventListener(MEDIA_EVENT, on);
+  }, []);
 
   useImperativeHandle(ref, () => ({
     seek: (sec, play = true) => {
@@ -148,7 +92,7 @@ export const YouTubePlayer = forwardRef<
         box.current.replaceChildren(mount);
         player.current = new YT.Player(mount, {
           videoId,
-          host: "https://www.youtube-nocookie.com",
+          host: YT_HOST,
           width: "100%",
           height: "100%",
           playerVars: {
@@ -186,6 +130,8 @@ export const YouTubePlayer = forwardRef<
                 playing: e.data === 1,
                 time: player.current?.getCurrentTime() ?? clock.get().time,
               });
+              // one player at a time: pause Music Studio when this video starts
+              if (e.data === 1) announcePlayback("knowledge");
               if (e.data === 2) cbs.current.onPause?.();
               if (e.data === 0) cbs.current.onEnded?.();
             },

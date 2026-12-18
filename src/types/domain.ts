@@ -137,6 +137,85 @@ export interface VideoMessage extends BaseEntity {
   mode: string;
 }
 
+/* ------------------------------ Music Studio ------------------------------ */
+/** A YouTube video as stored in the music library (public metadata from the Data API). */
+export interface MusicTrack {
+  videoId: string;
+  title: string;
+  channelTitle: string;
+  thumbnailUrl: string | null;
+  /** seconds; 0 when YouTube did not report it */
+  durationSec: number;
+}
+
+/** Favorite song. id = stableId("music-fav:" + videoId), so it is unique per video. */
+export interface MusicFavorite extends BaseEntity, MusicTrack {}
+
+export interface MusicPlaylist extends BaseEntity {
+  name: string;
+  description: string;
+  tracks: MusicTrack[];
+}
+
+/** Last time a video was played. id = stableId("music-hist:" + videoId). */
+export interface MusicHistory extends BaseEntity, MusicTrack {
+  playedAt: ISODateTime;
+  playCount: number;
+}
+
+/* -------------------------------- Gym Zone -------------------------------- */
+export type MuscleGroup = "chest" | "back" | "shoulders" | "biceps" | "triceps" | "legs" | "abs";
+
+export interface GymSet {
+  reps: number;
+  /** kg; null for bodyweight / calisthenics */
+  weightKg: number | null;
+}
+
+export interface GymExerciseEntry {
+  id: string;
+  name: string;
+  muscle: MuscleGroup;
+  calisthenics: boolean;
+  sets: GymSet[];
+  /** self-rated technique / control, 1 (poor) … 5 (perfect) */
+  technique: number;
+  notes: string;
+}
+
+export interface GymWorkout extends BaseEntity {
+  date: ISODate;
+  title: string;
+  notes: string;
+  /** minutes; null when not recorded */
+  durationMin: number | null;
+  exercises: GymExerciseEntry[];
+}
+
+export type GymGoalKind = "weekly-workouts" | "exercise-reps" | "exercise-weight" | "technique" | "custom";
+
+export interface GymGoal extends BaseEntity {
+  title: string;
+  kind: GymGoalKind;
+  /** exercise name for exercise-* / technique goals */
+  exercise: string | null;
+  target: number;
+  achievedAt: ISODateTime | null;
+}
+
+/** Training profile. Body measurements are never stored here (they stay on the device). */
+export interface GymProfile extends BaseEntity {
+  username: string;
+  goals: string;
+  experience: "new" | "intermediate" | "advanced";
+  trainingType: "gym" | "calisthenics" | "mixed";
+  preferences: string;
+  /** highest level already celebrated (level-up animation shows once) */
+  celebratedLevel: number;
+  /** achievement ids already celebrated */
+  celebratedAchievements: string[];
+}
+
 export type AccentName = "blue" | "emerald" | "cyan" | "violet" | "orange";
 
 export type WidgetId =
@@ -180,6 +259,12 @@ export type EntityCollections = {
   videoStates: VideoState;
   videoNotes: VideoNote;
   videoMessages: VideoMessage;
+  musicFavorites: MusicFavorite;
+  musicPlaylists: MusicPlaylist;
+  musicHistory: MusicHistory;
+  gymWorkouts: GymWorkout;
+  gymGoals: GymGoal;
+  gymProfiles: GymProfile;
 };
 
 export type CollectionName = keyof EntityCollections;
@@ -195,4 +280,10 @@ export const COLLECTIONS: CollectionName[] = [
   "videoStates",
   "videoNotes",
   "videoMessages",
+  "musicFavorites",
+  "musicPlaylists",
+  "musicHistory",
+  "gymWorkouts",
+  "gymGoals",
+  "gymProfiles",
 ];

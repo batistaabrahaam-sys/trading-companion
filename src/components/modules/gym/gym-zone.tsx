@@ -1,0 +1,411 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import { Activity, CalendarDays, Check, ClipboardList, Dumbbell, Flame, HeartPulse, Plus, ShieldCheck, Target, Trash2, Trophy, Repeat2 } from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/shell/page-header";
+import { GlassPanel, PanelHeader, EmptyState, PageSkeleton } from "@/components/ui/panel";
+import { Button } from "@/components/ui/button";
+import { ProgressRing } from "@/components/ui/progress-ring";
+import { useAppStore } from "@/lib/store";
+import { useCollection, useHydrated, useToday } from "@/lib/store/hooks";
+import { computeStats, goalProgress, type GymStats } from "@/lib/gym/progress";
+import { ensureProfile, deleteGoal, markGoal, updateProfile, GYM_PROFILE_ID } from "@/lib/gym/actions";
+import type { GymGoal, GymProfile, GymWorkout, ISODate } from "@/types/domain";
+import { RankBadge } from "./rank-badge";
+import { MuscleMap } from "./muscle-map";
+import { WeeklyActivityChart } from "./gym-charts";
+import { WorkoutEditor, type EditorSeed } from "./workout-editor";
+import { GoalDialog } from "./goal-dialog";
+import { Celebration, type CelebrationData } from "./celebration";
+import { WorkoutsTab, MusclesTab, StatsTab, RanksTab, ProfileTab, EXPERIENCE_LABEL, TRAINING_LABEL } from "./gym-tabs";
+
+type Tab = "panel" | "workouts" | "muscles" | "stats" | "ranks" | "profile";
+const TABS: { value: Tab; label: string }[] = [
+  { value: "panel", label: "Panel" },
+  { value: "workouts", label: "Entrenos" },
+  { value: "muscles", label: "Músculos" },
+  { value: "stats", label: "Estadísticas" },
+  { value: "ranks", label: "Rangos y logros" },
+  { value: "profile", label: "Perfil" },
+];
+
+export function GymZone() {
+  const hydrated = useHydrated();
+  const today = useToday();
+  const displayName = useAppStore((s) => s.settings.displayName);
+  const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
+  const workouts = useCollection("gymWorkouts");
+  const goals = useCollection("gymGoals");
+  const profile = useAppStore((s) => {
+    const p = s.gymProfiles[GYM_PROFILE_ID];
+    return p && !p.deletedAt ? p : null;
+  });
+  const [tab, setTab] = useState<Tab>("panel");
+  const [editor, setEditor] = useState<EditorSeed>(null);
+
+  useEffect(() => {
+    if (hydrated) ensureProfile(displayName);
+  }, [hydrated, displayName]);
+
+  const stats = useMemo(() => (today ? computeStats(workouts, goals, today, weekStartsOn) : null), [workouts, goals, today, weekStartsOn]);
+
+  // goals measured from the log are marked as achieved automatically
+  useEffect(() => {
+    if (!stats || !today) return;
+    for (const g of goals) {
+      if (g.achievedAt || g.kind === "custom") continue;
+      if (goalProgress(g, workouts, today, weekStartsOn).ratio >= 1) {
+        markGoal(g.id, true);
+        toast.success(`Objetivo cumplido: ${g.title}`, { description: "+100 XP" });
+      }
+    }
+  }, [stats, goals, workouts, today, weekStartsOn]);
+
+  // level-up / rank / badge celebration, once per event (remembered in the synced profile)
+  const celebration = useMemo<CelebrationData | null>(() => {
+    if (!stats || !profile) return null;
+    const seen = new Set(profile.celebratedAchievements);
+    const achievements = stats.achievements.filter((a) => a.unlocked && !seen.has(a.id));
+    const rank = stats.rank.current.id !== "bronze" && !seen.has(`rank:${stats.rank.current.id}`) ? stats.rank.current : undefined;
+    const level = stats.level.level > profile.celebratedLevel ? stats.level.level : undefined;
+    if (!achievements.length && !rank && !level) return null;
+    return { achievements, rank, level };
+  }, [stats, profile]);
+  const closeCelebration = () => {
+    if (!stats || !profile) return;
+    updateProfile({
+      celebratedLevel: Math.max(profile.celebratedLevel, stats.level.level),
+      celebratedAchievements: [
+        ...new Set([...profile.celebratedAchievements, ...stats.achievements.filter((a) => a.unlocked).map((a) => a.id), ...(stats.rank.current.id !== "bronze" ? [`rank:${stats.rank.current.id}`] : [])]),
+      ],
+    });
+  };
+
+  if (!hydrated || !stats || !today) return <PageSkeleton />;
+
+  const open = (seed: Omit<NonNullable<EditorSeed>, "date">) => setEditor({ ...seed, date: today });
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Gym Zone"
+        title="Entrena con constancia, progresa con técnica"
+        description="Registra tus entrenamientos, sigue cada grupo muscular y sube de rango a tu ritmo."
+        actions={
+          <Button variant="primary" onClick={() => open({})}>
+            <Plus /> Registrar entrenamiento
+          </Button>
+        }
+      />
+
+      <div className="scrollbar-none -mx-1 overflow-x-auto px-1">
+        <div role="tablist" aria-label="Secciones de Gym Zone" className="glass-inset inline-flex gap-0.5 rounded-xl p-1">
+          {TABS.map((t) => (
+            <button
+              key={t.value}
+              role="tab"
+              type="button"
+              aria-selected={tab === t.value}
+              onClick={() => setTab(t.value)}
+              className={cn("relative h-8 shrink-0 rounded-lg px-3 text-[13px] font-medium whitespace-nowrap transition-colors", tab === t.value ? "text-fg" : "text-muted hover:text-fg")}
+            >
+              {tab === t.value && (
+                <motion.span
+                  layoutId="gym-tab"
+                  className="absolute inset-0 rounded-lg border border-white/10 bg-white/[0.08] shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]"
+                  transition={{ type: "spring", stiffness: 500, damping: 38 }}
+                />
+              )}
+              <span className="relative">{t.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
+        {tab === "panel" && <Dashboard stats={stats} profile={profile} goals={goals} workouts={workouts} today={today} weekStartsOn={weekStartsOn} onLog={open} onTab={setTab} />}
+        {tab === "workouts" && <WorkoutsTab workouts={workouts} onLog={open} />}
+        {tab === "muscles" && <MusclesTab stats={stats} workouts={workouts} />}
+        {tab === "stats" && <StatsTab stats={stats} />}
+        {tab === "ranks" && <RanksTab stats={stats} />}
+        {tab === "profile" && profile && <ProfileTab profile={profile} />}
+      </motion.div>
+
+      <SafetyNote />
+      <WorkoutEditor seed={editor} onClose={() => setEditor(null)} stats={stats} />
+      <Celebration data={celebration} onClose={closeCelebration} />
+    </div>
+  );
+}
+
+function SafetyNote() {
+  return (
+    <p className="flex items-start gap-2 rounded-2xl border border-white/6 bg-white/[0.02] px-4 py-3 text-xs text-muted">
+      <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[rgb(var(--emerald))]" />
+      <span>
+        Gym Zone premia la constancia, la técnica y el progreso gradual. No busques tu máximo: elige pesos que puedas controlar en todas las repeticiones, descansa entre sesiones y consulta a un profesional si tienes dolor o
+        una lesión. Tu peso corporal, altura o apariencia nunca cuentan para el rango.
+      </span>
+    </p>
+  );
+}
+
+/* -------------------------------- dashboard -------------------------------- */
+function Dashboard({
+  stats,
+  profile,
+  goals,
+  workouts,
+  today,
+  weekStartsOn,
+  onLog,
+  onTab,
+}: {
+  stats: GymStats;
+  profile: GymProfile | null;
+  goals: GymGoal[];
+  workouts: GymWorkout[];
+  today: ISODate;
+  weekStartsOn: 0 | 1;
+  onLog: (s: { template?: GymWorkout }) => void;
+  onTab: (t: Tab) => void;
+}) {
+  const [goalOpen, setGoalOpen] = useState(false);
+  const weeklyGoal = goals.find((g) => g.kind === "weekly-workouts");
+  const weekTarget = weeklyGoal?.target ?? 3;
+  const { rank, level } = stats;
+  const name = profile?.username || "Atleta";
+  const recentUnlocked = stats.achievements.filter((a) => a.unlocked).slice(-4).reverse();
+  const exerciseNames = [...stats.exerciseHistory.values()].map((h) => h.name);
+  const sortedGoals = [...goals].sort((a, b) => Number(!!a.achievedAt) - Number(!!b.achievedAt) || b.createdAt.localeCompare(a.createdAt));
+
+  return (
+    <div className="space-y-5">
+      {/* hero: profile, level, rank */}
+      <GlassPanel className="relative overflow-hidden">
+        <div className="pointer-events-none absolute -top-24 -right-20 size-80 rounded-full blur-3xl" style={{ background: `rgb(${rank.current.color} / 0.18)` }} aria-hidden />
+        <div className="pointer-events-none absolute -bottom-28 -left-10 size-72 rounded-full bg-[rgb(var(--emerald)/0.12)] blur-3xl" aria-hidden />
+        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center">
+          <div className="flex min-w-0 flex-1 items-center gap-4">
+            <RankBadge id={rank.current.id} color={rank.current.color} size={84} label={`Rango ${rank.current.name}`} />
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-semibold tracking-[0.16em] uppercase" style={{ color: `rgb(${rank.current.color})` }}>
+                Rango {rank.current.name}
+              </p>
+              <h2 className="truncate font-display text-2xl font-semibold tracking-tight">{name}</h2>
+              <p className="text-xs text-muted">
+                {profile ? `${EXPERIENCE_LABEL[profile.experience]} · ${TRAINING_LABEL[profile.trainingType]}` : "Completa tu perfil"}
+              </p>
+              <div className="mt-3 max-w-md">
+                <div className="mb-1 flex items-baseline justify-between text-xs">
+                  <span className="font-semibold">Nivel {level.level}</span>
+                  <span className="text-muted tabular-nums">
+                    {level.into} / {level.needed} XP
+                  </span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-white/8" role="progressbar" aria-label={`Progreso al nivel ${level.level + 1}`} aria-valuenow={Math.round(level.pct * 100)} aria-valuemin={0} aria-valuemax={100}>
+                  <motion.div className="h-full rounded-full bg-[rgb(var(--emerald))]" initial={{ width: 0 }} animate={{ width: `${level.pct * 100}%` }} transition={{ duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }} />
+                </div>
+                <p className="mt-1.5 text-[11px] text-muted">
+                  {stats.xp} XP en total
+                  {rank.next ? ` · ${Math.max(0, rank.next.xp - stats.xp)} XP para ${rank.next.name}` : " · Rango máximo"}
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-3 sm:gap-6">
+            <Ring value={stats.thisWeek / weekTarget} label="Esta semana" big={`${stats.thisWeek}/${weekTarget}`} />
+            <Ring value={(stats.techniqueRecent ?? 0) / 5} label="Técnica reciente" big={stats.techniqueRecent != null ? stats.techniqueRecent.toFixed(1) : "—"} color="rgb(var(--cyan))" />
+            <Ring value={Math.min(1, stats.weekStreak / 4)} label="Semanas seguidas" big={String(stats.weekStreak)} color="rgb(246 196 70)" />
+          </div>
+        </div>
+      </GlassPanel>
+
+      {/* stat tiles */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Tile icon={<Dumbbell />} label="Entrenamientos" value={stats.workouts} />
+        <Tile icon={<ClipboardList />} label="Series registradas" value={stats.sets} />
+        <Tile icon={<Activity />} label="Repeticiones" value={stats.reps} />
+        <Tile icon={<HeartPulse />} label="Mejoras con buena técnica" value={stats.improvements} />
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-3">
+        {/* last workout */}
+        <GlassPanel>
+          <PanelHeader title="Último entrenamiento" icon={<CalendarDays />} />
+          {stats.lastWorkout ? (
+            <div className="space-y-3">
+              <div>
+                <p className="font-display text-lg font-semibold">{stats.lastWorkout.title}</p>
+                <p className="text-xs text-muted">
+                  {stats.lastWorkout.date}
+                  {stats.lastWorkout.durationMin ? ` · ${stats.lastWorkout.durationMin} min` : ""} · {stats.lastWorkout.exercises.length} ejercicios
+                </p>
+              </div>
+              <ul className="space-y-1.5">
+                {stats.lastWorkout.exercises.slice(0, 5).map((e) => (
+                  <li key={e.id} className="flex items-center justify-between gap-2 text-[13px]">
+                    <span className="truncate">{e.name}</span>
+                    <span className="shrink-0 text-xs text-muted tabular-nums">
+                      {e.sets.length}×{Math.round(e.sets.reduce((a, s) => a + s.reps, 0) / e.sets.length)}
+                      {e.sets.some((s) => s.weightKg) ? ` · ${Math.max(...e.sets.map((s) => s.weightKg ?? 0))} kg` : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <Button size="sm" variant="glass" onClick={() => onLog({ template: stats.lastWorkout! })}>
+                <Repeat2 /> Repetir rutina
+              </Button>
+            </div>
+          ) : (
+            <EmptyState compact icon={<Dumbbell />} title="Aún no hay entrenamientos" description="Registra tu primer entrenamiento para empezar a ganar XP." action={<Button size="sm" variant="primary" onClick={() => onLog({})}>Registrar</Button>} />
+          )}
+        </GlassPanel>
+
+        {/* muscles */}
+        <GlassPanel>
+          <PanelHeader
+            title="Grupos trabajados"
+            subtitle="Últimos 14 días"
+            icon={<Flame />}
+            action={
+              <Button size="sm" variant="ghost" onClick={() => onTab("muscles")}>
+                Ver detalle
+              </Button>
+            }
+          />
+          <MuscleMap muscles={stats.muscles} compact />
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {stats.muscles
+              .filter((m) => m.setsRecent > 0)
+              .map((m) => (
+                <span key={m.id} className="rounded-full border border-[rgb(var(--emerald)/0.3)] bg-[rgb(var(--emerald)/0.08)] px-2 py-0.5 text-[11px]">
+                  {m.label} · {m.setsRecent}
+                </span>
+              ))}
+          </div>
+        </GlassPanel>
+
+        {/* goals */}
+        <GlassPanel>
+          <PanelHeader
+            title="Objetivos"
+            icon={<Target />}
+            action={
+              <Button size="sm" variant="ghost" onClick={() => setGoalOpen(true)} aria-label="Nuevo objetivo">
+                <Plus /> Nuevo
+              </Button>
+            }
+          />
+          {!sortedGoals.length ? (
+            <EmptyState compact icon={<Target />} title="Sin objetivos" description="Ponte metas personales: constancia, repeticiones o técnica." />
+          ) : (
+            <ul className="space-y-3">
+              {sortedGoals.slice(0, 6).map((g) => {
+                const p = goalProgress(g, workouts, today, weekStartsOn);
+                const done = !!g.achievedAt;
+                return (
+                  <li key={g.id} className="group">
+                    <div className="flex items-start gap-2">
+                      <button
+                        type="button"
+                        onClick={() => g.kind === "custom" && markGoal(g.id, !done)}
+                        disabled={g.kind !== "custom"}
+                        className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border", done ? "border-[rgb(var(--emerald))] bg-[rgb(var(--emerald))] text-black" : "border-white/20")}
+                        aria-label={done ? `Cumplido: ${g.title}` : g.kind === "custom" ? `Marcar como cumplido: ${g.title}` : `Pendiente: ${g.title}`}
+                      >
+                        {done && <Check className="size-3.5" />}
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <p className={cn("text-[13px] font-medium", done && "text-muted line-through")}>{g.title}</p>
+                        <p className="text-[11px] text-muted">{done ? `Cumplido el ${g.achievedAt!.slice(0, 10)}` : p.label}</p>
+                        {!done && g.kind !== "custom" && (
+                          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/8">
+                            <div className="h-full rounded-full bg-[rgb(var(--emerald))]" style={{ width: `${p.ratio * 100}%` }} />
+                          </div>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          deleteGoal(g.id);
+                          toast.success("Objetivo eliminado");
+                        }}
+                        className="grid size-7 shrink-0 place-items-center rounded-lg text-muted opacity-100 hover:text-danger sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                        aria-label={`Eliminar objetivo ${g.title}`}
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </GlassPanel>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <GlassPanel>
+          <PanelHeader title="Actividad semanal" subtitle="Entrenamientos por semana · últimas 12" icon={<Activity />} />
+          {stats.workouts ? <WeeklyActivityChart weekly={stats.weekly} /> : <EmptyState compact icon={<Activity />} title="Sin actividad todavía" />}
+        </GlassPanel>
+        <GlassPanel>
+          <PanelHeader
+            title="Logros desbloqueados"
+            subtitle={`${stats.achievements.filter((a) => a.unlocked).length} de ${stats.achievements.length}`}
+            icon={<Trophy />}
+            action={
+              <Button size="sm" variant="ghost" onClick={() => onTab("ranks")}>
+                Ver todos
+              </Button>
+            }
+          />
+          {recentUnlocked.length ? (
+            <ul className="space-y-2">
+              {recentUnlocked.map((a) => (
+                <li key={a.id} className="glass-inset flex items-center gap-3 rounded-xl px-3 py-2">
+                  <Trophy className="size-4 shrink-0 text-[rgb(246,196,70)]" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-medium">{a.title}</p>
+                    <p className="truncate text-[11px] text-muted">{a.description}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState compact icon={<Trophy />} title="Tu primer logro te espera" description="Registra un entrenamiento para desbloquear «Primer paso»." />
+          )}
+        </GlassPanel>
+      </div>
+
+      <GoalDialog open={goalOpen} onOpenChange={setGoalOpen} exercises={exerciseNames} />
+    </div>
+  );
+}
+
+function Ring({ value, label, big, color = "rgb(var(--emerald))" }: { value: number; label: string; big: string; color?: string }) {
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      <ProgressRing value={value} size={84} stroke={7} color={color}>
+        <span className="font-display text-lg font-semibold tabular-nums">{big}</span>
+      </ProgressRing>
+      <span className="text-center text-[11px] text-muted">{label}</span>
+    </div>
+  );
+}
+
+function Tile({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
+  return (
+    <GlassPanel className="flex items-center gap-3 p-4">
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/8 bg-[rgb(var(--emerald)/0.1)] text-[rgb(var(--emerald))] [&_svg]:size-4.5">{icon}</span>
+      <div className="min-w-0">
+        <p className="font-display text-xl font-semibold tabular-nums">{value.toLocaleString("es")}</p>
+        <p className="truncate text-[11px] text-muted">{label}</p>
+      </div>
+    </GlassPanel>
+  );
+}

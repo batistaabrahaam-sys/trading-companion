@@ -110,6 +110,12 @@ const emptyTables = (): Tables => ({
   videoStates: {},
   videoNotes: {},
   videoMessages: {},
+  musicFavorites: {},
+  musicPlaylists: {},
+  musicHistory: {},
+  gymWorkouts: {},
+  gymGoals: {},
+  gymProfiles: {},
 });
 const emptyPending = (): Pending => ({
   tasks: [],
@@ -123,6 +129,12 @@ const emptyPending = (): Pending => ({
   videoStates: [],
   videoNotes: [],
   videoMessages: [],
+  musicFavorites: [],
+  musicPlaylists: [],
+  musicHistory: [],
+  gymWorkouts: [],
+  gymGoals: [],
+  gymProfiles: [],
 });
 
 const addPending = (p: Pending, col: CollectionName, id: ID): Pending =>

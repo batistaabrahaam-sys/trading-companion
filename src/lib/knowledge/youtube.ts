@@ -20,7 +20,7 @@ export class YouTubeError extends Error {
   }
 }
 
-async function yt<T>(path: string, params: Record<string, string>): Promise<T> {
+export async function yt<T>(path: string, params: Record<string, string>): Promise<T> {
   const key = process.env.YOUTUBE_API_KEY;
   if (!key) throw new YouTubeError("Falta YOUTUBE_API_KEY en el servidor.", 503);
   const res = await fetch(`${BASE}/${path}?${new URLSearchParams(params)}`, {
@@ -39,8 +39,8 @@ async function yt<T>(path: string, params: Record<string, string>): Promise<T> {
   return data;
 }
 
-type Thumbs = Record<string, { url: string; width?: number; height?: number } | undefined>;
-const bestThumb = (t: Thumbs | undefined, order = ["maxres", "standard", "high", "medium", "default"]) => {
+export type Thumbs = Record<string, { url: string; width?: number; height?: number } | undefined>;
+export const bestThumb = (t: Thumbs | undefined, order = ["maxres", "standard", "high", "medium", "default"]) => {
   for (const k of order) if (t?.[k]?.url) return t[k]!.url;
   return null;
 };
