@@ -117,7 +117,7 @@ export function SettingsView() {
                 ))}
               </Select>
             </Field>
-            <Field label="La semana empieza en">
+            <Field group label="La semana empieza en">
               <Segmented<"1" | "0">
                 value={String(settings.weekStartsOn) as "1" | "0"}
                 onChange={(v) => setSettings({ weekStartsOn: Number(v) as 0 | 1 })}

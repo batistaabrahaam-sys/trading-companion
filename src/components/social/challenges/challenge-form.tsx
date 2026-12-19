@@ -78,7 +78,7 @@ function ChallengeForm({ onDone }: { onDone: (id: string) => void }) {
           data-testid="challenge-title"
         />
       </Field>
-      <Field label="Tipo">
+      <Field group label="Tipo">
         <Segmented
           value={kind}
           onChange={setKind}

@@ -265,7 +265,7 @@ function Form({
             ))}
           </Select>
         </Field>
-        <Field label="Acceso">
+        <Field group label="Acceso">
           <Segmented
             value={visibility}
             onChange={setVisibility}

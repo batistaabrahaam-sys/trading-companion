@@ -38,7 +38,7 @@ export function TaskForm({ initial, categories, onSubmit, submitLabel }: { initi
       <Field label="Tarea">
         <Input value={d.title} onChange={(e) => set("title", e.target.value)} placeholder="Revisar niveles clave del día" autoFocus required />
       </Field>
-      <Field label="Prioridad">
+      <Field group label="Prioridad">
         <Segmented<Priority>
           value={d.priority}
           onChange={(v) => set("priority", v)}

@@ -26,7 +26,7 @@ const MESSAGES: Record<string, string> = {
     "Los comentarios están desactivados en esta publicación.",
   "social:poll_closed": "La encuesta ya está cerrada.",
   "social:adults_only": "Esta comunidad es solo para mayores de 18 años.",
-  "social:not_started": "Este día del reto todavía no ha llegado.",
+  "social:not_started": "Todavía no ha empezado.",
   "social:room_full": "La sala está llena.",
   "social:room_ended": "La sala ya terminó.",
   "social:group_limit": "Un grupo admite como máximo 100 personas.",
@@ -58,6 +58,12 @@ const MESSAGES: Record<string, string> = {
     "Los retos premian la constancia y el aprendizaje: no pueden tratar de dinero, ganancias ni resultados.",
   "social:new_account":
     "Podrás hacer esto cuando tu cuenta tenga más de 24 horas.",
+  "social:listener_only":
+    "Las cuentas protegidas pueden escuchar las salas, pero no crearlas ni hablar en ellas.",
+  "social:removed_from_room": "El anfitrión te ha sacado de esta sala.",
+  "social:live_not_configured":
+    "Las salas de voz no están activadas en este servidor.",
+  "social:bad_request": "La petición no es válida.",
   "social:challenge_in_use":
     "No se puede eliminar: ya hay más personas participando.",
 };

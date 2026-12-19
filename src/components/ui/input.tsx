@@ -37,12 +37,23 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
 );
 Select.displayName = "Select";
 
-export function Field({ label, hint, children, className }: { label: string; hint?: string; children: React.ReactNode; className?: string }) {
-  return (
-    <label className={cn("flex flex-col gap-1.5", className)}>
+/**
+ * A labelled form field. Use `group` for controls made of several buttons (such as Segmented):
+ * inside a <label>, clicking the label text would press the first button.
+ */
+export function Field({ label, hint, children, className, group }: { label: string; hint?: string; children: React.ReactNode; className?: string; group?: boolean }) {
+  const body = (
+    <>
       <span className="text-xs font-medium tracking-wide text-muted">{label}</span>
       {children}
       {hint && <span className="text-[11px] text-muted/70">{hint}</span>}
-    </label>
+    </>
   );
+  if (group)
+    return (
+      <div role="group" aria-label={label} className={cn("flex flex-col gap-1.5", className)}>
+        {body}
+      </div>
+    );
+  return <label className={cn("flex flex-col gap-1.5", className)}>{body}</label>;
 }
