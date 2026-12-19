@@ -51,6 +51,7 @@ export function notificationHref(
   if (e.community_slug)
     return `/app/social/communities/${e.community_slug}${e.event_id ? "?tab=events" : ""}`;
   if (e.challenge_id) return `/app/social/challenges/${e.challenge_id}`;
+  if (n.type === "badge") return "/app/social/profile";
   if (e.entry_id) return `/app/social/knowledge/${e.entry_id}`;
   if (e.room_id) return `/app/social/live/${e.room_id}`;
   if (e.story_id) return `/app/social/moments`;

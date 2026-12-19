@@ -13,6 +13,11 @@ import { useSocial } from "@/lib/social/account";
 import { socialErrorMessage } from "@/lib/social/errors";
 import { profileHref } from "@/lib/social/format";
 import { useCollection, useCollectionActions } from "@/lib/social/profile";
+import {
+  useCollectionKnowledge,
+  useConceptGraph,
+} from "@/lib/social/knowledge";
+import { EntryCard } from "../knowledge/knowledge-bits";
 import { Avatar } from "../avatar";
 import { PostList } from "../feed/post-list";
 
@@ -23,6 +28,10 @@ export function CollectionView({ id }: { id: string }) {
   const q = useCollection(id);
   const { update, remove } = useCollectionActions();
   const [confirm, setConfirm] = useState(false);
+  const knowledge = useCollectionKnowledge(id);
+  const graph = useConceptGraph();
+  const [now] = useState(Date.now);
+  const entries = knowledge.data ?? [];
 
   if (q.isPending) return <Skeleton className="h-32" />;
   if (q.isError)
@@ -107,19 +116,40 @@ export function CollectionView({ id }: { id: string }) {
           {c.item_count} {c.item_count === 1 ? "elemento" : "elementos"}
         </p>
       </section>
+      {entries.length ? (
+        <section className="space-y-2.5" data-testid="collection-knowledge">
+          <h2 className="text-[13px] font-semibold text-muted">Knowledge</h2>
+          <ul className="space-y-3">
+            {entries.map((e) => (
+              <EntryCard key={e.id} e={e} graph={graph.data} now={now} />
+            ))}
+          </ul>
+          <h2 className="pt-1 text-[13px] font-semibold text-muted">
+            Publicaciones
+          </h2>
+        </section>
+      ) : null}
       <PostList
         key={c.id}
         feed={{ type: "collection", id: c.id }}
         empty={
-          <div className="glass">
-            <EmptyState
-              icon={<FolderOpen />}
-              title="Colección vacía"
-              description={
-                own ? "Añade publicaciones desde su menú." : undefined
-              }
-            />
-          </div>
+          entries.length ? (
+            <p className="px-1 text-[12.5px] text-muted">
+              Sin publicaciones en esta colección.
+            </p>
+          ) : (
+            <div className="glass">
+              <EmptyState
+                icon={<FolderOpen />}
+                title="Colección vacía"
+                description={
+                  own
+                    ? "Añade publicaciones o aportaciones de Knowledge desde su menú."
+                    : undefined
+                }
+              />
+            </div>
+          )
         }
       />
       {own ? (

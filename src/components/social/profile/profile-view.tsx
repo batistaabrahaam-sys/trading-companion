@@ -46,6 +46,7 @@ import { HighlightsRow } from "../moments/highlights-row";
 import { CollectionsGrid } from "./collections-grid";
 import { EditProfileDialog } from "./edit-profile";
 import { PeopleDialog } from "./people-dialog";
+import { ProfileExtras } from "./profile-extras";
 
 type Tab = "posts" | "collections" | "saved";
 
@@ -335,6 +336,7 @@ function Profile({ p }: { p: SocialProfile }) {
         </div>
       ) : (
         <>
+          <ProfileExtras p={p} />
           <HighlightsRow owner={p} />
           <Segmented
             value={tab}

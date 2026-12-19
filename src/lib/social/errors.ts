@@ -51,6 +51,15 @@ const MESSAGES: Record<string, string> = {
   "social:event_in_past": "El evento debe empezar en el futuro.",
   "social:limit": "Has llegado al máximo permitido.",
   "social:not_found": "No se encontró.",
+  "social:resource_url": "Un recurso necesita un enlace https://.",
+  "social:challenge_over": "Este reto ya terminó para ti.",
+  "social:already_checked_in": "Ya hiciste el check-in de hoy. Vuelve mañana.",
+  "social:challenge_money":
+    "Los retos premian la constancia y el aprendizaje: no pueden tratar de dinero, ganancias ni resultados.",
+  "social:new_account":
+    "Podrás hacer esto cuando tu cuenta tenga más de 24 horas.",
+  "social:challenge_in_use":
+    "No se puede eliminar: ya hay más personas participando.",
 };
 
 interface ErrLike {

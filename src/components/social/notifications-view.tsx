@@ -135,8 +135,10 @@ function Row({
           <b className="font-semibold">{n.actor.display_name} </b>
         ) : null}
         <span className="text-fg/85">{notificationText(n.type)}</span>
-        {n.entity?.title ? (
-          <span className="text-fg/85">: «{n.entity.title}»</span>
+        {n.entity?.title || n.entity?.label ? (
+          <span className="text-fg/85">
+            : «{n.entity.title || n.entity.label}»
+          </span>
         ) : null}
         <span className="mt-0.5 block text-[11px] text-muted">
           {timeAgo(n.created_at)}
