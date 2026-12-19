@@ -35,6 +35,7 @@ import {
   convTitle,
   markRead,
   msgKeys,
+  sendMessage,
   useConvActions,
   useConversation,
   useConversationLive,
@@ -253,6 +254,7 @@ function SearchResults({
 function Chat({ conv }: { conv: Conversation }) {
   const { userId } = useSocial();
   const router = useRouter();
+  const qc = useQueryClient();
   const [now] = useState(Date.now);
   const msgs = useMessages(conv.id);
   const live = useConversationLive(conv.id, userId);
@@ -775,7 +777,7 @@ function Chat({ conv }: { conv: Conversation }) {
             </p>
           ) : null}
           <ChatComposer
-            convId={conv.id}
+            onSend={(out) => sendMessage(qc, userId, conv.id, out)}
             disabled={composerOff}
             replyTo={replyTo}
             replyAuthor={replyTo ? nameOf(replyTo.sender_id) : undefined}

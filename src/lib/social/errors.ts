@@ -37,6 +37,20 @@ const MESSAGES: Record<string, string> = {
   "social:empty": "Escribe algo antes de enviar.",
   "social:new_account_requests":
     "Las cuentas nuevas pueden enviar solicitudes de mensaje a desconocidos pasadas 24 horas.",
+  "social:not_in_community": "Únete a la comunidad para participar.",
+  "social:timed_out":
+    "Un moderador te ha silenciado en esta comunidad por un tiempo.",
+  "social:announcements_only":
+    "En los canales de anuncios solo escriben quienes tienen ese permiso.",
+  "social:new_account_communities":
+    "Podrás crear comunidades cuando tu cuenta tenga más de 24 horas.",
+  "social:bad_slug":
+    "La dirección solo puede tener minúsculas, números y guiones (3-40).",
+  "social:slug_taken": "Esa dirección ya la usa otra comunidad.",
+  "social:banned": "No puedes unirte a esta comunidad.",
+  "social:event_in_past": "El evento debe empezar en el futuro.",
+  "social:limit": "Has llegado al máximo permitido.",
+  "social:not_found": "No se encontró.",
 };
 
 interface ErrLike {

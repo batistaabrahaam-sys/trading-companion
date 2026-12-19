@@ -7,6 +7,8 @@ import {
   FileText,
   Flag,
   Loader2,
+  Pin,
+  PinOff,
   SmilePlus,
   Trash2,
 } from "lucide-react";
@@ -120,6 +122,9 @@ export interface BubbleProps {
   onReact: (emoji: string | null) => void;
   onDelete: () => void;
   onReport: () => void;
+  /** channels: pinned state, and a handler when the viewer may pin */
+  pinned?: boolean;
+  onPin?: () => void;
 }
 
 export function MessageBubble(p: BubbleProps) {
@@ -248,6 +253,8 @@ export function MessageBubble(p: BubbleProps) {
         ) : null}
         <span className="mt-0.5 px-1 text-[10.5px] text-muted">
           {m.pending ? "Enviando…" : time(m.created_at)}
+          {p.pinned && !deleted ? " · Fijado" : ""}
+          {m.hidden && !deleted ? " · Oculto tras varias denuncias" : ""}
           {p.receipt ? ` · ${p.receipt}` : ""}
         </span>
       </div>
@@ -290,6 +297,13 @@ function Actions(p: BubbleProps) {
                 ?.writeText(m.body)
                 .then(() => toast.success("Copiado"))
                 .catch(() => toast.error("No se pudo copiar")),
+          },
+          {
+            label: p.pinned ? "Desfijar" : "Fijar mensaje",
+            icon: p.pinned ? <PinOff /> : <Pin />,
+            hidden: !p.onPin,
+            onSelect: p.onPin,
+            testId: "message-pin",
           },
           {
             label: "Eliminar para todos",

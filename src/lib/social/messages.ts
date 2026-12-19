@@ -244,63 +244,83 @@ export function useMessages(id: string) {
   });
 }
 
-type Pages = InfiniteData<MessagePage, string | null>;
+/** Puts a message (new or changed) into cached newest-first pages under `key`. */
+export function upsertIn<M extends Message>(
+  qc: QueryClient,
+  key: readonly unknown[],
+  m: M,
+  extra?: Partial<Pick<MessagePage, "reactions" | "replies">>,
+) {
+  type P = {
+    messages: M[];
+    reactions: MessagePage["reactions"];
+    replies: MessagePage["replies"];
+  };
+  const merge = (p: P, messages: M[]): P => {
+    const reactions = { ...p.reactions };
+    // a refresh brings the full reaction list of this message, also when it is now empty
+    if (extra) reactions[m.id] = extra.reactions?.[m.id] ?? [];
+    return {
+      ...p,
+      messages,
+      reactions,
+      replies: { ...p.replies, ...extra?.replies },
+    };
+  };
+  qc.setQueryData<InfiniteData<P & { next: string | null }, string | null>>(
+    key,
+    (d) => {
+      if (!d) return d;
+      let found = false;
+      const pages = d.pages.map((p) => {
+        const i = p.messages.findIndex((x) => x.id === m.id);
+        if (i < 0) return p;
+        found = true;
+        const messages = [...p.messages];
+        messages[i] = m;
+        return { ...p, ...merge(p, messages) };
+      });
+      if (found) return { ...d, pages };
+      const [first, ...rest] = pages;
+      const messages = [m, ...first.messages].sort((a, b) =>
+        b.created_at.localeCompare(a.created_at),
+      );
+      return {
+        ...d,
+        pages: [{ ...first, ...merge(first, messages) }, ...rest],
+      };
+    },
+  );
+}
 
-/** Put a message (new or changed) into the cached pages. */
+/** Removes a message from cached pages under `key`. */
+export function dropIn(qc: QueryClient, key: readonly unknown[], id: string) {
+  qc.setQueryData<InfiniteData<{ messages: Message[] }, string | null>>(
+    key,
+    (d) =>
+      d
+        ? {
+            ...d,
+            pages: d.pages.map((p) => ({
+              ...p,
+              messages: p.messages.filter((x) => x.id !== id),
+            })),
+          }
+        : d,
+  );
+}
+
 export function upsertMessage(
   qc: QueryClient,
   convId: string,
   m: Message,
   extra?: Partial<Pick<MessagePage, "reactions" | "replies">>,
 ) {
-  qc.setQueryData<Pages>(msgKeys.messages(convId), (d) => {
-    if (!d) return d;
-    let found = false;
-    const pages = d.pages.map((p) => {
-      const i = p.messages.findIndex((x) => x.id === m.id);
-      if (i < 0) return p;
-      found = true;
-      const messages = [...p.messages];
-      messages[i] = m;
-      return {
-        ...p,
-        messages,
-        reactions: { ...p.reactions, ...extra?.reactions },
-        replies: { ...p.replies, ...extra?.replies },
-      };
-    });
-    if (found) return { ...d, pages };
-    const [first, ...rest] = pages;
-    const messages = [m, ...first.messages].sort((a, b) =>
-      b.created_at.localeCompare(a.created_at),
-    );
-    return {
-      ...d,
-      pages: [
-        {
-          ...first,
-          messages,
-          reactions: { ...first.reactions, ...extra?.reactions },
-          replies: { ...first.replies, ...extra?.replies },
-        },
-        ...rest,
-      ],
-    };
-  });
+  upsertIn(qc, msgKeys.messages(convId), m, extra);
 }
 
 function dropMessage(qc: QueryClient, convId: string, id: string) {
-  qc.setQueryData<Pages>(msgKeys.messages(convId), (d) =>
-    d
-      ? {
-          ...d,
-          pages: d.pages.map((p) => ({
-            ...p,
-            messages: p.messages.filter((x) => x.id !== id),
-          })),
-        }
-      : d,
-  );
+  dropIn(qc, msgKeys.messages(convId), id);
 }
 
 async function fetchOne(id: string) {

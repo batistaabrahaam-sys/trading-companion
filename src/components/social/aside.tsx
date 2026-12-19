@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, UserPlus } from "lucide-react";
+import { Activity, UserPlus, UsersRound } from "lucide-react";
 import { GlassPanel, PanelHeader, Skeleton } from "@/components/ui/panel";
-import { sb } from "@/lib/social/account";
+import { sb, useSocial } from "@/lib/social/account";
+import { useSuggestedCommunities } from "@/lib/social/communities";
+import { compact } from "@/lib/social/format";
+import { topicLabel } from "@/lib/social/topics";
 import { useSuggestedPeople } from "@/lib/social/people";
 import { notificationText } from "@/lib/social/notifications";
 import { timeAgo } from "@/lib/social/format";
@@ -12,6 +15,8 @@ import type { SocialNotification, SocialProfile } from "@/lib/social/types";
 import { Avatar, NameLine } from "./avatar";
 import { FollowButton } from "./follow-button";
 import { TrendsCard } from "./trends";
+import { CommunityCover } from "./communities/community-bits";
+import { JoinButton } from "./communities/communities-view";
 import { cn } from "@/lib/utils";
 
 /** Desktop right panel: trends, recommended communities, who to follow and activity. */
@@ -19,6 +24,7 @@ export function SocialAside({ className }: { className?: string }) {
   return (
     <aside className={cn("sticky top-4 h-fit space-y-4", className)}>
       <TrendsCard />
+      <SuggestedCommunities />
       <WhoToFollow />
       <RecentActivity />
     </aside>
@@ -43,6 +49,56 @@ export function WhoToFollow({ limit = 4 }: { limit?: number }) {
             <Avatar profile={p} size={36} link />
             <NameLine profile={p} className="flex-1" />
             <FollowButton id={p.id} className="min-w-0 px-2.5" />
+          </li>
+        ))}
+      </ul>
+    </GlassPanel>
+  );
+}
+
+export function SuggestedCommunities({ limit = 3 }: { limit?: number }) {
+  const { userId } = useSocial();
+  const q = useSuggestedCommunities(userId, limit);
+  if (q.isError || (!q.isPending && q.data.length === 0)) return null;
+  return (
+    <GlassPanel level="subtle" className="p-4">
+      <PanelHeader
+        title="Comunidades recomendadas"
+        icon={<UsersRound />}
+        action={
+          <Link
+            href="/app/social/communities"
+            className="text-xs text-accent hover:underline"
+          >
+            Ver todas
+          </Link>
+        }
+      />
+      <ul className="space-y-3" data-testid="suggested-communities">
+        {q.isPending &&
+          Array.from({ length: 2 }).map((_, i) => (
+            <li key={i}>
+              <Skeleton className="h-10 rounded-xl" />
+            </li>
+          ))}
+        {q.data.map((c) => (
+          <li key={c.id} className="flex items-center gap-2.5">
+            <CommunityCover
+              community={c}
+              className="size-9 shrink-0 rounded-xl"
+            />
+            <Link
+              href={`/app/social/communities/${c.slug}`}
+              className="min-w-0 flex-1 leading-tight"
+            >
+              <span className="block truncate text-[13px] font-medium hover:underline">
+                {c.name}
+              </span>
+              <span className="block truncate text-[11px] text-muted">
+                {topicLabel(c.category)} · {compact(c.member_count)} miembros
+              </span>
+            </Link>
+            <JoinButton community={c} status={undefined} className="px-2.5" />
           </li>
         ))}
       </ul>

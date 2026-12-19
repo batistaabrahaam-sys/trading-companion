@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   Loader2,
@@ -13,10 +12,9 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useSocial } from "@/lib/social/account";
 import { socialErrorMessage } from "@/lib/social/errors";
 import { ACCEPT, MediaError, kindOf } from "@/lib/social/media";
-import { type Message, sendMessage } from "@/lib/social/messages";
+import type { Message, Outgoing } from "@/lib/social/messages";
 
 const MAX_VOICE = 120;
 const MAX_TEXT = 4000;
@@ -114,7 +112,9 @@ function useVoiceRecorder(onDone: (blob: Blob, seconds: number) => void) {
 }
 
 export function ChatComposer({
-  convId,
+  onSend,
+  voiceNotes = true,
+  disabledText = "No puedes escribir en este chat",
   disabled,
   replyTo,
   replyAuthor,
@@ -122,7 +122,10 @@ export function ChatComposer({
   onTyping,
   onSent,
 }: {
-  convId: string;
+  /** sends one message (text, photo/PDF or voice note) */
+  onSend: (out: Outgoing) => Promise<unknown>;
+  voiceNotes?: boolean;
+  disabledText?: string;
   disabled?: boolean;
   replyTo: Message | null;
   replyAuthor?: string;
@@ -130,8 +133,6 @@ export function ChatComposer({
   onTyping: () => void;
   onSent: () => void;
 }) {
-  const { userId } = useSocial();
-  const qc = useQueryClient();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
@@ -145,18 +146,12 @@ export function ChatComposer({
     el.style.height = `${Math.min(el.scrollHeight, 148)}px`;
   }, [text]);
 
-  async function send(
-    out: Parameters<typeof sendMessage>[3],
-    restore?: string,
-  ) {
+  async function send(out: Outgoing, restore?: string) {
     setBusy(true);
     onCancelReply();
     onSent();
     try {
-      await sendMessage(qc, userId, convId, {
-        ...out,
-        replyTo: replyTo?.id ?? null,
-      });
+      await onSend({ ...out, replyTo: replyTo?.id ?? null });
     } catch (e) {
       if (restore !== undefined) setText((cur) => cur || restore);
       toast.error(e instanceof MediaError ? e.message : socialErrorMessage(e));
@@ -281,11 +276,7 @@ export function ChatComposer({
                 submitText();
               }
             }}
-            placeholder={
-              disabled
-                ? "No puedes escribir en este chat"
-                : "Escribe un mensaje"
-            }
+            placeholder={disabled ? disabledText : "Escribe un mensaje"}
             aria-label="Mensaje"
             className="scrollbar-thin max-h-[148px] min-h-10 flex-1 resize-none rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-[14px] leading-snug outline-none placeholder:text-muted focus:border-accent/50 disabled:opacity-50"
             data-testid="chat-input"
@@ -300,6 +291,10 @@ export function ChatComposer({
               data-testid="chat-send"
             >
               <SendHorizontal />
+            </Button>
+          ) : !voiceNotes ? (
+            <Button size="icon" variant="primary" aria-label="Enviar" disabled>
+              {busy ? <Loader2 className="animate-spin" /> : <SendHorizontal />}
             </Button>
           ) : (
             <Button

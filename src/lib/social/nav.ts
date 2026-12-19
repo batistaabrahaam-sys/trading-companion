@@ -24,6 +24,7 @@ const BUILT = new Set([
   "/app/social/moments",
   "/app/social/explore",
   "/app/social/messages",
+  "/app/social/communities",
   "/app/social/profile",
 ]);
 

@@ -466,17 +466,25 @@ export function Composer({
                 )}
               </>
             )}
-            <Select
-              value={audience}
-              onChange={(e) => setAudience(e.target.value as typeof audience)}
-              className="h-8 w-auto text-xs"
-              aria-label="Quién puede verla"
-            >
-              <option value="public">
-                {me.protected ? "Mis seguidores (cuenta protegida)" : "Pública"}
-              </option>
-              <option value="followers">Solo seguidores</option>
-            </Select>
+            {communityId ? (
+              <span className="text-[11.5px] text-muted">
+                Visible para quien pueda ver la comunidad
+              </span>
+            ) : (
+              <Select
+                value={audience}
+                onChange={(e) => setAudience(e.target.value as typeof audience)}
+                className="h-8 w-auto text-xs"
+                aria-label="Quién puede verla"
+              >
+                <option value="public">
+                  {me.protected
+                    ? "Mis seguidores (cuenta protegida)"
+                    : "Pública"}
+                </option>
+                <option value="followers">Solo seguidores</option>
+              </Select>
+            )}
             {kind !== "poll" && (
               <Select
                 value={comments}
