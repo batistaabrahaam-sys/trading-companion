@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -160,6 +162,21 @@ export function SettingsView() {
 
   return (
     <div className="space-y-4" data-testid="social-settings">
+      {me.staff ? (
+        <Link
+          href="/app/social/moderation"
+          className="glass glass-lift flex items-center gap-3 !rounded-2xl p-4 text-[13px]"
+          data-testid="settings-moderation"
+        >
+          <ShieldCheck className="size-5 shrink-0 text-accent" />
+          <span className="flex-1">
+            <span className="block font-semibold">Moderación</span>
+            <span className="text-muted">
+              Denuncias pendientes e historial de decisiones del equipo.
+            </span>
+          </span>
+        </Link>
+      ) : null}
       {me.protected ? (
         <section className="flex gap-3 rounded-2xl border border-accent/25 bg-accent/8 p-4 text-[13px]">
           <ShieldCheck className="mt-0.5 size-5 shrink-0 text-accent" />

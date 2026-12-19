@@ -34,7 +34,7 @@ datos del modo local se suben a la cuenta; después se sincroniza en tiempo real
 ## AI Companion
 
 Define `ANTHROPIC_API_KEY` en el servidor. La clave nunca llega al navegador: `/api/ai` ejecuta
-un bucle de herramientas con `claude-opus-5-5`. Lecturas (`get_tasks`, `get_rules`, `get_notes`,
+un bucle de herramientas con el modelo configurado (`AI_MODEL`). Lecturas (`get_tasks`, `get_rules`, `get_notes`,
 `get_sessions`, `get_day_summary`) se resuelven en el servidor; escrituras (`create_note`,
 `create_task`, `create_checklist`, `tag_note`, `save_recap`) vuelven como acciones que aplica el
 cliente. Incluye *fallback* automático del servidor ante rechazos (`fallbacks: "default"`).
@@ -161,3 +161,17 @@ Tu foto se guarda sólo en el dispositivo. Sólo se sube a tu almacenamiento pri
 «Guardar mi foto en mi cuenta» (requiere la migración `0006_wallpapers.sql`).
 
 Detalles: [`docs/LIQUID-GLASS.md`](docs/LIQUID-GLASS.md).
+
+## Social Hub
+
+Red social para traders (`/app/social`): feed y Moments, Explore, Messenger, comunidades con
+canales y eventos, salas de voz en directo, Knowledge con mapa de conceptos, retos, perfiles,
+notificaciones y moderación. Necesita Supabase con las migraciones `0007` a `0013` aplicadas; sin
+él, la sección explica qué falta. Las salas de voz usan LiveKit (`LIVEKIT_URL`,
+`LIVEKIT_API_KEY` y `LIVEKIT_API_SECRET`, solo en el servidor).
+
+Protección de menores (14+), antiestafa, antispam, bloqueos, denuncias y moderación con registro
+de decisiones. Cada migración tiene su marcha atrás en `supabase/rollbacks`.
+
+Detalles, puesta en marcha y cómo nombrar al equipo de moderación:
+[`docs/SOCIAL-HUB.md`](docs/SOCIAL-HUB.md).

@@ -21,7 +21,7 @@ export function SocialSetupState({
       body: "Social Hub es una red social: tus publicaciones, mensajes y comunidades se guardan en Supabase para que otras personas puedan verlas. Esta instalación funciona en modo local, así que todavía no está disponible.",
       steps: [
         "Crea un proyecto en Supabase (gratuito).",
-        "Aplica en orden las migraciones de supabase/migrations (0001 a 0012).",
+        "Aplica en orden las migraciones de supabase/migrations (0001 a 0013).",
         "Añade NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY en las variables de compilación de Cloudflare y vuelve a desplegar.",
       ],
     },
@@ -31,7 +31,7 @@ export function SocialSetupState({
       body: "La cuenta en la nube está activa, pero la base de datos todavía no tiene las tablas de Social Hub.",
       steps: [
         "Abre el editor SQL de tu proyecto de Supabase.",
-        "Ejecuta en orden las migraciones 0007 a 0012 de supabase/migrations.",
+        "Ejecuta en orden las migraciones 0007 a 0013 de supabase/migrations.",
         "Vuelve aquí y pulsa «Reintentar».",
       ],
     },

@@ -28,6 +28,8 @@ export interface SocialMe {
   staff: boolean;
   /** created in the last 24 h: links and messages to strangers are limited */
   new_account: boolean;
+  /** set while the moderation team has suspended the account: it can read but not write */
+  suspended_until?: string | null;
 }
 
 export interface SocialFollow {

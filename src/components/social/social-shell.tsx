@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   QueryClient,
   QueryClientProvider,
@@ -10,7 +10,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { Bell, Search, Settings2 } from "lucide-react";
+import { Bell, Search, Settings2, ShieldAlert } from "lucide-react";
 import {
   SocialSessionContext,
   sb,
@@ -18,7 +18,12 @@ import {
   useSocialAccount,
 } from "@/lib/social/account";
 import { useSocialBadges } from "@/lib/social/badges";
-import { SOCIAL_EXTRA, SOCIAL_NAV, socialActive } from "@/lib/social/nav";
+import {
+  SOCIAL_EXTRA,
+  SOCIAL_NAV,
+  SOCIAL_STAFF,
+  socialActive,
+} from "@/lib/social/nav";
 import { profileHref } from "@/lib/social/format";
 import { PageTransition } from "@/components/shell/wallpaper-layer";
 import { Skeleton } from "@/components/ui/panel";
@@ -73,6 +78,34 @@ function Gate({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Shown while the moderation team has suspended the account. */
+function SuspensionNotice() {
+  const { me } = useSocial();
+  const [now] = useState(Date.now);
+  const until = me.suspended_until ? new Date(me.suspended_until) : null;
+  if (!until || until.getTime() <= now) return null;
+  return (
+    <p
+      role="status"
+      className="mx-auto mb-4 flex max-w-2xl items-start gap-2.5 rounded-2xl border border-orange/25 bg-orange/10 px-4 py-3 text-[13px] text-fg/90 xl:max-w-none"
+      data-testid="suspension-notice"
+    >
+      <ShieldAlert className="mt-0.5 size-4 shrink-0 text-orange" />
+      <span>
+        Tu cuenta está suspendida hasta el{" "}
+        {until.toLocaleString("es-ES", {
+          day: "numeric",
+          month: "long",
+          hour: "2-digit",
+          minute: "2-digit",
+        })}{" "}
+        por incumplir las normas. Puedes leer, pero no publicar, comentar,
+        escribir mensajes ni abrir salas.
+      </span>
+    </p>
+  );
+}
+
 function ShellSkeleton() {
   return (
     <div
@@ -102,6 +135,7 @@ function Layout({ children }: { children: React.ReactNode }) {
       <Rail pathname={pathname} />
       <div className="min-w-0 flex-1">
         <TopBar pathname={pathname} />
+        <SuspensionNotice />
         <div className={cn("mx-auto", !wide && "max-w-2xl xl:max-w-none")}>
           <PageTransition exact>{children}</PageTransition>
         </div>
@@ -118,8 +152,14 @@ function useHrefs() {
 }
 
 function Rail({ pathname }: { pathname: string }) {
+  const { me } = useSocial();
   const badges = useSocialBadges();
   const hrefOf = useHrefs();
+  const items = [
+    ...SOCIAL_NAV,
+    ...SOCIAL_EXTRA,
+    ...(me.staff ? [SOCIAL_STAFF] : []),
+  ];
   const count: Record<string, number> = {
     "/app/social/messages": badges.messages,
     "/app/social/notifications": badges.notifications,
@@ -132,7 +172,7 @@ function Rail({ pathname }: { pathname: string }) {
       <p className="hidden px-3 pt-2 pb-2 text-[10px] font-semibold tracking-[0.16em] text-accent uppercase 2xl:block">
         Social Hub
       </p>
-      {[...SOCIAL_NAV, ...SOCIAL_EXTRA].map((n, i) => {
+      {items.map((n, i) => {
         const Icon = n.icon;
         const active = socialActive(pathname, n.href);
         const c = count[n.href] ?? 0;
@@ -178,7 +218,7 @@ function Rail({ pathname }: { pathname: string }) {
 }
 
 function sectionTitle(pathname: string) {
-  const all = [...SOCIAL_NAV, ...SOCIAL_EXTRA];
+  const all = [...SOCIAL_NAV, ...SOCIAL_EXTRA, SOCIAL_STAFF];
   return (
     all.find(
       (n) => n.href !== "/app/social" && socialActive(pathname, n.href),

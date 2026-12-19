@@ -54,6 +54,8 @@ export interface LeaderRow {
   checkins: number;
   completed: boolean;
   is_me: boolean;
+  /** shared by ties */
+  rank: number;
 }
 
 export interface Badge {

@@ -98,8 +98,11 @@ export function Leaderboard({
       {rows.map((r, i) => (
         <li
           key={r.user_id}
+          data-gap={r.rank > i + 1 ? "" : undefined}
           className={cn(
             "flex items-center gap-2.5 rounded-xl px-2 py-1.5",
+            // the viewer's own row, after a gap when they are outside the top
+            r.rank > i + 1 && "mt-2 border-t border-dashed border-white/10",
             r.is_me ? "bg-accent/10" : "hover:bg-white/[0.03]",
           )}
           data-testid="leader-row"
@@ -108,10 +111,10 @@ export function Leaderboard({
           <span
             className={cn(
               "w-5 text-center text-[12px] font-semibold tabular-nums",
-              i === 0 ? "text-orange" : "text-muted",
+              r.rank === 1 ? "text-orange" : "text-muted",
             )}
           >
-            {i + 1}
+            {r.rank}
           </span>
           <Link
             href={profileHref(r.username)}

@@ -9,6 +9,7 @@ import {
   Network,
   Radio,
   Settings2,
+  ShieldCheck,
   UsersRound,
 } from "lucide-react";
 import type { NavItem } from "@/lib/nav";
@@ -116,6 +117,15 @@ export const SOCIAL_EXTRA: NavItem[] = [
     hint: "Privacidad, mensajes y bloqueos",
   },
 ];
+
+/** Only for the moderation team (social_staff); the page itself also checks. */
+export const SOCIAL_STAFF: NavItem = {
+  href: "/app/social/moderation",
+  label: "Moderación",
+  short: "Moderación",
+  icon: ShieldCheck,
+  hint: "Denuncias y decisiones del equipo",
+};
 
 /** Mobile dock inside Social Hub: the first 4 built sections of this list, plus "Más". */
 export const SOCIAL_DOCK = [
