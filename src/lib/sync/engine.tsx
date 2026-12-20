@@ -51,6 +51,16 @@ const withoutDropped = (table: string, row: Record<string, unknown>) => {
   return out;
 };
 
+/** Supabase errors are plain objects, not Error: show their message, not "[object Object]". */
+function errorText(e: unknown): string {
+  if (e instanceof Error) return e.message;
+  if (e && typeof e === "object") {
+    const { message, code } = e as { message?: unknown; code?: unknown };
+    if (typeof message === "string" && message) return typeof code === "string" && code ? `${message} (${code})` : message;
+  }
+  return String(e);
+}
+
 async function upsertRows(sb: SupabaseClient, table: string, rows: Record<string, unknown>[]) {
   let last: { code?: string; message?: string } | null = null;
   for (let attempt = 0; attempt < 8; attempt++) {
@@ -241,7 +251,7 @@ export function SyncEngine() {
       } catch (e) {
         // back off: 15 s, 30 s, 1 min... up to 5 min, so a persistent error does not hammer the API
         failures++;
-        status.set({ state: "error", error: e instanceof Error ? e.message : String(e) });
+        status.set({ state: "error", error: errorText(e) });
         if (timer) clearTimeout(timer);
         timer = setTimeout(run, Math.min(300_000, 15_000 * 2 ** (failures - 1)));
       } finally {
