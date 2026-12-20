@@ -54,7 +54,9 @@ const withoutDropped = (table: string, row: Record<string, unknown>) => {
 async function upsertRows(sb: SupabaseClient, table: string, rows: Record<string, unknown>[]) {
   let last: { code?: string; message?: string } | null = null;
   for (let attempt = 0; attempt < 8; attempt++) {
-    const { error } = await sb.from(table).upsert(rows.map((r) => withoutDropped(table, r)));
+    // missing=default: a field one row lacks (e.g. an older book with no readingLog)
+    // takes the column default instead of null, which NOT NULL columns reject
+    const { error } = await sb.from(table).upsert(rows.map((r) => withoutDropped(table, r)), { defaultToNull: false });
     last = error;
     const col = missingColumn(error);
     if (!col || droppedColumns.get(table)?.has(col)) return error;
