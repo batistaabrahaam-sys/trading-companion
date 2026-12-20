@@ -8,7 +8,19 @@ import { COLLECTIONS, type CollectionName, type Settings } from "@/types/domain"
 import { useSyncStatus } from "./status";
 import { fromRow, tableOf, toRow } from "./mapping";
 
+/** Account whose data this device holds. */
 const OWNER_KEY = "tc-owner";
+/** Local changes of a previous account that never reached the cloud, kept until it signs in again. */
+const unsyncedKey = (uid: string) => `tc-unsynced:${uid}`;
+/** Per-table pull cursors, in server time. */
+const cursorKey = (uid: string) => `tc-pull-cursor:${uid}`;
+/** Old device-clock cursor (before server_updated_at). */
+const legacyPullKey = (uid: string) => `tc-last-pull:${uid}`;
+
+/** Rows are re-read this far behind the cursor: covers transactions that commit out of order. */
+const OVERLAP_MS = 2 * 60_000;
+const PAGE = 1000;
+const EPOCH = "1970-01-01T00:00:00Z";
 
 /**
  * Tables added by later migrations (e.g. 0002 ICT Knowledge) may not exist yet in
@@ -18,7 +30,10 @@ const OWNER_KEY = "tc-owner";
 const missing = new Set<CollectionName>();
 const isMissingTable = (e: { code?: string; message?: string } | null) =>
   !!e && (e.code === "42P01" || e.code === "PGRST205" || /does not exist|could not find the table/i.test(e.message ?? ""));
-const pullKey = (uid: string) => `tc-last-pull:${uid}`;
+/** Project without migration 0015: no server_updated_at column. */
+let noServerClock = false;
+const isMissingServerClock = (e: { code?: string; message?: string } | null) =>
+  !!e && (e.code === "42703" || /server_updated_at/i.test(e.message ?? ""));
 
 /**
  * Columns added by later migrations (e.g. 0005 tasks.status) may not exist yet.
@@ -48,24 +63,79 @@ async function upsertRows(sb: SupabaseClient, table: string, rows: Record<string
   return last;
 }
 
+function readCursors(uid: string): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(cursorKey(uid)) ?? "{}") as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+const back = (iso: string) => new Date(Math.max(0, new Date(iso).getTime() - OVERLAP_MS)).toISOString();
+
+/** Rows of a table changed since `since`, oldest first, page by page. */
+async function fetchChanged(sb: SupabaseClient, table: string, column: string, since: string) {
+  const rows: Record<string, unknown>[] = [];
+  let from = since;
+  for (;;) {
+    const { data, error } = await sb.from(table).select("*").gt(column, from).order(column, { ascending: true }).limit(PAGE);
+    if (error) return { rows, error };
+    rows.push(...(data ?? []));
+    if (!data || data.length < PAGE) return { rows, error: null };
+    from = String(data[data.length - 1][column]);
+  }
+}
+
+/**
+ * Downloads what changed on the server since the last pull. The cursor is the
+ * server's own clock (server_updated_at), never the device clock, so a change that
+ * was made offline, or on a device whose clock is off, is not skipped.
+ */
 async function pull(sb: SupabaseClient, userId: string) {
-  const since = localStorage.getItem(pullKey(userId)) ?? "1970-01-01T00:00:00Z";
-  const started = new Date().toISOString();
   const store = useAppStore.getState();
-  for (const col of COLLECTIONS) {
-    const { data, error } = await sb.from(tableOf(col)).select("*").gt("updated_at", since).limit(5000);
-    if (isMissingTable(error)) {
+  const cursors = readCursors(userId);
+  const legacy = localStorage.getItem(legacyPullKey(userId)) ?? EPOCH;
+  const legacyStarted = new Date().toISOString();
+  // all tables at once: one round trip of latency instead of one per table
+  const results = await Promise.all(
+    COLLECTIONS.map(async (col) => {
+      const table = tableOf(col);
+      let result = noServerClock
+        ? await fetchChanged(sb, table, "updated_at", back(legacy))
+        : await fetchChanged(sb, table, "server_updated_at", back(cursors[table] ?? EPOCH));
+      if (!noServerClock && isMissingServerClock(result.error)) {
+        noServerClock = true;
+        result = await fetchChanged(sb, table, "updated_at", back(legacy));
+      }
+      return { col, table, result };
+    }),
+  );
+  let failure: unknown = null;
+  for (const { col, table, result } of results) {
+    if (isMissingTable(result.error)) {
       missing.add(col);
       continue;
     }
     missing.delete(col);
-    if (error) throw error;
-    if (data?.length) store.applyRemote(col, data.map((r) => fromRow(r)) as never);
+    if (result.error) {
+      failure ??= result.error;
+      continue;
+    }
+    if (result.rows.length) {
+      store.applyRemote(col, result.rows.map((r) => fromRow(r)) as never);
+      const last = result.rows[result.rows.length - 1].server_updated_at;
+      if (typeof last === "string") cursors[table] = last;
+    }
   }
+  if (failure) {
+    localStorage.setItem(cursorKey(userId), JSON.stringify(cursors));
+    throw failure;
+  }
+  localStorage.setItem(cursorKey(userId), JSON.stringify(cursors));
+  if (noServerClock) localStorage.setItem(legacyPullKey(userId), legacyStarted);
   const { data: profile, error } = await sb.from("profiles").select("settings, updated_at").eq("id", userId).maybeSingle();
   if (error) throw error;
   if (profile?.settings) store.applyRemoteSettings({ ...(profile.settings as Partial<Settings>), updatedAt: profile.updated_at });
-  localStorage.setItem(pullKey(userId), started);
 }
 
 async function push(sb: SupabaseClient, userId: string) {
@@ -99,6 +169,41 @@ async function push(sb: SupabaseClient, userId: string) {
   }
 }
 
+/** Keeps the local changes of `owner` that never reached the cloud, before the device switches account. */
+function keepUnsynced(owner: string) {
+  const s = useAppStore.getState();
+  const out: Partial<Record<CollectionName, unknown[]>> = {};
+  let count = 0;
+  for (const col of COLLECTIONS) {
+    const rows = s.pending[col].map((id) => s[col][id]).filter(Boolean);
+    if (rows.length) {
+      out[col] = rows;
+      count += rows.length;
+    }
+  }
+  if (!count) return;
+  try {
+    const prev = JSON.parse(localStorage.getItem(unsyncedKey(owner)) ?? "{}") as Partial<Record<CollectionName, unknown[]>>;
+    for (const col of COLLECTIONS) if (prev[col]?.length) out[col] = [...prev[col]!, ...(out[col] ?? [])];
+    localStorage.setItem(unsyncedKey(owner), JSON.stringify(out));
+  } catch {
+    // storage full: nothing else we can do without mixing accounts
+  }
+}
+
+/** Puts back the unsynced changes this account left on this device, if any. */
+function restoreUnsynced(uid: string) {
+  const raw = localStorage.getItem(unsyncedKey(uid));
+  if (!raw) return;
+  try {
+    const saved = JSON.parse(raw) as Partial<Record<CollectionName, unknown[]>>;
+    const store = useAppStore.getState();
+    for (const col of COLLECTIONS) if (saved[col]?.length) store.restoreUnsynced(col, saved[col] as never);
+  } finally {
+    localStorage.removeItem(unsyncedKey(uid));
+  }
+}
+
 export function SyncEngine() {
   useEffect(() => {
     const sb = getSupabase();
@@ -113,6 +218,8 @@ export function SyncEngine() {
     let running = false;
     let again = false;
     let cancelled = false;
+    let failures = 0;
+    let starting: Promise<void> | null = null;
 
     const run = async () => {
       if (!userId || cancelled) return;
@@ -122,14 +229,19 @@ export function SyncEngine() {
         return;
       }
       running = true;
+      const uid = userId;
       status.set({ state: "syncing", error: null });
       try {
-        await push(sb, userId);
-        await pull(sb, userId);
-        status.set({ state: "idle", lastSyncedAt: new Date().toISOString() });
+        await push(sb, uid);
+        await pull(sb, uid);
+        failures = 0;
+        if (userId === uid) status.set({ state: "idle", lastSyncedAt: new Date().toISOString() });
       } catch (e) {
+        // back off: 15 s, 30 s, 1 min... up to 5 min, so a persistent error does not hammer the API
+        failures++;
         status.set({ state: "error", error: e instanceof Error ? e.message : String(e) });
-        timer = setTimeout(run, 15_000);
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(run, Math.min(300_000, 15_000 * 2 ** (failures - 1)));
       } finally {
         running = false;
         if (again) {
@@ -143,33 +255,46 @@ export function SyncEngine() {
       timer = setTimeout(run, 900);
     };
 
+    const stop = () => {
+      userId = null;
+      failures = 0;
+      if (timer) clearTimeout(timer);
+      timer = null;
+      if (channel) void sb.removeChannel(channel);
+      channel = null;
+    };
+
     const start = async () => {
       const { data } = await sb.auth.getUser();
       const user = data.user;
-      if (!user || cancelled) {
-        status.set({ mode: "local", state: "idle" });
+      if (cancelled) return;
+      if (!user) {
+        stop();
+        status.set({ mode: "local", state: "idle", email: null });
         return;
       }
+      if (user.id === userId) return;
+      stop();
       userId = user.id;
       status.set({ mode: "cloud", email: user.email ?? null });
       const owner = localStorage.getItem(OWNER_KEY);
       const store = useAppStore.getState();
       if (owner && owner !== user.id) {
-        // different account on this device: never mix data
+        // different account on this device: never mix data, but keep what the
+        // previous account had not uploaded yet, for when it signs in again
+        keepUnsynced(owner);
         store.resetAll();
-        localStorage.removeItem(pullKey(user.id));
       } else if (!owner) {
         // first sign-in on this device: upload local-mode data
         store.markAllPending();
       }
       localStorage.setItem(OWNER_KEY, user.id);
+      restoreUnsynced(user.id);
       store.setOnboarded(true);
-      await run();
-
-      channel = sb.channel(`user-${user.id}`);
+      const ch = sb.channel(`user-${user.id}`);
       for (const col of COLLECTIONS) {
         if (missing.has(col)) continue;
-        channel.on(
+        ch.on(
           "postgres_changes",
           { event: "*", schema: "public", table: tableOf(col), filter: `user_id=eq.${user.id}` },
           (payload) => {
@@ -178,9 +303,32 @@ export function SyncEngine() {
           },
         );
       }
-      channel.subscribe();
+      ch.on("postgres_changes", { event: "*", schema: "public", table: "profiles", filter: `id=eq.${user.id}` }, (payload) => {
+        const row = payload.new as { settings?: Partial<Settings>; updated_at?: string } | undefined;
+        if (row?.settings && row.updated_at) useAppStore.getState().applyRemoteSettings({ ...row.settings, updatedAt: row.updated_at });
+      });
+      // listen before the first pull; each time the channel is (re)subscribed, pull
+      // again, so a change made before the listener was live is never lost
+      ch.subscribe((state) => {
+        if (state === "SUBSCRIBED") void run();
+      });
+      channel = ch;
+      await run();
     };
-    void start();
+    const restart = () => {
+      starting = (starting ?? Promise.resolve()).then(start, start);
+    };
+    restart();
+
+    // sign-in, sign-out or account switch without a page reload
+    const { data: auth } = sb.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        stop();
+        status.set({ mode: "local", state: "idle", email: null });
+      } else if ((event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "USER_UPDATED") && session?.user && session.user.id !== userId) {
+        restart();
+      }
+    });
 
     const unsub = useAppStore.subscribe((s, prev) => {
       if (s.pending !== prev.pending || s.settingsPending !== prev.settingsPending) {
@@ -188,7 +336,10 @@ export function SyncEngine() {
         if (any) schedule();
       }
     });
-    const onOnline = () => void run();
+    const onOnline = () => {
+      failures = 0;
+      void run();
+    };
     const onOffline = () => status.set({ state: "offline" });
     const onVisible = () => document.visibilityState === "visible" && void run();
     window.addEventListener("online", onOnline);
@@ -197,9 +348,9 @@ export function SyncEngine() {
 
     return () => {
       cancelled = true;
+      auth.subscription.unsubscribe();
       unsub();
-      if (timer) clearTimeout(timer);
-      if (channel) void sb.removeChannel(channel);
+      stop();
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
       document.removeEventListener("visibilitychange", onVisible);

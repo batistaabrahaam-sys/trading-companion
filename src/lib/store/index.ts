@@ -98,6 +98,8 @@ export interface AppState extends Tables {
   clearPending: (col: CollectionName, ids: ID[]) => void;
   clearSettingsPending: () => void;
   markAllPending: () => void;
+  /** Puts back local changes that never reached the cloud (newer copy wins) and queues them for upload. */
+  restoreUnsynced: <K extends CollectionName>(col: K, rows: EntityCollections[K][]) => void;
   resetAll: () => void;
 
   /** domain helpers */
@@ -245,6 +247,19 @@ export const useAppStore = create<AppState>()(
           const p = emptyPending();
           for (const c of COLLECTIONS) p[c] = Object.keys(s[c]);
           return { pending: p, settingsPending: true };
+        }),
+      restoreUnsynced: (col, rows) =>
+        set((s) => {
+          const table = { ...s[col] } as Record<ID, EntityCollections[typeof col]>;
+          let pending = s.pending;
+          for (const row of rows) {
+            const local = table[row.id];
+            if (!local || new Date(row.updatedAt) >= new Date(local.updatedAt)) {
+              table[row.id] = row;
+              pending = addPending(pending, col, row.id);
+            }
+          }
+          return { [col]: table, pending } as Partial<AppState>;
         }),
       resetAll: () =>
         set({ ...emptyTables(), settings: defaultSettings(), pending: emptyPending(), settingsPending: false, onboarded: false }),

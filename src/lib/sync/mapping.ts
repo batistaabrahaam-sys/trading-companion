@@ -10,7 +10,8 @@ export function toRow(entity: Record<string, unknown>, userId: string) {
 export function fromRow<T>(row: Record<string, unknown>): T {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(row)) {
-    if (k === "user_id") continue;
+    // server bookkeeping, not part of the entity
+    if (k === "user_id" || k === "server_updated_at") continue;
     out[toCamel(k)] = v;
   }
   return out as T;
