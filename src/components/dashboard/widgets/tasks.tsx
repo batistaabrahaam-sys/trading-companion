@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ListChecks, Plus, Repeat } from "lucide-react";
 import { useAppStore } from "@/lib/store";
-import { useCollection, useToday, tasksForDay, sortTasks, isDoneOn, isRecurring } from "@/lib/store/hooks";
+import { useCollection, useToday, tasksForDay, sortTasks, isDoneOn, isRecurring, isCounter, countOn, targetOf } from "@/lib/store/hooks";
 import { WidgetFrame } from "../widget-frame";
 import { EmptyState } from "@/components/ui/panel";
 import { CheckButton } from "@/components/ui/checkbox";
@@ -55,6 +55,11 @@ export function TasksWidget() {
                   >
                     <CheckButton checked={d} onChange={() => today && toggle(t.id, today)} label={`Completar ${t.title}`} />
                     <span className={cn("min-w-0 flex-1 truncate text-[13px]", d && "text-muted line-through")}>{t.title}</span>
+                    {today && isCounter(t) && (
+                      <span className="font-mono text-[11px] text-muted tabular-nums">
+                        {countOn(t, today)}/{targetOf(t)}
+                      </span>
+                    )}
                     {isRecurring(t) && <Repeat className="size-3.5 shrink-0 text-muted" aria-label="Recurrente" />}
                     <PriorityPill priority={t.priority} />
                   </motion.li>

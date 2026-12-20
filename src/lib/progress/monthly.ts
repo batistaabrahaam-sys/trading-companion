@@ -3,7 +3,7 @@ import { dayKey, weekdayOfKey } from "@/lib/time";
 import { isDoneOn, isRecurring, isSuspended, occursOn } from "@/lib/store/task-logic";
 import { isTrained } from "@/lib/gym/progress";
 import { PROGRESS_AREAS } from "@/lib/appearance";
-import { elapsedDays, monthEnd, monthOf, monthRange, pinForScore, type MonthKey, type PinTier } from "./pins";
+import { elapsedDays, monthEnd, monthOf, monthRange, pinForScore, pinForTasks, type MonthKey, type PinTier } from "./pins";
 
 /**
  * Monthly progress. Every month is measured on its own, only with real data the
@@ -24,7 +24,7 @@ export const AREA_LABEL: Record<ProgressArea, string> = {
 };
 
 export const AREA_HELP: Record<ProgressArea, string> = {
-  tasks: "Tareas completadas sobre las que tocaban en el mes (recurrentes por día, puntuales con fecha y las pendientes sin fecha). Las suspendidas no cuentan.",
+  tasks: "Tareas completadas sobre las que tocaban en el mes (recurrentes por día, puntuales con fecha y las pendientes sin fecha). Las suspendidas no cuentan. El pin del mes sale de las tareas completadas: 3 Bronce, 5 Plata, 7 Oro, 10 Diamante.",
   goals: "Objetivos diarios cumplidos sobre los que te pusiste.",
   gym: "Días entrenados frente a tu meta semanal. El pin es el de Gym Zone.",
   reading: "Días con al menos 1 minuto de lectura medida frente a tu meta semanal.",
@@ -47,7 +47,10 @@ export interface MonthResult {
   current: boolean;
   /** average of the areas that apply, null when none applies */
   score: number | null;
+  /** pin of the month: earned by tasks completed (3 Bronce, 5 Plata, 7 Oro, 10 Diamante) */
   pin: PinTier | null;
+  /** tasks completed in the month */
+  tasksDone: number;
   areas: AreaResult[];
   daysElapsed: number;
   daysInMonth: number;
@@ -120,6 +123,7 @@ export function computeMonth(input: MonthlyInput, m: MonthKey): MonthResult {
   const readSince = since(input.books.flatMap((b) => Object.keys(b.readingLog ?? {})));
   const journalSince = since(input.recaps.map((r) => r.date));
   const started = (first: string | null) => first != null && monthOf(first) <= m;
+  const taskStats = tasksArea(input.tasks, m, days, today, input.tz);
 
   for (const id of PROGRESS_AREAS) {
     if (!settings.areas[id]) continue;
@@ -129,7 +133,8 @@ export function computeMonth(input: MonthlyInput, m: MonthKey): MonthResult {
       pin: PinTier | null | undefined;
     switch (id) {
       case "tasks":
-        ({ done, total, detail } = tasksArea(input.tasks, m, days, today, input.tz));
+        ({ done, total, detail } = taskStats);
+        pin = pinForTasks(done);
         break;
       case "goals": {
         const g = input.goals.filter((x) => monthOf(x.date) === m && x.date <= today);
@@ -174,7 +179,7 @@ export function computeMonth(input: MonthlyInput, m: MonthKey): MonthResult {
 
   const scored = areas.filter((a) => a.score != null);
   const score = scored.length ? scored.reduce((s, a) => s + a.score!, 0) / scored.length : null;
-  return { month: m, current: m === monthOf(today), score, pin: pinForScore(score), areas, daysElapsed: days.length, daysInMonth };
+  return { month: m, current: m === monthOf(today), score, pin: pinForTasks(taskStats.done), tasksDone: taskStats.done, areas, daysElapsed: days.length, daysInMonth };
 }
 
 /** First month with any data, so the history starts where the user started. */

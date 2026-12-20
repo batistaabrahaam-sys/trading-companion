@@ -2,14 +2,29 @@
 
 import { useState } from "react";
 import type { Priority, Recurrence, Task } from "@/types/domain";
-import { Field, Input, Select } from "@/components/ui/input";
+import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { TASK_CATEGORIES } from "@/lib/presets";
 import { WEEKDAYS_SHORT } from "@/lib/time";
+import { MAX_TARGET } from "@/lib/store/task-logic";
 import { cn } from "@/lib/utils";
 
-export type TaskDraft = Pick<Task, "title" | "priority" | "category" | "scope" | "dueDate" | "recurrence">;
+export type TaskDraft = Pick<Task, "title" | "priority" | "category" | "scope" | "dueDate" | "recurrence"> & { target: number; notes: string };
+
+export const NOTES_MAX = 1000;
+
+/** Draft of an existing task (older tasks have no counter or notes). */
+export const draftOf = (t: Task): TaskDraft => ({
+  title: t.title,
+  priority: t.priority,
+  category: t.category,
+  scope: t.scope,
+  dueDate: t.dueDate,
+  recurrence: t.recurrence,
+  target: Math.max(1, t.target ?? 1),
+  notes: t.notes ?? "",
+});
 
 export const emptyTask = (day: string | null): TaskDraft => ({
   title: "",
@@ -18,6 +33,8 @@ export const emptyTask = (day: string | null): TaskDraft => ({
   scope: "daily",
   dueDate: day,
   recurrence: { type: "none" },
+  target: 1,
+  notes: "",
 });
 
 export function TaskForm({ initial, categories, onSubmit, submitLabel }: { initial: TaskDraft; categories: string[]; onSubmit: (d: TaskDraft) => void; submitLabel: string }) {
@@ -32,7 +49,9 @@ export function TaskForm({ initial, categories, onSubmit, submitLabel }: { initi
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (d.title.trim()) onSubmit({ ...d, title: d.title.trim(), category: d.category.trim() || "General" });
+        if (!d.title.trim()) return;
+        const target = Math.min(MAX_TARGET, Math.max(1, Math.floor(Number(d.target) || 1)));
+        onSubmit({ ...d, title: d.title.trim(), category: d.category.trim() || "General", target, notes: d.notes.trim().slice(0, NOTES_MAX) });
       }}
     >
       <Field label="Tarea">
@@ -103,6 +122,20 @@ export function TaskForm({ initial, categories, onSubmit, submitLabel }: { initi
           <Input type="date" value={d.dueDate ?? ""} onChange={(e) => set("dueDate", e.target.value || null)} />
         </Field>
       )}
+      <Field label="Veces" hint={rType === "none" ? "Cuántas veces hay que hacerla para completarla. 1 = tarea normal" : "Cuántas veces hay que hacerla cada día. 1 = tarea normal"}>
+        <Input
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={MAX_TARGET}
+          value={d.target || ""}
+          placeholder="1"
+          onChange={(e) => set("target", Math.min(MAX_TARGET, Math.max(0, Math.floor(Number(e.target.value) || 0))))}
+        />
+      </Field>
+      <Field label="Observaciones" hint="Opcional">
+        <Textarea value={d.notes} onChange={(e) => set("notes", e.target.value.slice(0, NOTES_MAX))} rows={3} maxLength={NOTES_MAX} placeholder="Detalles, contexto o cómo te fue" />
+      </Field>
       <div className="flex justify-end pt-1">
         <Button type="submit" variant="primary" disabled={!d.title.trim() || (rType === "weekly" && !weeklyDays.length)}>
           {submitLabel}

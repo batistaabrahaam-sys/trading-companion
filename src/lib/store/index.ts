@@ -14,6 +14,7 @@ import {
   type WidgetId,
 } from "@/types/domain";
 import { browserTimezone } from "@/lib/time";
+import { counterPatch, countOn, isCounter, targetOf } from "./task-logic";
 import { DEFAULT_APPEARANCE, DEFAULT_MONTHLY, normalizeAppearance, normalizeMonthly, normalizeTheme } from "@/lib/appearance";
 import { defaultWidgetStudio, normalizeWidgetStudio } from "@/lib/widgets/config";
 
@@ -101,6 +102,8 @@ export interface AppState extends Tables {
 
   /** domain helpers */
   toggleTask: (id: ID, day: ISODate) => void;
+  /** Counter tasks: adds `delta` (+1 / -1) to the count of `day`; reaching the target completes the task. */
+  stepTask: (id: ID, day: ISODate, delta: number) => void;
   /** En progreso / Hecho / Suspendido. "done" completes the task (for `day` if it is recurring). */
   setTaskState: (id: ID, day: ISODate, state: TaskState) => void;
   toggleSessionItem: (sessionId: ID, itemId: ID, day: ISODate) => void;
@@ -249,6 +252,12 @@ export const useAppStore = create<AppState>()(
       toggleTask: (id, day) => {
         const task = get().tasks[id];
         if (!task) return;
+        if (isCounter(task)) {
+          // checking a counter task fills it; unchecking leaves it one step short
+          const done = task.recurrence.type === "none" ? !!task.completedAt : task.completions.includes(day);
+          get().update("tasks", id, counterPatch(task, day, done ? targetOf(task) - 1 : targetOf(task), nowISO()));
+          return;
+        }
         if (task.recurrence.type === "none") {
           get().update("tasks", id, { completedAt: task.completedAt ? null : nowISO() });
         } else {
@@ -265,6 +274,10 @@ export const useAppStore = create<AppState>()(
         const recurring = task.recurrence.type !== "none";
         const done = recurring ? task.completions.includes(day) : !!task.completedAt;
         const patch: Partial<Task> = { status: state === "suspended" ? "suspended" : "active" };
+        if (isCounter(task) && ((state === "done" && !done) || (state === "progress" && done))) {
+          get().update("tasks", id, { ...patch, ...counterPatch(task, day, state === "done" ? targetOf(task) : targetOf(task) - 1, nowISO()) });
+          return;
+        }
         if (state === "done" && !done) {
           if (recurring) patch.completions = [...task.completions, day];
           else patch.completedAt = nowISO();
@@ -274,6 +287,12 @@ export const useAppStore = create<AppState>()(
           else patch.completedAt = null;
         }
         get().update("tasks", id, patch);
+      },
+
+      stepTask: (id, day, delta) => {
+        const task = get().tasks[id];
+        if (!task || !isCounter(task) || task.status === "suspended") return;
+        get().update("tasks", id, counterPatch(task, day, countOn(task, day) + delta, nowISO()));
       },
 
       toggleSessionItem: (sessionId, itemId, day) => {

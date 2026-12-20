@@ -133,13 +133,17 @@ Detalles: [`docs/BOOK-COMPANION.md`](docs/BOOK-COMPANION.md).
 ## Mi progreso (mensual)
 
 `/app/progress`: cada mes tiene su propio progreso, su historial y sus pines. Mide Tareas, Objetivos
-diarios, Gym, Lectura y Diario de trading con tus datos reales, y otorga un pin por área y uno
-general (Bronce 25 %, Plata 45 %, Oro 65 %, Platino 80 %, Diamante 90 %, Élite 97 %). El Inicio
-muestra el porcentaje del mes arriba al centro. Las tareas tienen tres estados: En progreso, Hecho
-y Suspendido.
+diarios, Gym, Lectura y Diario de trading con tus datos reales. El pin del mes (y el del área
+Tareas) sale de las tareas completadas en el mes: 3 Bronce, 5 Plata, 7 Oro, 10 Diamante. Las demás
+áreas dan pin por porcentaje (Bronce 25 %, Plata 45 %, Oro 65 %, Platino 80 %, Diamante 90 %,
+Élite 97 %). El Inicio muestra el porcentaje del mes arriba al centro. Las tareas tienen tres
+estados (En progreso, Hecho y Suspendido), un contador para las que hay que hacer varias veces
+(campo «Veces»: la tarea se completa al llegar a la meta; en las recurrentes, cada día) y
+observaciones.
 
 Con Supabase, ejecuta también `supabase/migrations/0005_monthly_progress.sql` (estado de las tareas
-y minutos de lectura por día). Sin ella la app sigue sincronizando el resto.
+y minutos de lectura por día) y `0014_task_counter_notes.sql` (contador y observaciones de las
+tareas). Sin ellas la app sigue sincronizando el resto.
 
 ## Apariencia y Personalización (Liquid Glass)
 

@@ -42,11 +42,29 @@ export function pinForScore(score: number | null): PinTier | null {
   return tier;
 }
 
-/** Next pin above the current one and the score it needs. */
-export function nextScorePin(score: number | null): { id: PinTier; min: number } | null {
-  const idx = pinIndex(pinForScore(score));
-  return SCORE_PINS[idx + 1] ?? null;
+/**
+ * Pin of the month, earned by tasks completed in the month (a counter task counts
+ * once, when it reaches its target; a recurring task counts once per day done).
+ */
+export const TASK_PINS: { id: PinTier; min: number }[] = [
+  { id: "bronze", min: 3 },
+  { id: "silver", min: 5 },
+  { id: "gold", min: 7 },
+  { id: "diamond", min: 10 },
+];
+
+export function pinForTasks(done: number): PinTier | null {
+  let tier: PinTier | null = null;
+  for (const p of TASK_PINS) if (done >= p.min) tier = p.id;
+  return tier;
 }
+
+/** Next task pin above the current one and the tasks it needs, null at the top. */
+export function nextTaskPin(done: number): { id: PinTier; min: number; left: number } | null {
+  const next = TASK_PINS.find((p) => done < p.min);
+  return next ? { ...next, left: next.min - done } : null;
+}
+
 
 /* ---------------------------------- months --------------------------------- */
 export type MonthKey = string; // YYYY-MM

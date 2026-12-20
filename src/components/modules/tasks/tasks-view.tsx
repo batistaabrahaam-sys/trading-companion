@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarClock, History, ListChecks, Pause, Pencil, Plus, Repeat, Search, Trash2 } from "lucide-react";
+import { CalendarClock, History, ListChecks, Minus, Pause, Pencil, Plus, Repeat, Search, StickyNote, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/store";
-import { useCollection, useHydrated, useToday, tasksForDay, sortTasks, isDoneOn, isRecurring, occursOn, isSuspended, taskState, TASK_STATE_LABEL } from "@/lib/store/hooks";
+import { useCollection, useHydrated, useToday, tasksForDay, sortTasks, isDoneOn, isRecurring, occursOn, isSuspended, taskState, TASK_STATE_LABEL, countOn, targetOf, isCounter } from "@/lib/store/hooks";
 import { dayKey, formatDayKey, weekKeys } from "@/lib/time";
 import { matches } from "@/lib/text";
 import { PageHeader } from "@/components/shell/page-header";
@@ -16,7 +16,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { EmptyState, GlassPanel, PageSkeleton } from "@/components/ui/panel";
 import { Input, Select } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
-import { TaskForm, emptyTask, type TaskDraft } from "./task-form";
+import { TaskForm, draftOf, emptyTask, type TaskDraft } from "./task-form";
 import { cn } from "@/lib/utils";
 import type { Priority, Task, TaskState } from "@/types/domain";
 
@@ -30,7 +30,7 @@ export function TasksView() {
   const tasks = useCollection("tasks");
   const tz = useAppStore((s) => s.settings.timezone);
   const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
-  const { create, update, remove, restore, toggleTask, setTaskState } = useAppStore.getState();
+  const { create, update, remove, restore, toggleTask, setTaskState, stepTask } = useAppStore.getState();
   const today = useToday();
   const [tab, setTab] = useState<Tab>("today");
   const [q, setQ] = useState("");
@@ -44,7 +44,7 @@ export function TasksView() {
   const filter = (list: Task[], day = today ?? "") =>
     list.filter(
       (t) =>
-        matches(`${t.title} ${t.category}`, q) &&
+        matches(`${t.title} ${t.category} ${t.notes ?? ""}`, q) &&
         (cat === "all" || t.category === cat) &&
         (prio === "all" || t.priority === prio) &&
         (state === "all" || taskState(t, day) === state),
@@ -71,7 +71,7 @@ export function TasksView() {
       update("tasks", editing.id, d);
       toast.success("Tarea actualizada");
     } else {
-      create("tasks", { ...d, completedAt: null, completions: [], status: "active" });
+      create("tasks", { ...d, completedAt: null, completions: [], status: "active", progress: {} });
       toast.success("Tarea creada");
     }
     setEditing(null);
@@ -96,7 +96,7 @@ export function TasksView() {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, x: 16 }}
         data-testid="task-row"
-        className={cn("group flex items-center gap-3 rounded-xl border px-3 py-2.5", done || suspended ? "border-transparent" : "border-white/7 bg-white/[0.03]", suspended && "opacity-60")}
+        className={cn("group flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-3 py-2.5 sm:flex-nowrap", done || suspended ? "border-transparent" : "border-white/7 bg-white/[0.03]", suspended && "opacity-60")}
       >
         {suspended ? (
           <span className="grid size-5 shrink-0 place-items-center rounded-full border border-white/15 text-muted" aria-hidden>
@@ -105,7 +105,7 @@ export function TasksView() {
         ) : (
           <CheckButton checked={done} onChange={() => toggleTask(t.id, day)} label={t.title} />
         )}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-[calc(100%-2rem)] sm:basis-0">
           <p className={cn("truncate text-sm", done && "text-muted line-through")}>{t.title}</p>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted">
             <span>{t.category}</span>
@@ -121,16 +121,26 @@ export function TasksView() {
               </span>
             )}
           </div>
+          {t.notes && (
+            <p className="mt-1 flex items-start gap-1 text-[11px] leading-snug text-muted/90">
+              <StickyNote className="mt-px size-3 shrink-0" aria-hidden />
+              <span className="line-clamp-2 break-words whitespace-pre-line">{t.notes}</span>
+            </p>
+          )}
         </div>
-        <StateSelect value={st} onChange={(v) => setTaskState(t.id, day, v)} title={t.title} />
-        <PriorityPill priority={t.priority} />
-        <div className="flex sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
-          <Button size="icon-sm" variant="ghost" aria-label="Editar" onClick={() => setEditing(t)}>
-            <Pencil />
-          </Button>
-          <Button size="icon-sm" variant="ghost" aria-label="Eliminar" onClick={() => del(t)}>
-            <Trash2 />
-          </Button>
+        {/* on phones the controls go to a second line, under the title */}
+        <div className="ml-8 flex w-full flex-wrap items-center gap-2 sm:ml-0 sm:w-auto sm:flex-nowrap">
+          {isCounter(t) && !suspended && <Counter task={t} day={day} onStep={(delta) => stepTask(t.id, day, delta)} />}
+          <StateSelect value={st} onChange={(v) => setTaskState(t.id, day, v)} title={t.title} />
+          <PriorityPill priority={t.priority} />
+          <div className="ml-auto flex sm:ml-0 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+            <Button size="icon-sm" variant="ghost" aria-label="Editar" onClick={() => setEditing(t)}>
+              <Pencil />
+            </Button>
+            <Button size="icon-sm" variant="ghost" aria-label="Eliminar" onClick={() => del(t)}>
+              <Trash2 />
+            </Button>
+          </div>
         </div>
       </motion.li>
     );
@@ -248,6 +258,11 @@ export function TasksView() {
                           <li key={t.id} className="flex items-center gap-2.5 py-1">
                             <CheckButton checked={done} onChange={() => toggleTask(t.id, d)} label={t.title} />
                             <span className={cn("min-w-0 flex-1 truncate text-[13px]", done && "text-muted line-through")}>{t.title}</span>
+                            {isCounter(t) && (
+                              <span className="font-mono text-[11px] text-muted tabular-nums">
+                                {countOn(t, d)}/{targetOf(t)}
+                              </span>
+                            )}
                           </li>
                         );
                       })}
@@ -300,7 +315,7 @@ export function TasksView() {
       <Dialog open={creating || !!editing} onOpenChange={(o) => !o && (setCreating(false), setEditing(null))}>
         {(creating || editing) && (
           <DialogContent title={editing ? "Editar tarea" : "Nueva tarea"}>
-            <TaskForm key={editing?.id ?? "new"} initial={editing ?? emptyTask(today)} categories={categories} submitLabel={editing ? "Guardar" : "Crear tarea"} onSubmit={save} />
+            <TaskForm key={editing?.id ?? "new"} initial={editing ? draftOf(editing) : emptyTask(today)} categories={categories} submitLabel={editing ? "Guardar" : "Crear tarea"} onSubmit={save} />
           </DialogContent>
         )}
       </Dialog>
@@ -329,5 +344,36 @@ function StateSelect({ value, onChange, title }: { value: TaskState; onChange: (
         </option>
       ))}
     </select>
+  );
+}
+
+/** − count/target + for tasks that are done several times. */
+function Counter({ task, day, onStep }: { task: Task; day: string; onStep: (delta: number) => void }) {
+  const n = countOn(task, day);
+  const target = targetOf(task);
+  return (
+    <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-white/10 bg-white/[0.04] p-0.5" role="group" aria-label={`Contador de ${task.title}`}>
+      <button
+        type="button"
+        onClick={() => onStep(-1)}
+        disabled={n <= 0}
+        aria-label="Restar una vez"
+        className="grid size-6 place-items-center rounded-full text-muted hover:bg-white/10 hover:text-fg disabled:opacity-30 disabled:hover:bg-transparent"
+      >
+        <Minus className="size-3" />
+      </button>
+      <span className={cn("min-w-[2.75rem] text-center font-mono text-[11px] tabular-nums", n >= target ? "text-[rgb(var(--emerald))]" : "text-fg/85")} aria-live="polite">
+        {n}/{target}
+      </span>
+      <button
+        type="button"
+        onClick={() => onStep(1)}
+        disabled={n >= target}
+        aria-label="Sumar una vez"
+        className="grid size-6 place-items-center rounded-full text-muted hover:bg-white/10 hover:text-fg disabled:opacity-30 disabled:hover:bg-transparent"
+      >
+        <Plus className="size-3" />
+      </button>
+    </div>
   );
 }

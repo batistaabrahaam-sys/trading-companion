@@ -7,7 +7,7 @@ import { useAppStore } from "@/lib/store";
 import { useHydrated } from "@/lib/store/hooks";
 import { useMonthlyProgress } from "@/lib/progress/use-monthly";
 import { AREA_HELP, type AreaResult, type MonthResult } from "@/lib/progress/monthly";
-import { PIN_META, monthLabel, nextScorePin } from "@/lib/progress/pins";
+import { PIN_META, monthLabel, nextTaskPin } from "@/lib/progress/pins";
 import { PROGRESS_AREAS } from "@/lib/appearance";
 import type { ProgressArea } from "@/types/domain";
 import { PageHeader } from "@/components/shell/page-header";
@@ -111,7 +111,7 @@ export function ProgressView() {
 
 function MonthHero({ month }: { month: MonthResult }) {
   const meta = month.pin ? PIN_META[month.pin] : null;
-  const next = nextScorePin(month.score);
+  const next = nextTaskPin(month.tasksDone);
   const left = month.daysInMonth - month.daysElapsed;
   return (
     <GlassPanel className="relative overflow-hidden" aria-label="Resumen del mes">
@@ -135,11 +135,20 @@ function MonthHero({ month }: { month: MonthResult }) {
           </p>
           {month.score == null ? (
             <p className="mt-3 text-sm text-muted">Aún no hay nada que medir este mes. Completa tareas, objetivos, entrenamientos, lectura o recaps.</p>
-          ) : next && month.current ? (
-            <p className="mt-3 text-sm">
-              Llega al <span className="font-semibold">{Math.round(next.min * 100)}%</span> para el pin <span style={{ color: `rgb(${PIN_META[next.id].color})` }}>{PIN_META[next.id].name}</span>.
-            </p>
           ) : null}
+          {month.current && (
+            <p className="mt-3 text-sm">
+              {month.tasksDone} {month.tasksDone === 1 ? "tarea completada" : "tareas completadas"} este mes.{" "}
+              {next ? (
+                <>
+                  {next.left === 1 ? "Te falta 1" : `Te faltan ${next.left}`} para el pin{" "}
+                  <span style={{ color: `rgb(${PIN_META[next.id].color})` }}>{PIN_META[next.id].name}</span>.
+                </>
+              ) : (
+                "Tienes el pin más alto."
+              )}
+            </p>
+          )}
         </div>
         <PinBadge tier={month.pin ?? "bronze"} locked={!month.pin} icon={Trophy} size={104} />
       </div>

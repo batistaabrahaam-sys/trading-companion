@@ -32,6 +32,12 @@ export interface Task extends BaseEntity {
   completions: ISODate[];
   /** "suspended" pauses the task (hidden from the day and from progress). Absent on older tasks = active. */
   status?: "active" | "suspended";
+  /** Times the task has to be done to count as done (counter tasks). Absent or 1 = a plain task. */
+  target?: number | null;
+  /** Counter progress: per day for recurring tasks, under COUNT_ONCE for one-off tasks. */
+  progress?: Record<string, number> | null;
+  /** Free-form observations. */
+  notes?: string | null;
 }
 
 /** What the user sees: En progreso, Hecho or Suspendido. */

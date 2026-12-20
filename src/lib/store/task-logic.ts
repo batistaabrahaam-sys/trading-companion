@@ -25,6 +25,41 @@ export function isDoneOn(t: Task, day: ISODate) {
 
 export const isSuspended = (t: Task) => t.status === "suspended";
 
+/* ------------------------------- counter tasks ------------------------------ */
+
+/** Key of the counter of a one-off task (recurring tasks count per day). */
+export const COUNT_ONCE = "once";
+export const MAX_TARGET = 999;
+
+/** Times the task has to be done; 1 for a plain task. */
+export const targetOf = (t: Task) => Math.min(MAX_TARGET, Math.max(1, Math.floor(t.target ?? 1)));
+export const isCounter = (t: Task) => targetOf(t) > 1;
+const countKey = (t: Task, day: ISODate) => (isRecurring(t) ? day : COUNT_ONCE);
+
+/** Times done so far (for `day` if the task is recurring). A done task reads as its full target. */
+export function countOn(t: Task, day: ISODate) {
+  const n = Math.max(0, Math.floor(t.progress?.[countKey(t, day)] ?? 0));
+  return isDoneOn(t, day) ? Math.max(n, targetOf(t)) : Math.min(n, targetOf(t) - 1);
+}
+
+/** Patch that sets the counter of a task to `n` (and completes or reopens it to match). */
+export function counterPatch(t: Task, day: ISODate, n: number, now: string): Partial<Task> {
+  const target = targetOf(t);
+  const value = Math.min(target, Math.max(0, Math.floor(n)));
+  const key = countKey(t, day);
+  const progress = { ...(t.progress ?? {}) };
+  if (value) progress[key] = value;
+  else delete progress[key];
+  const patch: Partial<Task> = { progress };
+  const doneNow = isDoneOn(t, day);
+  const done = value >= target;
+  if (done !== doneNow) {
+    if (isRecurring(t)) patch.completions = done ? [...t.completions, day] : t.completions.filter((d) => d !== day);
+    else patch.completedAt = done ? now : null;
+  }
+  return patch;
+}
+
 /** En progreso / Hecho / Suspendido on a given day (recurring tasks are done per day). */
 export function taskState(t: Task, day: ISODate): TaskState {
   if (isSuspended(t)) return "suspended";

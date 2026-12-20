@@ -21,7 +21,7 @@ export function SocialSetupState({
       body: "Social Hub es una red social: tus publicaciones, mensajes y comunidades se guardan en Supabase para que otras personas puedan verlas. Esta instalación funciona en modo local, así que todavía no está disponible.",
       steps: [
         "Crea un proyecto en Supabase (gratuito).",
-        "Aplica en orden las migraciones de supabase/migrations (0001 a 0013).",
+        "Aplica en orden las migraciones de supabase/migrations (0001 a 0014).",
         "Añade NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY en las variables de compilación de Cloudflare y vuelve a desplegar.",
       ],
     },

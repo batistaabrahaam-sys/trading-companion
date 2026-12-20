@@ -7,7 +7,7 @@ import { useAppStore } from "@/lib/store";
 import { useCollection, useNow, ruleOfDay, tasksForDay, isDoneOn } from "@/lib/store/hooks";
 import { dayKey, formatCountdown, hourInTz } from "@/lib/time";
 import { useMonthlyProgress } from "@/lib/progress/use-monthly";
-import { PIN_META, monthLabel, nextScorePin } from "@/lib/progress/pins";
+import { PIN_META, monthLabel, nextTaskPin } from "@/lib/progress/pins";
 import { PinBadge } from "@/components/ui/pin-badge";
 import { rankSessions } from "@/lib/widgets/snapshot";
 import { ProgressRing } from "@/components/ui/progress-ring";
@@ -201,7 +201,7 @@ export function MonthPanel() {
   const history = useMonthlyProgress();
   const month = history?.[0];
   const pin = month?.pin ?? null;
-  const next = month ? nextScorePin(month.score) : null;
+  const next = month ? nextTaskPin(month.tasksDone) : null;
   const value = month?.score ?? 0;
   return (
     <section className="glass flex h-full flex-col p-5" aria-label="Progreso del mes">
@@ -229,7 +229,7 @@ export function MonthPanel() {
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{pin ? `Pin ${PIN_META[pin].name}` : "Sin pin aún"}</p>
               <p className="truncate text-[11px] text-muted">
-                {month?.score == null ? "Registra actividad para medir el mes" : next ? `${PIN_META[next.id].name} al ${Math.round(next.min * 100)}%` : "Nivel máximo"}
+                {!month ? "Completa tareas para ganar tu pin" : next ? `${PIN_META[next.id].name} con ${next.min} tareas · ${month.tasksDone} hechas` : "Nivel máximo"}
               </p>
             </div>
           </div>

@@ -92,7 +92,7 @@ Una sección aparece en la navegación solo cuando su página existe (`src/lib/s
 ## Puesta en marcha
 
 1. Crea un proyecto en Supabase y aplica **en orden** todas las migraciones de
-   `supabase/migrations` (de `0001` a `0013`) con el editor SQL o `supabase db push`.
+   `supabase/migrations` (de `0001` a `0014`) con el editor SQL o `supabase db push`.
 2. En Cloudflare (Settings → Variables and Secrets), como variables de compilación:
    `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Vuelve a desplegar.
 3. Opcional, para las salas de voz: crea un proyecto en LiveKit Cloud (o tu propio servidor) y añade
