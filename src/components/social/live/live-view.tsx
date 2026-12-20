@@ -23,9 +23,7 @@ export function LiveView() {
   const [creating, setCreating] = useState(false);
   const blocked = me.protected
     ? "Las cuentas protegidas pueden escuchar las salas, pero no crearlas."
-    : me.new_account
-      ? "Podrás crear salas cuando tu cuenta tenga más de 24 horas. Mientras tanto, puedes escuchar."
-      : null;
+    : null;
   const live = (rooms.data ?? []).filter((r) => r.status === "live");
   const upcoming = (rooms.data ?? []).filter((r) => r.status === "scheduled");
 
