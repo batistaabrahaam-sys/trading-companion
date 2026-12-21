@@ -122,19 +122,24 @@ export function TaskForm({ initial, categories, onSubmit, submitLabel }: { initi
       {rType === "none" && (
         <Field label="Fecha límite" hint="Vacío = sin fecha">
           {/* phone date pickers (iOS Safari) have no way to clear the value: offer one */}
-          <div className="flex gap-2">
-            <Input key={dateKey} type="date" value={d.dueDate ?? ""} onChange={(e) => set("dueDate", e.target.value || null)} className="min-w-0 flex-1" />
+          <div className="relative">
+            <Input key={dateKey} type="date" value={d.dueDate ?? ""} onChange={(e) => set("dueDate", e.target.value || null)} className={d.dueDate ? "pr-11" : undefined} />
             {d.dueDate ? (
-              <Button type="button" variant="glass" onClick={() => {
+              <button
+                type="button"
+                onClick={() => {
                   // iOS Safari keeps showing a controlled date input's old value after value="":
                   // close its picker and remount the input so it really renders empty.
                   (document.activeElement as HTMLElement | null)?.blur();
                   set("dueDate", null);
                   setDateKey((k) => k + 1);
                 }}
-                aria-label="Quitar fecha límite">
-                <X /> Quitar
-              </Button>
+                aria-label="Quitar fecha límite"
+                title="Quitar fecha límite"
+                className="absolute top-1/2 right-1.5 z-10 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-muted transition-colors hover:bg-white/20 hover:text-fg"
+              >
+                <X className="size-4" />
+              </button>
             ) : null}
           </div>
         </Field>
