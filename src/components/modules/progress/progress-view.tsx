@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Select } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { ShareProgressButton } from "./share-dialog";
 
 export const AREA_ICON: Record<ProgressArea, LucideIcon> = {
   tasks: ListChecks,
@@ -40,7 +41,12 @@ export function ProgressView() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Mi progreso" title="Progreso mensual" description="Cada mes empieza de cero, se mide con lo que registras y gana sus propios pines." />
+      <PageHeader
+        eyebrow="Mi progreso"
+        title="Progreso mensual"
+        description="Cada mes empieza de cero, se mide con lo que registras y gana sus propios pines."
+        actions={<ShareProgressButton month={month} />}
+      />
 
       <div className="flex items-center gap-2">
         <Button size="icon-sm" variant="glass" aria-label="Mes anterior" disabled={idx >= history.length - 1} onClick={() => setSel(history[idx + 1].month)}>
