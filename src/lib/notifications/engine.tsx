@@ -5,8 +5,11 @@ import { toast } from "sonner";
 import { useAppStore, alive } from "@/lib/store";
 import { dayKey, formatTime, sessionState } from "@/lib/time";
 import { reminderAppliesOn } from "@/components/dashboard/widgets/reminders";
+import { advanceReminder, noteTitle } from "@/lib/notes/reminders";
 
 const WINDOW_MS = 5 * 60_000; // never fire stale reminders older than 5 min
+/** a note reminder missed while the app was closed still shows if it is this recent */
+const NOTE_LATE_MS = 6 * 60 * 60_000;
 const firedSessions = new Set<string>();
 
 export async function notify(title: string, body?: string) {
@@ -43,6 +46,15 @@ function tick() {
     const late = (nh * 60 + nm - (h * 60 + m)) * 60_000;
     s.update("reminders", r.id, { lastFiredOn: today, ...(r.repeat === "once" ? { enabled: false } : {}) });
     if (late <= WINDOW_MS) void notify(r.title, `Recordatorio · ${r.time}`);
+  }
+
+  for (const n of alive(s.notes)) {
+    const r = n.reminder;
+    if (!r) continue;
+    const at = new Date(r.at).getTime();
+    if (!(at <= now.getTime())) continue;
+    s.update("notes", n.id, { reminder: advanceReminder(r, now) });
+    if (now.getTime() - at <= NOTE_LATE_MS) void notify(`Nota: ${noteTitle(n.content)}`, "Recordatorio de tus notas");
   }
 
   for (const sess of alive(s.sessions)) {

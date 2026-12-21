@@ -41,6 +41,7 @@ export const PROGRESS_AREAS: ProgressArea[] = ["tasks", "goals", "gym", "reading
 export const DEFAULT_MONTHLY: MonthlySettings = {
   areas: { tasks: true, goals: true, gym: true, reading: true, journal: true },
   gymPerWeek: 3,
+  gymPerMonth: null,
   readingDaysPerWeek: 4,
 };
 
@@ -124,9 +125,14 @@ export function normalizeMonthly(m: Partial<MonthlySettings> | undefined | null)
   return {
     areas,
     gymPerWeek: Math.round(clamp(x.gymPerWeek, 1, 7, DEFAULT_MONTHLY.gymPerWeek)),
+    gymPerMonth: typeof x.gymPerMonth === "number" && Number.isFinite(x.gymPerMonth) ? Math.round(clamp(x.gymPerMonth, 1, 31, 12)) : null,
     readingDaysPerWeek: Math.round(clamp(x.readingDaysPerWeek, 1, 7, DEFAULT_MONTHLY.readingDaysPerWeek)),
   };
 }
+
+/** Workouts that make a month's gym goal: the user's own, or the weekly goal over the month. */
+export const gymMonthTarget = (m: MonthlySettings, daysInMonth: number) =>
+  m.gymPerMonth ?? Math.max(1, Math.round((m.gymPerWeek * daysInMonth) / 7));
 
 export const hexToRgb = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);

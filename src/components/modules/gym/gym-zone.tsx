@@ -16,11 +16,13 @@ import { ensureProfile, deleteGoal, markGoal, updateProfile, GYM_PROFILE_ID } fr
 import { cardioSummary, entryName } from "@/lib/gym/catalog";
 import type { GymGoal, GymProfile, GymWorkout, ISODate } from "@/types/domain";
 import { PinBadge } from "@/components/ui/pin-badge";
-import { PIN_META, monthLabel } from "@/lib/progress/pins";
+import { PIN_META, monthEnd, monthLabel } from "@/lib/progress/pins";
 import { MuscleMap } from "./muscle-map";
 import { WeeklyActivityChart } from "./gym-charts";
 import { WorkoutEditor, type EditorSeed } from "./workout-editor";
 import { GoalDialog } from "./goal-dialog";
+import { TargetDialog } from "./target-dialog";
+import { gymMonthTarget } from "@/lib/appearance";
 import { Celebration, type CelebrationData } from "./celebration";
 import { WorkoutsTab, MusclesTab, StatsTab, RanksTab, ProfileTab, EXPERIENCE_LABEL, TRAINING_LABEL } from "./gym-tabs";
 
@@ -178,7 +180,11 @@ function Dashboard({
 }) {
   const [goalOpen, setGoalOpen] = useState(false);
   const weeklyGoal = goals.find((g) => g.kind === "weekly-workouts");
-  const weekTarget = weeklyGoal?.target ?? 3;
+  const monthly = useAppStore((s) => s.settings.monthly);
+  const [targetOpen, setTargetOpen] = useState(false);
+  const weekTarget = weeklyGoal?.target ?? monthly.gymPerWeek;
+  const daysInMonth = Number(monthEnd(stats.monthPin.month).slice(8));
+  const monthTarget = gymMonthTarget(monthly, daysInMonth);
   const { monthPin: mp, level } = stats;
   const pinColor = mp.pin ? PIN_META[mp.pin].color : "var(--emerald)";
   const month = monthLabel(mp.month, { year: false });
@@ -221,10 +227,17 @@ function Dashboard({
               </div>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-3 sm:gap-6">
-            <Ring value={stats.thisWeek / weekTarget} label="Esta semana" big={`${stats.thisWeek}/${weekTarget}`} />
-            <Ring value={(stats.techniqueRecent ?? 0) / 5} label="Técnica reciente" big={stats.techniqueRecent != null ? stats.techniqueRecent.toFixed(1) : "—"} color="rgb(var(--cyan))" />
-            <Ring value={Math.min(1, stats.weekStreak / 4)} label="Semanas seguidas" big={String(stats.weekStreak)} color="rgb(246 196 70)" />
+          <div className="flex flex-col items-center gap-3">
+            <div className="grid grid-cols-4 gap-2 sm:gap-6">
+              <Ring value={stats.thisWeek / weekTarget} label="Esta semana" big={`${stats.thisWeek}/${weekTarget}`} />
+              <Ring value={mp.workouts / monthTarget} label="Este mes" big={`${mp.workouts}/${monthTarget}`} color="rgb(var(--accent))" />
+              <Ring value={(stats.techniqueRecent ?? 0) / 5} label="Técnica reciente" big={stats.techniqueRecent != null ? stats.techniqueRecent.toFixed(1) : "—"} color="rgb(var(--cyan))" />
+              <Ring value={Math.min(1, stats.weekStreak / 4)} label="Semanas seguidas" big={String(stats.weekStreak)} color="rgb(246 196 70)" />
+            </div>
+            <Button size="sm" variant="glass" onClick={() => setTargetOpen(true)} data-testid="gym-target">
+              <Target /> Mi meta: {weekTarget} por semana · {monthTarget} al mes
+            </Button>
+            <TargetDialog open={targetOpen} onOpenChange={setTargetOpen} weeklyGoal={weeklyGoal} daysInMonth={daysInMonth} />
           </div>
         </div>
       </GlassPanel>
@@ -403,8 +416,8 @@ function Dashboard({
 function Ring({ value, label, big, color = "rgb(var(--emerald))" }: { value: number; label: string; big: string; color?: string }) {
   return (
     <div className="flex flex-col items-center gap-1.5">
-      <ProgressRing value={value} size={84} stroke={7} color={color}>
-        <span className="font-display text-lg font-semibold tabular-nums">{big}</span>
+      <ProgressRing value={value} size={72} stroke={6} color={color}>
+        <span className="font-display text-base font-semibold tabular-nums">{big}</span>
       </ProgressRing>
       <span className="text-center text-[11px] text-muted">{label}</span>
     </div>

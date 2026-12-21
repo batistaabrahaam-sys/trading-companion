@@ -8,6 +8,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { TASK_CATEGORIES } from "@/lib/presets";
 import { WEEKDAYS_SHORT } from "@/lib/time";
 import { MAX_TARGET } from "@/lib/store/task-logic";
+import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type TaskDraft = Pick<Task, "title" | "priority" | "category" | "scope" | "dueDate" | "recurrence"> & { target: number; notes: string };
@@ -119,7 +120,15 @@ export function TaskForm({ initial, categories, onSubmit, submitLabel }: { initi
       )}
       {rType === "none" && (
         <Field label="Fecha límite" hint="Vacío = sin fecha">
-          <Input type="date" value={d.dueDate ?? ""} onChange={(e) => set("dueDate", e.target.value || null)} />
+          {/* phone date pickers (iOS Safari) have no way to clear the value: offer one */}
+          <div className="flex gap-2">
+            <Input type="date" value={d.dueDate ?? ""} onChange={(e) => set("dueDate", e.target.value || null)} className="min-w-0 flex-1" />
+            {d.dueDate ? (
+              <Button type="button" variant="glass" onClick={() => set("dueDate", null)} aria-label="Quitar fecha límite">
+                <X /> Quitar
+              </Button>
+            ) : null}
+          </div>
         </Field>
       )}
       <Field label="Veces" hint={rType === "none" ? "Cuántas veces hay que hacerla para completarla. 1 = tarea normal" : "Cuántas veces hay que hacerla cada día. 1 = tarea normal"}>

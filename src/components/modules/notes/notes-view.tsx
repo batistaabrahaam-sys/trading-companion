@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Hash, Pencil, Search, StickyNote, Trash2, Send } from "lucide-react";
+import { Bell, BellOff, Hash, Pencil, Search, StickyNote, Trash2, Send } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/store";
 import { useCollection, useHydrated } from "@/lib/store/hooks";
@@ -11,31 +11,90 @@ import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { EmptyState, GlassPanel, PageSkeleton } from "@/components/ui/panel";
-import { Input, Textarea } from "@/components/ui/input";
+import { Field, Input, Select, Textarea } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { requestNotificationPermission } from "@/lib/notifications/engine";
+import { MAX_EVERY, REPEAT_OPTIONS, describeReminder, fromLocalInput, toLocalInput } from "@/lib/notes/reminders";
 import { cn } from "@/lib/utils";
-import type { Note } from "@/types/domain";
+import type { Note, NoteReminder } from "@/types/domain";
 
 const fmt = (iso: string) => new Intl.DateTimeFormat("es", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
-function NoteEditor({ note, onDone }: { note: Note; onDone: () => void }) {
+/** In an hour, rounded to the next 5 minutes: a sensible first reminder time. */
+function defaultReminderAt() {
+  const d = new Date(Date.now() + 60 * 60_000);
+  d.setSeconds(0, 0);
+  d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5);
+  return d.toISOString();
+}
+
+function NoteEditor({ note, onDone, focusReminder }: { note: Note; onDone: () => void; focusReminder?: boolean }) {
   const [text, setText] = useState(note.content);
+  const [remind, setRemind] = useState(!!note.reminder || !!focusReminder);
+  const [when, setWhen] = useState(() => toLocalInput(note.reminder?.at ?? defaultReminderAt()));
+  const [openedAt] = useState(() => Date.now());
+  const [repeat, setRepeat] = useState<NoteReminder["repeat"]>(note.reminder?.repeat ?? "once");
+  const [every, setEvery] = useState(String(note.reminder?.every ?? 1));
+  const notificationsOn = useAppStore((s) => s.settings.notifications);
   const update = useAppStore((s) => s.update);
+  const setSettings = useAppStore((s) => s.setSettings);
+  const at = fromLocalInput(when);
+  const n = Math.floor(Number(every));
+  const validReminder = !remind || (!!at && (repeat === "once" || (n >= 1 && n <= MAX_EVERY)));
+  const inPast = remind && repeat === "once" && !!at && new Date(at).getTime() <= openedAt;
   return (
     <form
       className="space-y-3"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
         const { content, tags } = parseTags(text);
-        if (!content) return;
-        update("notes", note.id, { content, tags });
-        toast.success("Nota actualizada");
+        if (!content || !validReminder || inPast) return;
+        const reminder: NoteReminder | null = remind && at ? { at, repeat, every: repeat === "once" ? 1 : n } : null;
+        update("notes", note.id, { content, tags, reminder });
+        if (reminder && !notificationsOn) {
+          // reminders need notifications on: ask once, here, where it makes sense
+          const p = await requestNotificationPermission();
+          if (p === "granted") setSettings({ notifications: true });
+        }
+        toast.success(reminder ? `Te lo recordaré: ${describeReminder(reminder)}` : "Nota actualizada");
         onDone();
       }}
     >
-      <Textarea value={text} onChange={(e) => setText(e.target.value)} className="min-h-48" autoFocus />
+      <Textarea value={text} onChange={(e) => setText(e.target.value)} className="min-h-40" autoFocus={!focusReminder} />
       <p className="text-[11px] text-muted">Las #etiquetas se detectan automáticamente.</p>
+      <div className="glass-inset space-y-3 rounded-2xl p-3">
+        <label className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2 text-sm font-medium">
+            <Bell className="size-4 text-accent" /> Recordarme esta nota
+          </span>
+          <Switch checked={remind} onCheckedChange={setRemind} aria-label="Recordarme esta nota" />
+        </label>
+        {remind && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label={repeat === "once" ? "Cuándo" : "Primera vez"}>
+              <Input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} required data-testid="note-remind-at" />
+            </Field>
+            <Field label="Repetir">
+              <Select value={repeat} onChange={(e) => setRepeat(e.target.value as NoteReminder["repeat"])} aria-label="Repetir">
+                {REPEAT_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            {repeat !== "once" && (
+              <Field label={`Cada cuántas ${REPEAT_OPTIONS.find((o) => o.value === repeat)!.unit[1]}`} hint={`De 1 a ${MAX_EVERY}`}>
+                <Input type="number" inputMode="numeric" min={1} max={MAX_EVERY} value={every} onChange={(e) => setEvery(e.target.value)} required />
+              </Field>
+            )}
+          </div>
+        )}
+        {remind && inPast && <p className="text-[11px] text-danger">Elige una fecha y hora futuras.</p>}
+        {remind && !notificationsOn && <p className="text-[11px] text-muted">Al guardar te pediremos permiso para enviarte notificaciones.</p>}
+      </div>
       <div className="flex justify-end">
-        <Button type="submit" variant="primary" disabled={!text.trim()}>
+        <Button type="submit" variant="primary" disabled={!text.trim() || !validReminder || inPast}>
           Guardar
         </Button>
       </div>
@@ -50,7 +109,7 @@ export function NotesView() {
   const [draft, setDraft] = useState("");
   const [q, setQ] = useState("");
   const [tag, setTag] = useState<string | null>(null);
-  const [editing, setEditing] = useState<Note | null>(null);
+  const [editing, setEditing] = useState<{ note: Note; reminder?: boolean } | null>(null);
 
   const tags = useMemo(() => {
     const m = new Map<string, number>();
@@ -136,9 +195,26 @@ export function NotesView() {
                       </button>
                     ))}
                     <span className="text-[11px] text-muted">{fmt(n.updatedAt)}</span>
+                    {n.reminder && (
+                      <button onClick={() => setEditing({ note: n, reminder: true })} className="inline-flex items-center gap-1 text-[11px] text-accent" data-testid="note-reminder-chip">
+                        <Bell className="size-3" /> {describeReminder(n.reminder)}
+                      </button>
+                    )}
                   </div>
                   <div className="flex shrink-0 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
-                    <Button size="icon-sm" variant="ghost" aria-label="Editar" onClick={() => setEditing(n)}>
+                    {n.reminder ? (
+                      <Button size="icon-sm" variant="ghost" aria-label="Quitar recordatorio" onClick={() => {
+                        useAppStore.getState().update("notes", n.id, { reminder: null });
+                        toast("Recordatorio quitado");
+                      }}>
+                        <BellOff />
+                      </Button>
+                    ) : (
+                      <Button size="icon-sm" variant="ghost" aria-label="Recordarme" onClick={() => setEditing({ note: n, reminder: true })}>
+                        <Bell />
+                      </Button>
+                    )}
+                    <Button size="icon-sm" variant="ghost" aria-label="Editar" onClick={() => setEditing({ note: n })}>
                       <Pencil />
                     </Button>
                     <Button
@@ -162,8 +238,8 @@ export function NotesView() {
 
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         {editing && (
-          <DialogContent title="Editar nota">
-            <NoteEditor note={editing} onDone={() => setEditing(null)} />
+          <DialogContent title={editing.reminder ? "Recordatorio de la nota" : "Editar nota"}>
+            <NoteEditor note={editing.note} focusReminder={editing.reminder} onDone={() => setEditing(null)} />
           </DialogContent>
         )}
       </Dialog>

@@ -2,7 +2,7 @@ import type { Book, DailyGoal, GymWorkout, ISODate, MonthlySettings, ProgressAre
 import { dayKey, weekdayOfKey } from "@/lib/time";
 import { isDoneOn, isRecurring, isSuspended, occursOn } from "@/lib/store/task-logic";
 import { isTrained } from "@/lib/gym/progress";
-import { PROGRESS_AREAS } from "@/lib/appearance";
+import { PROGRESS_AREAS, gymMonthTarget } from "@/lib/appearance";
 import { elapsedDays, monthEnd, monthOf, monthRange, pinForScore, pinForTasks, type MonthKey, type PinTier } from "./pins";
 
 /**
@@ -146,8 +146,10 @@ export function computeMonth(input: MonthlyInput, m: MonthKey): MonthResult {
       case "gym": {
         if (!started(gymSince) || !days.length) break;
         done = input.workouts.filter((w) => monthOf(w.date) === m && w.date <= today && isTrained(w)).length;
-        total = Math.max(1, Math.round(settings.gymPerWeek * weeks));
-        detail = `${plural(done, "entrenamiento", "entrenamientos")} · meta ${total}`;
+        // the month's goal, counted up to today while the month is running
+        const goal = gymMonthTarget(settings, daysInMonth);
+        total = Math.max(1, Math.round((goal * days.length) / daysInMonth));
+        detail = `${plural(done, "entrenamiento", "entrenamientos")} · meta ${goal} al mes`;
         pin = input.gymPins.get(m) ?? null;
         break;
       }

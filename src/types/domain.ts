@@ -52,6 +52,16 @@ export interface Rule extends BaseEntity {
 export interface Note extends BaseEntity {
   content: string;
   tags: string[];
+  /** reminder of this note; null or missing = none */
+  reminder?: NoteReminder | null;
+}
+
+export interface NoteReminder {
+  /** next time to notify */
+  at: ISODateTime;
+  /** once, or every `every` hours / days / weeks / months */
+  repeat: "once" | "hours" | "days" | "weeks" | "months";
+  every: number;
 }
 
 export interface ChecklistItem {
@@ -371,6 +381,8 @@ export interface MonthlySettings {
   areas: Record<ProgressArea, boolean>;
   /** training days per week that make 100% in the Gym area */
   gymPerWeek: number;
+  /** workouts per month the user set as their own goal; null = derived from gymPerWeek */
+  gymPerMonth: number | null;
   /** reading days per week that make 100% in the Reading area */
   readingDaysPerWeek: number;
 }
