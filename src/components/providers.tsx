@@ -41,6 +41,43 @@ function ServiceWorker() {
   return null;
 }
 
+/**
+ * Phones (iOS above all) keep a PWA/tab alive for days with the old JS in memory, so a deploy
+ * never reached them. When the app comes back to the foreground (or every 10 min while open),
+ * ask the server which build is live and reload once if it differs.
+ */
+function UpdateWatcher() {
+  useEffect(() => {
+    const mine = process.env.NEXT_PUBLIC_BUILD_ID;
+    if (process.env.NODE_ENV !== "production" || !mine) return;
+    let last = 0;
+    const check = async () => {
+      if (document.visibilityState !== "visible" || Date.now() - last < 30_000) return;
+      last = Date.now();
+      try {
+        const res = await fetch("/api/version", { cache: "no-store" });
+        if (!res.ok) return;
+        const { build } = (await res.json()) as { build?: string };
+        // don't throw away something the user is typing
+        const typing = document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement;
+        if (build && build !== mine && !typing && !document.querySelector('[role="dialog"]')) window.location.reload();
+      } catch {
+        /* offline: try again later */
+      }
+    };
+    void check();
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    const id = window.setInterval(check, 10 * 60_000);
+    return () => {
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
+      window.clearInterval(id);
+    };
+  }, []);
+  return null;
+}
+
 export function AppProviders({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     hydrateStore();
@@ -53,6 +90,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       <ThemeSync />
       <PerformanceManager />
       <ServiceWorker />
+      <UpdateWatcher />
       <WidgetBridge />
       <ExtensionSnapshotBridge />
       <FloatingWidgetHost />
