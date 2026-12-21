@@ -51,7 +51,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "create_task",
-    description: "Crea una tarea. recurrence: none | daily | weekdays | weekly (con days 0-6). due_date en formato YYYY-MM-DD o null.",
+    description: "Crea una tarea. recurrence: none | daily | weekdays | weekly (days 0-6: varios días = cada uno de esos días; un solo día o vacío = un hábito de una vez por semana). due_date en formato YYYY-MM-DD o null.",
     input_schema: obj(
       {
         title: { type: "string" },
@@ -146,7 +146,7 @@ export function runTool(name: string, rawInput: unknown, snap: AISnapshot, actio
     case "create_task": {
       const i = schemas.create_task.parse(input);
       const recurrence =
-        i.recurrence === "weekly" ? { type: "weekly" as const, days: i.days.length ? i.days : [1] } : ({ type: i.recurrence } as { type: "none" | "daily" | "weekdays" });
+        i.recurrence === "weekly" ? { type: "weekly" as const, days: i.days } : ({ type: i.recurrence } as { type: "none" | "daily" | "weekdays" });
       actions.push({ type: "create_task", title: i.title, priority: i.priority, category: i.category || "General", dueDate: i.recurrence === "none" ? i.due_date : null, recurrence });
       return { content: `Tarea «${i.title}» creada.` };
     }

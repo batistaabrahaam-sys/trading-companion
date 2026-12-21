@@ -4,11 +4,12 @@ import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BarChart3, ChevronLeft, ChevronRight, Flame, Target, NotebookPen, CalendarCheck } from "lucide-react";
 import { useAppStore } from "@/lib/store";
-import { useCollection, useHydrated, useToday, isRecurring, occursOn, isDoneOn } from "@/lib/store/hooks";
+import { useCollection, useHydrated, useToday, isRecurring, isSuspended, isWeekly, occursOn, isDoneOn, weekApplies, weekCompletion } from "@/lib/store/hooks";
 import { addDaysKey, dayKey, formatDayKey, weekKeys, weekdayOfKey, WEEKDAYS_SHORT } from "@/lib/time";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { EmptyState, GlassPanel, PageSkeleton, PanelHeader } from "@/components/ui/panel";
+import { WeeklyHabitRow } from "@/components/modules/habits/weekly-habit-row";
 import { cn } from "@/lib/utils";
 import type { Task } from "@/types/domain";
 
@@ -40,8 +41,8 @@ export function ReviewView() {
     if (!today) return null;
     const days = weekKeys(addDaysKey(today, offset * 7), weekStartsOn);
     const scheduledOn = (t: Task, d: string) =>
-      isRecurring(t) ? occursOn(t, d) : t.dueDate === d || (!!t.completedAt && dayKey(new Date(t.completedAt), tz) === d);
-    const doneOn = (t: Task, d: string) => (isRecurring(t) ? t.completions.includes(d) : !!t.completedAt && dayKey(new Date(t.completedAt), tz) === d);
+      isRecurring(t) ? occursOn(t, d, weekStartsOn) : t.dueDate === d || (!!t.completedAt && dayKey(new Date(t.completedAt), tz) === d);
+    const doneOn = (t: Task, d: string) => (isRecurring(t) ? (isWeekly(t) ? weekCompletion(t, d, weekStartsOn) === d : t.completions.includes(d)) : !!t.completedAt && dayKey(new Date(t.completedAt), tz) === d);
 
     const perDay = days.map((d) => {
       const sched = tasks.filter((t) => scheduledOn(t, d));
@@ -64,11 +65,13 @@ export function ReviewView() {
     const elapsed = perDay.filter((x) => !x.future);
     const sched = elapsed.reduce((a, x) => a + x.scheduled, 0);
     const done = elapsed.reduce((a, x) => a + Math.min(x.done, Math.max(x.scheduled, x.done)), 0);
-    const habits = tasks.filter(isRecurring).map((t) => {
-      const applicable = elapsed.filter((x) => occursOn(t, x.d));
+    const habits = tasks.filter((t) => isRecurring(t) && !isWeekly(t) && !isSuspended(t)).map((t) => {
+      const applicable = elapsed.filter((x) => occursOn(t, x.d, weekStartsOn));
       const hits = applicable.filter((x) => t.completions.includes(x.d)).length;
       return { t, applicable: applicable.length, hits, days };
     });
+    const weekly = tasks.filter((t) => isRecurring(t) && isWeekly(t) && !isSuspended(t) && weekApplies(t, days[0], weekStartsOn));
+    const weeklyDone = weekly.filter((t) => weekCompletion(t, days[0], weekStartsOn)).length;
     const weekRecaps = perDay.filter((x) => x.recap).map((x) => x.recap!);
     const moods = weekRecaps.map((r) => r.mood).filter((m): m is NonNullable<typeof m> => m != null);
     return {
@@ -81,6 +84,8 @@ export function ReviewView() {
       done,
       sched,
       habits,
+      weekly,
+      weeklyDone,
       weekRecaps,
       avgMood: moods.length ? moods.reduce((a, b) => a + b, 0) / moods.length : null,
     };
@@ -113,7 +118,7 @@ export function ReviewView() {
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat icon={<CalendarCheck />} label="Constancia" value={`${Math.round(data.consistency * 100)}%`} hint={`${data.activeDays} de ${data.elapsed} días con actividad`} />
         <Stat icon={<Target />} label="Cumplimiento" value={data.completion == null ? "—" : `${Math.round(data.completion * 100)}%`} hint={data.sched ? `${data.done} de ${data.sched} tareas programadas` : "Sin tareas programadas"} />
-        <Stat icon={<Flame />} label="Hábitos activos" value={String(data.habits.length)} hint="Tareas recurrentes" />
+        <Stat icon={<Flame />} label="Hábitos activos" value={String(data.habits.length + data.weekly.length)} hint={data.weekly.length ? `${data.weeklyDone} de ${data.weekly.length} semanales hechos` : "Tareas recurrentes"} />
         <Stat icon={<NotebookPen />} label="Recaps" value={String(data.weekRecaps.length)} hint={data.avgMood ? `Ánimo medio ${data.avgMood.toFixed(1)}/5` : "Sin ánimo registrado"} />
       </div>
 
@@ -168,9 +173,18 @@ export function ReviewView() {
 
         <GlassPanel>
           <PanelHeader title="Evolución de hábitos" icon={<Flame />} />
-          {!data.habits.length ? (
+          {!data.habits.length && !data.weekly.length ? (
             <EmptyState compact title="Sin tareas recurrentes" description="Crea tareas diarias o semanales en Task Manager." />
           ) : (
+            <>
+            {data.weekly.length > 0 && (
+              <div className={cn("space-y-4", data.habits.length > 0 && "mb-4 border-b border-white/6 pb-4")}>
+                <p className="text-[11px] font-medium text-muted">Una vez por semana · últimas 8 semanas</p>
+                {data.weekly.map((t) => (
+                  <WeeklyHabitRow key={t.id} task={t} anchor={data.days[0]} today={today} weeks={8} />
+                ))}
+              </div>
+            )}
             <ul className="space-y-3">
               {data.habits.map(({ t, applicable, hits }) => (
                 <li key={t.id}>
@@ -182,8 +196,8 @@ export function ReviewView() {
                   </div>
                   <div className="flex gap-1">
                     {data.days.map((d) => {
-                      const applies = occursOn(t, d);
-                      const done = isDoneOn(t, d);
+                      const applies = occursOn(t, d, weekStartsOn);
+                      const done = isDoneOn(t, d, weekStartsOn);
                       return (
                         <span
                           key={d}
@@ -196,6 +210,7 @@ export function ReviewView() {
                 </li>
               ))}
             </ul>
+            </>
           )}
         </GlassPanel>
       </div>

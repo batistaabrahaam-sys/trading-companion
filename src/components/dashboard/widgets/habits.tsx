@@ -3,14 +3,17 @@
 import Link from "next/link";
 import { Flame } from "lucide-react";
 import { useAppStore } from "@/lib/store";
-import { useCollection, useToday, isRecurring, occursOn } from "@/lib/store/hooks";
+import { useCollection, useToday, isRecurring, isSuspended, isWeekly, occursOn } from "@/lib/store/hooks";
 import { weekKeys, weekdayOfKey, WEEKDAYS_SHORT } from "@/lib/time";
 import { WidgetFrame } from "../widget-frame";
 import { EmptyState } from "@/components/ui/panel";
+import { WeeklyHabitRow } from "@/components/modules/habits/weekly-habit-row";
 import { cn } from "@/lib/utils";
 
 export function HabitsWidget() {
-  const tasks = useCollection("tasks").filter(isRecurring);
+  const tasks = useCollection("tasks").filter((t) => isRecurring(t) && !isSuspended(t));
+  const weekly = tasks.filter(isWeekly);
+  const daily = tasks.filter((t) => !isWeekly(t));
   const today = useToday();
   const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
   const toggle = useAppStore((s) => s.toggleTask);
@@ -30,7 +33,8 @@ export function HabitsWidget() {
           }
         />
       ) : (
-        <div className="scrollbar-thin -mx-1 overflow-x-auto px-1">
+        <div className="space-y-4">
+        {daily.length > 0 && <div className="scrollbar-thin -mx-1 overflow-x-auto px-1">
           <table className="w-full min-w-[300px] border-separate border-spacing-y-1">
             <thead>
               <tr>
@@ -43,11 +47,11 @@ export function HabitsWidget() {
               </tr>
             </thead>
             <tbody>
-              {tasks.slice(0, 6).map((t) => (
+              {daily.slice(0, 6).map((t) => (
                 <tr key={t.id}>
                   <td className="max-w-[7.5rem] truncate pr-2 text-[13px] text-fg/85">{t.title}</td>
                   {days.map((d) => {
-                    const applies = occursOn(t, d);
+                    const applies = occursOn(t, d, weekStartsOn);
                     const done = t.completions.includes(d);
                     const future = !!today && d > today;
                     return (
@@ -75,6 +79,15 @@ export function HabitsWidget() {
               ))}
             </tbody>
           </table>
+        </div>}
+        {today && weekly.length > 0 && (
+          <div className={cn("space-y-3.5", daily.length > 0 && "border-t border-white/6 pt-3")}>
+            <p className="text-[11px] font-medium text-muted">Una vez por semana</p>
+            {weekly.map((t) => (
+              <WeeklyHabitRow key={t.id} task={t} anchor={today} today={today} />
+            ))}
+          </div>
+        )}
         </div>
       )}
     </WidgetFrame>

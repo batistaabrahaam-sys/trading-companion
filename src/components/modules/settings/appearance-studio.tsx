@@ -14,15 +14,17 @@ import {
   RotateCcw,
   Sparkles,
   SunMoon,
+  Type,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/store";
-import { DEFAULT_APPEARANCE, MODES, THEMES, themeMode } from "@/lib/appearance";
+import { DEFAULT_APPEARANCE, FONTS, MODES, THEMES, themeMode } from "@/lib/appearance";
 import { MODE_WALLPAPER, wallpaperThumb } from "@/lib/wallpapers";
 import type {
   AccentName,
   AppearanceSettings,
   CardStyle,
+  FontName,
   PerfProfile,
   ThemeMode,
 } from "@/types/domain";
@@ -80,6 +82,18 @@ const MODE_PREVIEW: Record<
     ink: "rgb(15 23 42)",
   },
 };
+
+/** Text colors; null = the theme's own. */
+const INKS: { label: string; hex: string | null }[] = [
+  { label: "Del tema", hex: null },
+  { label: "Blanco", hex: "#ffffff" },
+  { label: "Crema", hex: "#ffe9c7" },
+  { label: "Hielo", hex: "#cfe6ff" },
+  { label: "Menta", hex: "#c5f5dc" },
+  { label: "Rosa", hex: "#ffd3e0" },
+  { label: "Lavanda", hex: "#ddd3ff" },
+  { label: "Oro", hex: "#ffd978" },
+];
 
 const CARDS: { value: CardStyle; label: string }[] = [
   { value: "glass", label: "Cristal" },
@@ -306,6 +320,83 @@ function Studio() {
         )}
       </Section>
 
+      {/* Texto y brillo */}
+      <Section id="ap-text" letter="" title="Texto y brillo" subtitle="Color de letra, tipografía y claridad de la pantalla" icon={<Type />}>
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Field label="Brillo de pantalla" hint={a.brightness ? `+${pct(a.brightness)}` : "Normal"}>
+            <Slider value={a.brightness} min={0} max={1} step={0.05} onChange={(v) => set({ brightness: v })} label="Brillo de pantalla" valueText={pct(a.brightness)} />
+            <p className="mt-2 text-xs text-muted">
+              {mode === "light" ? "En modo Claro solo quita el velo que cubre tu fondo." : "Súbelo si todo se ve muy oscuro: aclara las tarjetas y quita el velo que cubre tu fondo."}
+            </p>
+          </Field>
+          <Field label="Tamaño del texto" hint={`${a.fontSize}px`}>
+            <Segmented<string>
+              size="sm"
+              value={String(a.fontSize)}
+              onChange={(v) => set({ fontSize: Number(v) as AppearanceSettings["fontSize"] })}
+              options={[
+                { value: "14", label: "XS" },
+                { value: "15", label: "S" },
+                { value: "16", label: "M" },
+                { value: "17", label: "L" },
+                { value: "18", label: "XL" },
+              ]}
+            />
+          </Field>
+          <Field label="Color del texto">
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Color del texto">
+              {INKS.map((c) => {
+                const on = (a.textHex?.toLowerCase() ?? null) === c.hex;
+                return (
+                  <button
+                    key={c.label}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => set({ textHex: c.hex })}
+                    className={cn("flex items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-xs transition", on ? "border-accent/60 bg-accent/10 text-fg" : "border-white/10 text-muted hover:text-fg")}
+                  >
+                    <span
+                      className="size-5 rounded-full ring-1 ring-white/20"
+                      style={{ background: c.hex ?? (mode === "light" ? "rgb(15 23 42)" : "linear-gradient(135deg, rgb(235 240 248) 50%, rgb(139 152 176) 50%)") }}
+                      aria-hidden
+                    />
+                    {c.label}
+                  </button>
+                );
+              })}
+              <label className={cn("flex items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-xs", a.textHex && !INKS.some((c) => c.hex === a.textHex?.toLowerCase()) ? "border-accent/60 text-fg" : "border-white/10 text-muted")}>
+                <input type="color" value={a.textHex ?? "#ebf0f8"} onChange={(e) => set({ textHex: e.target.value })} className="size-6 cursor-pointer rounded-full border-0 bg-transparent p-0" aria-label="Color de texto personalizado" />
+                Personalizado
+              </label>
+            </div>
+            <p className="mt-2 text-xs text-muted">Si un color no se lee bien sobre el tema, se ajusta solo lo necesario.</p>
+          </Field>
+          <Field label="Tipografía">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Tipografía">
+              {FONTS.map((f) => {
+                const on = a.font === f.id;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    data-testid={`font-${f.id}`}
+                    onClick={() => set({ font: f.id as FontName })}
+                    className={cn("min-w-0 rounded-xl border px-3 py-2 text-left transition", on ? "border-accent/60 bg-accent/10" : "border-white/10 hover:border-white/20")}
+                    style={{ fontFamily: f.css }}
+                  >
+                    <span className="block text-lg leading-tight font-semibold">Aa 123</span>
+                    <span className="block truncate text-[11px] text-muted">{f.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </Field>
+        </div>
+      </Section>
+
       {/* B. Wallpaper */}
       <Section
         id="ap-wallpaper"
@@ -441,22 +532,6 @@ function Studio() {
                 onChange={(v) => set({ card: v })}
                 options={CARDS}
                 className="flex w-full flex-wrap"
-              />
-            </Field>
-            <Field label="Tamaño del texto" hint={`${a.fontSize}px`}>
-              <Segmented<string>
-                size="sm"
-                value={String(a.fontSize)}
-                onChange={(v) =>
-                  set({ fontSize: Number(v) as AppearanceSettings["fontSize"] })
-                }
-                options={[
-                  { value: "14", label: "XS" },
-                  { value: "15", label: "S" },
-                  { value: "16", label: "M" },
-                  { value: "17", label: "L" },
-                  { value: "18", label: "XL" },
-                ]}
               />
             </Field>
           </div>

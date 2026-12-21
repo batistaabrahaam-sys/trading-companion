@@ -13,9 +13,9 @@ import {
   type TaskState,
   type WidgetId,
 } from "@/types/domain";
-import { browserTimezone } from "@/lib/time";
-import { counterPatch, countOn, isCounter, targetOf } from "./task-logic";
-import { DEFAULT_APPEARANCE, DEFAULT_MONTHLY, normalizeAppearance, normalizeMonthly, normalizeTheme } from "@/lib/appearance";
+import { browserTimezone, dayKey } from "@/lib/time";
+import { counterPatch, countOn, isCounter, isDoneOn, isRecurring, isWeekly, targetOf, weekCheckDay, withCompletion } from "./task-logic";
+import { DEFAULT_APPEARANCE, DEFAULT_MONTHLY, DEFAULT_TRADING, normalizeAppearance, normalizeMonthly, normalizeTheme, normalizeTrading } from "@/lib/appearance";
 import { defaultWidgetStudio, normalizeWidgetStudio } from "@/lib/widgets/config";
 
 export function uid(): string {
@@ -64,6 +64,8 @@ export const defaultSettings = (): Settings => ({
   widgetStudio: defaultWidgetStudio(),
   bookReader: { zoom: 1, fontScale: 100, theme: "dark" },
   monthly: DEFAULT_MONTHLY,
+  trading: DEFAULT_TRADING,
+  seenUpdate: "",
   appearance: DEFAULT_APPEARANCE,
   updatedAt: new Date(0).toISOString(),
 });
@@ -108,6 +110,8 @@ export interface AppState extends Tables {
   stepTask: (id: ID, day: ISODate, delta: number) => void;
   /** En progreso / Hecho / Suspendido. "done" completes the task (for `day` if it is recurring). */
   setTaskState: (id: ID, day: ISODate, state: TaskState) => void;
+  /** Marks or unmarks a calendar day as traded. */
+  toggleTradedDay: (day: ISODate) => void;
   toggleSessionItem: (sessionId: ID, itemId: ID, day: ISODate) => void;
 }
 
@@ -159,6 +163,13 @@ const emptyPending = (): Pending => ({
 const addPending = (p: Pending, col: CollectionName, id: ID): Pending =>
   p[col].includes(id) ? p : { ...p, [col]: [...p[col], id] };
 
+/** Week start and the day to record: a weekly habit checked from a later day of this week counts today. */
+function checkContext(settings: Settings, task: Task, on: ISODate) {
+  const ws = settings.weekStartsOn;
+  const day = isRecurring(task) && isWeekly(task) ? weekCheckDay(task, on, dayKey(new Date(), settings.timezone), ws) : on;
+  return { ws, day };
+}
+
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
@@ -203,6 +214,8 @@ export const useAppStore = create<AppState>()(
           settings: {
             ...s.settings,
             ...patch,
+            ...(patch.appearance ? { appearance: normalizeAppearance(patch.appearance) } : {}),
+            ...(patch.trading ? { trading: normalizeTrading(patch.trading) } : {}),
             ...(patch.widgetStudio ? { widgetStudio: normalizeWidgetStudio(patch.widgetStudio) } : {}),
             updatedAt: nowISO(),
           },
@@ -234,6 +247,7 @@ export const useAppStore = create<AppState>()(
               theme: normalizeTheme(next.theme),
               widgetStudio: normalizeWidgetStudio(next.widgetStudio),
               monthly: normalizeMonthly(next.monthly),
+              trading: normalizeTrading(next.trading),
               appearance: normalizeAppearance(next.appearance),
             },
           };
@@ -264,50 +278,47 @@ export const useAppStore = create<AppState>()(
       resetAll: () =>
         set({ ...emptyTables(), settings: defaultSettings(), pending: emptyPending(), settingsPending: false, onboarded: false }),
 
-      toggleTask: (id, day) => {
+      toggleTask: (id, on) => {
         const task = get().tasks[id];
         if (!task) return;
+        const { ws, day } = checkContext(get().settings, task, on);
+        const done = isDoneOn(task, day, ws);
         if (isCounter(task)) {
           // checking a counter task fills it; unchecking leaves it one step short
-          const done = task.recurrence.type === "none" ? !!task.completedAt : task.completions.includes(day);
-          get().update("tasks", id, counterPatch(task, day, done ? targetOf(task) - 1 : targetOf(task), nowISO()));
-          return;
-        }
-        if (task.recurrence.type === "none") {
-          get().update("tasks", id, { completedAt: task.completedAt ? null : nowISO() });
+          get().update("tasks", id, counterPatch(task, day, done ? targetOf(task) - 1 : targetOf(task), nowISO(), ws));
+        } else if (isRecurring(task)) {
+          get().update("tasks", id, { completions: withCompletion(task, day, !done, ws) });
         } else {
-          const has = task.completions.includes(day);
-          get().update("tasks", id, {
-            completions: has ? task.completions.filter((d) => d !== day) : [...task.completions, day],
-          });
+          get().update("tasks", id, { completedAt: done ? null : nowISO() });
         }
       },
 
-      setTaskState: (id, day, state) => {
+      setTaskState: (id, on, state) => {
         const task = get().tasks[id];
         if (!task) return;
-        const recurring = task.recurrence.type !== "none";
-        const done = recurring ? task.completions.includes(day) : !!task.completedAt;
+        const { ws, day } = checkContext(get().settings, task, on);
+        const done = isDoneOn(task, day, ws);
         const patch: Partial<Task> = { status: state === "suspended" ? "suspended" : "active" };
-        if (isCounter(task) && ((state === "done" && !done) || (state === "progress" && done))) {
-          get().update("tasks", id, { ...patch, ...counterPatch(task, day, state === "done" ? targetOf(task) : targetOf(task) - 1, nowISO()) });
-          return;
-        }
-        if (state === "done" && !done) {
-          if (recurring) patch.completions = [...task.completions, day];
-          else patch.completedAt = nowISO();
-        }
-        if (state === "progress" && done) {
-          if (recurring) patch.completions = task.completions.filter((d) => d !== day);
-          else patch.completedAt = null;
+        if ((state === "done" && !done) || (state === "progress" && done)) {
+          const next = state === "done";
+          if (isCounter(task)) Object.assign(patch, counterPatch(task, day, next ? targetOf(task) : targetOf(task) - 1, nowISO(), ws));
+          else if (isRecurring(task)) patch.completions = withCompletion(task, day, next, ws);
+          else patch.completedAt = next ? nowISO() : null;
         }
         get().update("tasks", id, patch);
       },
 
-      stepTask: (id, day, delta) => {
+      stepTask: (id, on, delta) => {
         const task = get().tasks[id];
         if (!task || !isCounter(task) || task.status === "suspended") return;
-        get().update("tasks", id, counterPatch(task, day, countOn(task, day) + delta, nowISO()));
+        const { ws, day } = checkContext(get().settings, task, on);
+        get().update("tasks", id, counterPatch(task, day, countOn(task, day, ws) + delta, nowISO(), ws));
+      },
+
+      toggleTradedDay: (day) => {
+        const { trading } = get().settings;
+        const days = trading.days.includes(day) ? trading.days.filter((d) => d !== day) : [...trading.days, day];
+        get().setSettings({ trading: { ...trading, days } });
       },
 
       toggleSessionItem: (sessionId, itemId, day) => {
@@ -359,6 +370,7 @@ export const useAppStore = create<AppState>()(
         settings.widgets = existing;
         settings.widgetStudio = normalizeWidgetStudio(settings.widgetStudio);
         settings.monthly = normalizeMonthly(settings.monthly);
+        settings.trading = normalizeTrading(settings.trading);
         settings.appearance = normalizeAppearance(settings.appearance);
         settings.theme = normalizeTheme(settings.theme);
         return { ...current, ...p, settings, pending: { ...emptyPending(), ...(p.pending ?? {}) } };

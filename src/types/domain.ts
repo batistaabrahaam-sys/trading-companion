@@ -369,9 +369,20 @@ export interface Settings {
   bookReader: BookReaderPrefs;
   /** What the monthly progress measures */
   monthly: MonthlySettings;
+  /** Days traded and the monthly goal */
+  trading: TradingLog;
+  /** id of the last "Novedades" card the user closed (synced, so it shows once) */
+  seenUpdate: string;
   /** Backgrounds, cards and colors */
   appearance: AppearanceSettings;
   updatedAt: ISODateTime;
+}
+
+export interface TradingLog {
+  /** calendar days the user marked as traded */
+  days: ISODate[];
+  /** days the user wants to trade per month; null = no goal yet */
+  goal: number | null;
 }
 
 export type ProgressArea = "tasks" | "goals" | "gym" | "reading" | "journal";
@@ -392,6 +403,8 @@ export type BackgroundStyle = "wallpaper" | "photo" | "ambient" | "aurora" | "me
 export type PerfProfile = "performance" | "balanced" | "ultra";
 export type CardStyle = "glass" | "frosted" | "solid" | "outline";
 
+export type FontName = "inter" | "system" | "poppins" | "nunito" | "grotesk" | "lora" | "mono";
+
 export interface AppearanceSettings {
   background: BackgroundStyle;
   /** subtle grid over the background */
@@ -410,6 +423,12 @@ export interface AppearanceSettings {
   /** custom accent colors "#rrggbb" (null = use the named accent) */
   accentHex: string | null;
   accent2Hex: string | null;
+  /** text color "#rrggbb" (null = the theme's own) */
+  textHex: string | null;
+  /** typeface of the whole app */
+  font: FontName;
+  /** 0-1: lifts dark surfaces and clears the wallpaper dimming when the screen looks too dark */
+  brightness: number;
   /** base font size in px */
   fontSize: 14 | 15 | 16 | 17 | 18;
   /** wallpaper/photo dimming 0-0.9 (the photo itself stays on this device unless wallpaperCloud) */

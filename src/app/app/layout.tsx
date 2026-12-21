@@ -3,6 +3,7 @@ import { MobileDock } from "@/components/shell/mobile-dock";
 import { MobileHeader } from "@/components/shell/mobile-header";
 import { BackgroundEngines } from "@/components/shell/engines";
 import { WelcomeTour } from "@/components/onboarding/welcome-tour";
+import { WhatsNewHost } from "@/components/onboarding/whats-new";
 import { MusicHost } from "@/components/music/music-host";
 import { PageTransition, WallpaperLayer } from "@/components/shell/wallpaper-layer";
 
@@ -22,6 +23,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <MobileDock />
       <BackgroundEngines />
       <WelcomeTour />
+      <WhatsNewHost />
       <MusicHost />
     </div>
   );

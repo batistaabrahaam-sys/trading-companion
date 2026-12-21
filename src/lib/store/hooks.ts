@@ -93,7 +93,7 @@ export function useToday(): ISODate | null {
 
 /* ------------------------------ task helpers ------------------------------ */
 
-export { isRecurring, occursOn, isDoneOn, tasksForDay, sortTasks, ruleOfDay, isSuspended, taskState, TASK_STATE_LABEL, countOn, targetOf, isCounter, MAX_TARGET } from "./task-logic";
+export { isRecurring, occursOn, isDoneOn, tasksForDay, sortTasks, ruleOfDay, isSuspended, taskState, TASK_STATE_LABEL, countOn, targetOf, isCounter, isWeekly, weekCompletion, weekApplies, weekSlot, weekStreak, preferredDay, MAX_TARGET } from "./task-logic";
 
 /** Media query subscription that is SSR-safe (false on the server). */
 export function useMediaQuery(query: string) {

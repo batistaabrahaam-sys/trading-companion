@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { TASK_CATEGORIES } from "@/lib/presets";
 import { WEEKDAYS_SHORT } from "@/lib/time";
-import { MAX_TARGET } from "@/lib/store/task-logic";
+import { MAX_TARGET, isWeekly, preferredDay } from "@/lib/store/task-logic";
 import { cn } from "@/lib/utils";
 
 export type TaskDraft = Pick<Task, "title" | "priority" | "category" | "scope" | "dueDate" | "recurrence"> & { target: number; notes: string };
@@ -15,16 +15,19 @@ export type TaskDraft = Pick<Task, "title" | "priority" | "category" | "scope" |
 export const NOTES_MAX = 1000;
 
 /** Draft of an existing task (older tasks have no counter or notes). */
-export const draftOf = (t: Task): TaskDraft => ({
+export const draftOf = (t: Task): TaskDraft => {
+  const pref = preferredDay(t);
+  return {
   title: t.title,
   priority: t.priority,
   category: t.category,
   scope: t.scope,
   dueDate: t.dueDate,
-  recurrence: t.recurrence,
+  recurrence: isWeekly(t) ? { type: "weekly", days: pref == null ? [] : [pref] } : t.recurrence,
   target: Math.max(1, t.target ?? 1),
   notes: t.notes ?? "",
-});
+  };
+};
 
 export const emptyTask = (day: string | null): TaskDraft => ({
   title: "",
@@ -41,7 +44,10 @@ export function TaskForm({ initial, categories, onSubmit, submitLabel }: { initi
   const [d, setD] = useState<TaskDraft>(initial);
   const set = <K extends keyof TaskDraft>(k: K, v: TaskDraft[K]) => setD((p) => ({ ...p, [k]: v }));
   const cats = Array.from(new Set([...TASK_CATEGORIES, ...categories]));
-  const rType = d.recurrence.type;
+  // "once" = una vez por semana; stored as a weekly recurrence with no day (or only a preferred one)
+  const [repeat, setRepeat] = useState<Recurrence["type"] | "once">(() =>
+    initial.recurrence.type === "weekly" && initial.recurrence.days.length <= 1 ? "once" : initial.recurrence.type,
+  );
   const weeklyDays = d.recurrence.type === "weekly" ? d.recurrence.days : [];
 
   return (
@@ -51,7 +57,9 @@ export function TaskForm({ initial, categories, onSubmit, submitLabel }: { initi
         e.preventDefault();
         if (!d.title.trim()) return;
         const target = Math.min(MAX_TARGET, Math.max(1, Math.floor(Number(d.target) || 1)));
-        onSubmit({ ...d, title: d.title.trim(), category: d.category.trim() || "General", target, notes: d.notes.trim().slice(0, NOTES_MAX) });
+        // the scope only means something for one-off tasks; for the rest it follows the repetition
+        const scope = repeat === "none" ? d.scope : repeat === "once" ? "weekly" : "daily";
+        onSubmit({ ...d, scope, title: d.title.trim(), category: d.category.trim() || "General", target, notes: d.notes.trim().slice(0, NOTES_MAX) });
       }}
     >
       <Field label="Tarea">
@@ -69,7 +77,7 @@ export function TaskForm({ initial, categories, onSubmit, submitLabel }: { initi
           className="w-full"
         />
       </Field>
-      <div className="grid grid-cols-2 gap-3">
+      <div className={cn("grid gap-3", repeat === "none" && "grid-cols-2")}>
         <Field label="Categoría">
           <Input list="task-cats" value={d.category} onChange={(e) => set("category", e.target.value)} />
           <datalist id="task-cats">
@@ -78,28 +86,35 @@ export function TaskForm({ initial, categories, onSubmit, submitLabel }: { initi
             ))}
           </datalist>
         </Field>
-        <Field label="Ámbito">
-          <Select value={d.scope} onChange={(e) => set("scope", e.target.value as TaskDraft["scope"])}>
-            <option value="daily">Diaria</option>
-            <option value="weekly">Semanal</option>
-          </Select>
-        </Field>
+        {repeat === "none" && (
+          <Field label="Ámbito">
+            <Select value={d.scope} onChange={(e) => set("scope", e.target.value as TaskDraft["scope"])}>
+              <option value="daily">Diaria</option>
+              <option value="weekly">Semanal</option>
+            </Select>
+          </Field>
+        )}
       </div>
       <Field label="Repetición">
         <Select
-          value={rType}
+          value={repeat}
+          data-testid="task-repeat"
           onChange={(e) => {
-            const t = e.target.value as Recurrence["type"];
-            set("recurrence", t === "weekly" ? { type: "weekly", days: [1] } : ({ type: t } as Recurrence));
+            const t = e.target.value as typeof repeat;
+            setRepeat(t);
+            set("recurrence", t === "once" ? { type: "weekly", days: [] } : t === "weekly" ? { type: "weekly", days: [1, 3, 5] } : ({ type: t } as Recurrence));
           }}
         >
           <option value="none">No se repite</option>
           <option value="daily">Cada día</option>
           <option value="weekdays">Lunes a viernes</option>
-          <option value="weekly">Días concretos</option>
+          <option value="once">Una vez por semana (hábito semanal)</option>
+          <option value="weekly">Varios días de la semana</option>
         </Select>
       </Field>
-      {rType === "weekly" && (
+      {repeat === "once" && <p className="-mt-2 text-[11px] text-muted">La marcas una sola vez cada semana, el día que quieras. Si eliges un día, aparece en tus tareas desde ese día.</p>}
+      {repeat === "weekly" && weeklyDays.length === 1 && <p className="-mt-2 text-[11px] text-muted">Con un solo día se guarda como «Una vez por semana».</p>}
+      {(repeat === "weekly" || repeat === "once") && (
         <div className="flex gap-1.5">
           {[1, 2, 3, 4, 5, 6, 0].map((wd) => {
             const on = weeklyDays.includes(wd);
@@ -108,7 +123,7 @@ export function TaskForm({ initial, categories, onSubmit, submitLabel }: { initi
                 type="button"
                 key={wd}
                 aria-pressed={on}
-                onClick={() => set("recurrence", { type: "weekly", days: on ? weeklyDays.filter((x) => x !== wd) : [...weeklyDays, wd] })}
+                onClick={() => set("recurrence", { type: "weekly", days: on ? weeklyDays.filter((x) => x !== wd) : repeat === "once" ? [wd] : [...weeklyDays, wd] })}
                 className={cn("size-9 rounded-xl border text-xs font-semibold", on ? "border-accent/50 bg-accent/15 text-accent" : "border-white/10 text-muted")}
               >
                 {WEEKDAYS_SHORT[wd]}
@@ -117,10 +132,10 @@ export function TaskForm({ initial, categories, onSubmit, submitLabel }: { initi
           })}
         </div>
       )}
-      {rType === "none" && (
+      {repeat === "none" && (
         <DueDateField value={d.dueDate} onChange={(v) => set("dueDate", v)} />
       )}
-      <Field label="Veces" hint={rType === "none" ? "Cuántas veces hay que hacerla para completarla. 1 = tarea normal" : "Cuántas veces hay que hacerla cada día. 1 = tarea normal"}>
+      <Field label="Veces" hint={repeat === "none" ? "Cuántas veces hay que hacerla para completarla. 1 = tarea normal" : repeat === "once" ? "Cuántas veces hay que hacerla cada semana. 1 = tarea normal" : "Cuántas veces hay que hacerla cada día. 1 = tarea normal"}>
         <Input
           type="number"
           inputMode="numeric"
@@ -135,7 +150,7 @@ export function TaskForm({ initial, categories, onSubmit, submitLabel }: { initi
         <Textarea value={d.notes} onChange={(e) => set("notes", e.target.value.slice(0, NOTES_MAX))} rows={3} maxLength={NOTES_MAX} placeholder="Detalles, contexto o cómo te fue" />
       </Field>
       <div className="flex justify-end pt-1">
-        <Button type="submit" variant="primary" disabled={!d.title.trim() || (rType === "weekly" && !weeklyDays.length)}>
+        <Button type="submit" variant="primary" disabled={!d.title.trim() || (repeat === "weekly" && !weeklyDays.length)}>
           {submitLabel}
         </Button>
       </div>

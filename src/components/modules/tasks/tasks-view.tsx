@@ -5,8 +5,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { CalendarClock, History, ListChecks, Minus, Pause, Pencil, Plus, Repeat, Search, StickyNote, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/store";
-import { useCollection, useHydrated, useToday, tasksForDay, sortTasks, isDoneOn, isRecurring, occursOn, isSuspended, taskState, TASK_STATE_LABEL, countOn, targetOf, isCounter } from "@/lib/store/hooks";
-import { dayKey, formatDayKey, weekKeys } from "@/lib/time";
+import { useCollection, useHydrated, useToday, tasksForDay, sortTasks, isDoneOn, isRecurring, occursOn, isSuspended, taskState, TASK_STATE_LABEL, countOn, targetOf, isCounter, isWeekly, weekApplies, preferredDay } from "@/lib/store/hooks";
+import { dayKey, formatDayKey, weekKeys, WEEKDAYS_SHORT } from "@/lib/time";
 import { matches } from "@/lib/text";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
@@ -22,8 +22,16 @@ import type { Priority, Task, TaskState } from "@/types/domain";
 
 type Tab = "today" | "week" | "all" | "history";
 
-const recurrenceLabel = (t: Task) =>
-  t.recurrence.type === "daily" ? "Diaria" : t.recurrence.type === "weekdays" ? "L–V" : t.recurrence.type === "weekly" ? "Semanal" : null;
+const recurrenceLabel = (t: Task) => {
+  const r = t.recurrence;
+  if (r.type === "none") return null;
+  if (isWeekly(t)) {
+    const d = preferredDay(t);
+    return d == null ? "1 vez por semana" : `1 vez por semana · ${WEEKDAYS_SHORT[d]}`;
+  }
+  if (r.type === "weekly") return [1, 2, 3, 4, 5, 6, 0].filter((d) => r.days.includes(d)).map((d) => WEEKDAYS_SHORT[d]).join(" ");
+  return r.type === "daily" ? "Diaria" : "L–V";
+};
 
 export function TasksView() {
   const hydrated = useHydrated();
@@ -47,7 +55,7 @@ export function TasksView() {
         matches(`${t.title} ${t.category} ${t.notes ?? ""}`, q) &&
         (cat === "all" || t.category === cat) &&
         (prio === "all" || t.priority === prio) &&
-        (state === "all" || taskState(t, day) === state),
+        (state === "all" || taskState(t, day, weekStartsOn) === state),
     );
 
   const week = today ? weekKeys(today, weekStartsOn) : [];
@@ -84,9 +92,9 @@ export function TasksView() {
   };
 
   const row = (t: Task, day: string) => {
-    const done = isDoneOn(t, day);
+    const done = isDoneOn(t, day, weekStartsOn);
     const suspended = isSuspended(t);
-    const st = taskState(t, day);
+    const st = taskState(t, day, weekStartsOn);
     const overdue = !isRecurring(t) && !done && !suspended && t.dueDate && t.dueDate < today;
     return (
       <motion.li
@@ -114,7 +122,7 @@ export function TasksView() {
                 <Repeat className="size-3" /> {recurrenceLabel(t)}
               </span>
             )}
-            {t.scope === "weekly" && <span>Semanal</span>}
+            {t.scope === "weekly" && !isRecurring(t) && <span>Semanal</span>}
             {t.dueDate && !isRecurring(t) && (
               <span className={cn("inline-flex items-center gap-1", overdue && "text-danger")}>
                 <CalendarClock className="size-3" /> {formatDayKey(t.dueDate)}
@@ -157,10 +165,11 @@ export function TasksView() {
       <EmptyState compact icon={<ListChecks />} title={q || cat !== "all" || prio !== "all" || state !== "all" ? "Sin resultados con estos filtros" : "No hay tareas aquí"} />
     );
 
-  const todayList = sortTasks(filter(tasksForDay(tasks, today, tz)), today);
+  const todayList = sortTasks(filter(tasksForDay(tasks, today, tz, weekStartsOn)), today, weekStartsOn);
   // Paused tasks that would be due today stay visible (dimmed, last) so they can be resumed.
-  const pausedToday = filter(tasks.filter((t) => isSuspended(t) && tasksForDay([{ ...t, status: "active" }], today, tz).length > 0));
-  const weeklyOneOffs = filter(tasks.filter((t) => t.scope === "weekly" && !isRecurring(t) && !isSuspended(t)));
+  const pausedToday = filter(tasks.filter((t) => isSuspended(t) && tasksForDay([{ ...t, status: "active" }], today, tz, weekStartsOn).length > 0));
+  // done once per week: weekly habits and one-off tasks of the week
+  const weekly = filter(tasks.filter((t) => !isSuspended(t) && (isRecurring(t) ? isWeekly(t) && weekApplies(t, today, weekStartsOn) : t.scope === "weekly")));
 
   return (
     <div>
@@ -218,7 +227,7 @@ export function TasksView() {
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-display font-semibold">{formatDayKey(today, { weekday: "long", day: "numeric", month: "long" })}</h2>
             <Badge tone="accent">
-              {todayList.filter((t) => isDoneOn(t, today)).length}/{todayList.length}
+              {todayList.filter((t) => isDoneOn(t, today, weekStartsOn)).length}/{todayList.length}
             </Badge>
           </div>
           {list_([...todayList, ...pausedToday], today)}
@@ -227,40 +236,41 @@ export function TasksView() {
 
       {tab === "week" && (
         <div className="space-y-4">
-          {weeklyOneOffs.length > 0 && (
+          {weekly.length > 0 && (
             <GlassPanel>
-              <h2 className="mb-3 font-display font-semibold">Objetivos de la semana</h2>
-              {list_(sortTasks(weeklyOneOffs, today), today)}
+              <h2 className="mb-3 font-display font-semibold">Una vez esta semana</h2>
+              {list_(sortTasks(weekly, today, weekStartsOn), today)}
             </GlassPanel>
           )}
           <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
             {week.map((d) => {
               const list = sortTasks(
                 filter(
-                  tasks.filter((t) => !isSuspended(t) && (isRecurring(t) ? occursOn(t, d) : t.scope === "daily" && t.dueDate === d)),
+                  tasks.filter((t) => !isSuspended(t) && !isWeekly(t) && (isRecurring(t) ? occursOn(t, d, weekStartsOn) : t.scope === "daily" && t.dueDate === d)),
                   d,
                 ),
                 d,
+                weekStartsOn,
               );
               return (
                 <GlassPanel key={d} className={cn(d === today && "glow-ring")}>
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className={cn("font-display text-sm font-semibold capitalize", d === today && "text-accent")}>{formatDayKey(d, { weekday: "long", day: "numeric" })}</h3>
                     <span className="font-mono text-xs text-muted">
-                      {list.filter((t) => isDoneOn(t, d)).length}/{list.length}
+                      {list.filter((t) => isDoneOn(t, d, weekStartsOn)).length}/{list.length}
                     </span>
                   </div>
                   {list.length ? (
                     <ul className="space-y-1">
                       {list.map((t) => {
-                        const done = isDoneOn(t, d);
+                        const done = isDoneOn(t, d, weekStartsOn);
                         return (
                           <li key={t.id} className="flex items-center gap-2.5 py-1">
                             <CheckButton checked={done} onChange={() => toggleTask(t.id, d)} label={t.title} />
                             <span className={cn("min-w-0 flex-1 truncate text-[13px]", done && "text-muted line-through")}>{t.title}</span>
                             {isCounter(t) && (
                               <span className="font-mono text-[11px] text-muted tabular-nums">
-                                {countOn(t, d)}/{targetOf(t)}
+                                {countOn(t, d, weekStartsOn)}/{targetOf(t)}
                               </span>
                             )}
                           </li>
@@ -279,7 +289,7 @@ export function TasksView() {
 
       {tab === "all" && (
         <GlassPanel>
-          {list_(sortTasks(filter(tasks), today), today)}
+          {list_(sortTasks(filter(tasks), today, weekStartsOn), today)}
         </GlassPanel>
       )}
 
@@ -349,7 +359,8 @@ function StateSelect({ value, onChange, title }: { value: TaskState; onChange: (
 
 /** − count/target + for tasks that are done several times. */
 function Counter({ task, day, onStep }: { task: Task; day: string; onStep: (delta: number) => void }) {
-  const n = countOn(task, day);
+  const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
+  const n = countOn(task, day, weekStartsOn);
   const target = targetOf(task);
   return (
     <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-white/10 bg-white/[0.04] p-0.5" role="group" aria-label={`Contador de ${task.title}`}>

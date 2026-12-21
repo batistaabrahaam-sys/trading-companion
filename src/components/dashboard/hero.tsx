@@ -31,11 +31,12 @@ export function useDailyScore(day: string | null) {
   const tasks = useCollection("tasks");
   const goals = useCollection("goals");
   const tz = useAppStore((s) => s.settings.timezone);
+  const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
   const empty = { total: 0, done: 0, tasks: [0, 0], goals: [0, 0] } as const;
   if (!day) return empty;
-  const t = tasksForDay(tasks, day, tz);
+  const t = tasksForDay(tasks, day, tz, weekStartsOn);
   const g = goals.filter((x) => x.date === day);
-  const tDone = t.filter((x) => isDoneOn(x, day)).length;
+  const tDone = t.filter((x) => isDoneOn(x, day, weekStartsOn)).length;
   const gDone = g.filter((x) => x.done).length;
   return {
     total: t.length + g.length,

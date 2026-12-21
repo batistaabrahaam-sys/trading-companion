@@ -86,6 +86,7 @@ export function RecapView() {
   const [day, setDay] = useState<string | null>(null);
   const d = day ?? today;
   const tz = useAppStore((s) => s.settings.timezone);
+  const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
   const tasks = useCollection("tasks");
   const notes = useCollection("notes");
   const goals = useCollection("goals");
@@ -98,9 +99,9 @@ export function RecapView() {
 
   if (!hydrated || !d || !today) return <PageSkeleton />;
 
-  const dayTasks = tasksForDay(tasks, d, tz).filter((t) => t.recurrence.type !== "none" || !t.completedAt || dayKey(new Date(t.completedAt), tz) === d);
-  const completed = dayTasks.filter((t) => isDoneOn(t, d));
-  const pendingT = dayTasks.filter((t) => !isDoneOn(t, d));
+  const dayTasks = tasksForDay(tasks, d, tz, weekStartsOn).filter((t) => t.recurrence.type !== "none" || !t.completedAt || dayKey(new Date(t.completedAt), tz) === d);
+  const completed = dayTasks.filter((t) => isDoneOn(t, d, weekStartsOn));
+  const pendingT = dayTasks.filter((t) => !isDoneOn(t, d, weekStartsOn));
   const dayNotes = notes.filter((n) => dayKey(new Date(n.createdAt), tz) === d);
   const dayGoals = goals.filter((g) => g.date === d);
   const wd = weekdayOfKey(d);
@@ -135,7 +136,7 @@ export function RecapView() {
             ) : (
               <ul className="space-y-1.5">
                 {[...completed, ...pendingT].map((t) => {
-                  const ok = isDoneOn(t, d);
+                  const ok = isDoneOn(t, d, weekStartsOn);
                   return (
                     <li key={t.id} className="flex items-center gap-2.5 text-sm">
                       {ok ? <CheckCircle2 className="size-4 text-accent" /> : <Circle className="size-4 text-muted" />}

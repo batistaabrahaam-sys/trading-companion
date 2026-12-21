@@ -15,14 +15,15 @@ import type { Priority } from "@/types/domain";
 export function TasksWidget() {
   const tasks = useCollection("tasks");
   const tz = useAppStore((s) => s.settings.timezone);
+  const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
   const toggle = useAppStore((s) => s.toggleTask);
   const create = useAppStore((s) => s.create);
   const today = useToday();
   const [title, setTitle] = useState("");
   const [prio, setPrio] = useState<Priority>("medium");
 
-  const list = today ? sortTasks(tasksForDay(tasks, today, tz), today) : [];
-  const done = today ? list.filter((t) => isDoneOn(t, today)).length : 0;
+  const list = today ? sortTasks(tasksForDay(tasks, today, tz, weekStartsOn), today, weekStartsOn) : [];
+  const done = today ? list.filter((t) => isDoneOn(t, today, weekStartsOn)).length : 0;
 
   const add = (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,7 +41,7 @@ export function TasksWidget() {
           <ul className="space-y-1.5">
             <AnimatePresence initial={false}>
               {list.map((t) => {
-                const d = today ? isDoneOn(t, today) : false;
+                const d = today ? isDoneOn(t, today, weekStartsOn) : false;
                 return (
                   <motion.li
                     layout
@@ -57,7 +58,7 @@ export function TasksWidget() {
                     <span className={cn("min-w-0 flex-1 truncate text-[13px]", d && "text-muted line-through")}>{t.title}</span>
                     {today && isCounter(t) && (
                       <span className="font-mono text-[11px] text-muted tabular-nums">
-                        {countOn(t, today)}/{targetOf(t)}
+                        {countOn(t, today, weekStartsOn)}/{targetOf(t)}
                       </span>
                     )}
                     {isRecurring(t) && <Repeat className="size-3.5 shrink-0 text-muted" aria-label="Recurrente" />}

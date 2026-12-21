@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Sparkles, X } from "lucide-react";
 import { useAppStore } from "@/lib/store";
 import { useHydrated } from "@/lib/store/hooks";
 import { Button } from "@/components/ui/button";
+import { CURRENT_UPDATE } from "@/lib/updates";
 import { cn } from "@/lib/utils";
 
 interface Step {
@@ -63,7 +64,7 @@ export function WelcomeTour() {
   const done = useAppStore((s) => s.settings.tourDone);
   const setSettings = useAppStore((s) => s.setSettings);
   const active = hydrated && !done && pathname === "/app";
-  return active ? <Tour onFinish={() => setSettings({ tourDone: true })} /> : null;
+  return active ? <Tour onFinish={() => setSettings({ tourDone: true, seenUpdate: CURRENT_UPDATE })} /> : null;
 }
 
 function Tour({ onFinish }: { onFinish: () => void }) {

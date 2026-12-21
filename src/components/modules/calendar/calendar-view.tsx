@@ -53,8 +53,8 @@ export function CalendarView() {
   const shown = month ?? (today ? monthOf(today) : null);
   const days = useMemo(() => (shown ? gridDays(shown, weekStartsOn) : []), [shown, weekStartsOn]);
   const items = useMemo(
-    () => buildCalendar({ tasks, goals, notes, reminders, workouts, recaps, tz }, days),
-    [tasks, goals, notes, reminders, workouts, recaps, tz, days],
+    () => buildCalendar({ tasks, goals, notes, reminders, workouts, recaps, tz, weekStartsOn }, days),
+    [tasks, goals, notes, reminders, workouts, recaps, tz, weekStartsOn, days],
   );
 
   if (!hydrated || !today || !shown) return <PageSkeleton />;

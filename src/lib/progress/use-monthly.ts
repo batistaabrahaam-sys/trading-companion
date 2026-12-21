@@ -24,6 +24,6 @@ export function useMonthlyProgress(): MonthResult[] | null {
     if (!today) return null;
     const gym = computeStats(workouts, gymGoals, today, weekStartsOn);
     const gymPins = new Map(gym.pinHistory.map((h) => [h.month, h.pin]));
-    return computeHistory({ tasks, goals, workouts, gymPins, books, recaps, sessions, tz, today, settings });
+    return computeHistory({ tasks, goals, workouts, gymPins, books, recaps, sessions, tz, today, weekStartsOn, settings });
   }, [tasks, goals, workouts, gymGoals, books, recaps, sessions, tz, weekStartsOn, settings, today]);
 }

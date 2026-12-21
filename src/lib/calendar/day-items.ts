@@ -31,6 +31,7 @@ export interface CalendarInput {
   workouts: GymWorkout[];
   recaps: Recap[];
   tz: string;
+  weekStartsOn: 0 | 1;
 }
 
 const hm = (d: Date, tz: string) => new Intl.DateTimeFormat("es", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: tz }).format(d);
@@ -45,7 +46,7 @@ export function buildCalendar(input: CalendarInput, days: ISODate[]): Map<ISODat
   for (const t of input.tasks) {
     if (isSuspended(t)) continue;
     if (isRecurring(t)) {
-      for (const d of days) if (occursOn(t, d)) push(d, { kind: "task", id: t.id, title: t.title, done: isDoneOn(t, d) });
+      for (const d of days) if (occursOn(t, d, input.weekStartsOn)) push(d, { kind: "task", id: t.id, title: t.title, done: isDoneOn(t, d, input.weekStartsOn) });
     } else if (t.dueDate) {
       push(t.dueDate, { kind: "task", id: t.id, title: t.title, done: !!t.completedAt });
     } else if (t.completedAt) {

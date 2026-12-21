@@ -1,6 +1,7 @@
 import {
   Home,
   LineChart,
+  CalendarRange,
   Clock3,
   CalendarCheck2,
   CalendarDays,
@@ -57,6 +58,7 @@ export const NAV_TREE: NavEntry[] = [
     icon: LineChart,
     tour: "nav-trading",
     children: [
+      { href: "/app/trading", label: "Días tradeados", short: "Días", icon: CalendarRange, hint: "Contador y objetivo de días de trading" },
       { href: "/app/rules", label: "Reglas", short: "Reglas", icon: ShieldCheck, hint: "Tu Rule Keeper personal" },
       { href: "/app/recap", label: "Session Recap", short: "Recap", icon: NotebookPen, hint: "Reflexión al cerrar la sesión" },
       { href: "/app/review", label: "Revisión semanal", short: "Semana", icon: BarChart3, hint: "Constancia y hábitos" },

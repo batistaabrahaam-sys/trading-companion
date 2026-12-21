@@ -1,4 +1,4 @@
-import type { AppearanceSettings, MonthlySettings, ProgressArea, ThemeMode, ThemeName } from "@/types/domain";
+import type { AppearanceSettings, FontName, MonthlySettings, ProgressArea, ThemeMode, ThemeName, TradingLog } from "@/types/domain";
 
 /* Pure defaults + normalizers (safe on server and client). */
 
@@ -13,6 +13,9 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
   glow: "soft",
   accentHex: null,
   accent2Hex: null,
+  textHex: null,
+  font: "inter",
+  brightness: 0,
   fontSize: 16,
   photoDim: 0.45,
   wallpaperId: "auto",
@@ -44,6 +47,25 @@ export const DEFAULT_MONTHLY: MonthlySettings = {
   gymPerMonth: null,
   readingDaysPerWeek: 4,
 };
+
+/** Typefaces offered in Apariencia. `css` is the variable set by next/font in app/layout.tsx (see applyLook). */
+export const FONTS: { id: FontName; label: string; css: string }[] = [
+  { id: "inter", label: "Inter", css: "var(--font-inter)" },
+  { id: "system", label: "Del dispositivo", css: "system-ui, sans-serif" },
+  { id: "poppins", label: "Poppins", css: "var(--font-poppins)" },
+  { id: "nunito", label: "Nunito", css: "var(--font-nunito)" },
+  { id: "grotesk", label: "Space Grotesk", css: "var(--font-grotesk)" },
+  { id: "lora", label: "Lora", css: "var(--font-lora)" },
+  { id: "mono", label: "JetBrains Mono", css: "var(--font-mono-face)" },
+];
+
+export const DEFAULT_TRADING: TradingLog = { days: [], goal: null };
+
+export function normalizeTrading(t: Partial<TradingLog> | undefined | null): TradingLog {
+  const days = Array.isArray(t?.days) ? t.days.filter((d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)) : [];
+  const goal = typeof t?.goal === "number" && Number.isFinite(t.goal) ? Math.round(Math.min(31, Math.max(1, t.goal))) : null;
+  return { days: [...new Set(days)].sort(), goal };
+}
 
 /** Tones of the Oscuro mode. */
 export const THEMES: { id: ThemeName; label: string; bg: string; bg2: string }[] = [
@@ -94,6 +116,9 @@ export function normalizeAppearance(a: Partial<AppearanceSettings> | undefined |
     glow: oneOf(x.glow, ["off", "soft", "strong"] as const, d.glow),
     accentHex: typeof x.accentHex === "string" && HEX.test(x.accentHex) ? x.accentHex : null,
     accent2Hex: typeof x.accent2Hex === "string" && HEX.test(x.accent2Hex) ? x.accent2Hex : null,
+    textHex: typeof x.textHex === "string" && HEX.test(x.textHex) ? x.textHex : null,
+    font: oneOf(x.font, FONTS.map((f) => f.id), d.font),
+    brightness: clamp(x.brightness, 0, 1, d.brightness),
     fontSize: oneOf(x.fontSize as never, [14, 15, 16, 17, 18] as never[], d.fontSize as never),
     photoDim: clamp(x.photoDim, 0, 0.9, d.photoDim),
     wallpaperId: typeof x.wallpaperId === "string" && ID.test(x.wallpaperId) ? x.wallpaperId : d.wallpaperId,
@@ -188,7 +213,60 @@ export function applyLook(d: HTMLElement, s: any, photo: string | null): string 
   set("--shadow-k", String(num(a.shadows, 0, 1.5, 1)));
   set("--motion-k", String(num(a.animIntensity, 0.3, 1.5, 1)));
   set("--font-size", num(a.fontSize, 14, 18, 16) + "px");
-  set("--wp-dim", String(dim));
+  // Brillo de pantalla: mixes the dark surfaces toward a lighter slate and clears the wallpaper dimming.
+  // The base values repeat the theme tokens of globals.css (this script can run before the stylesheet).
+  const lift = num(a.brightness, 0, 1, 0);
+  const base = ({
+    carbon: [5, 8, 15, 10, 15, 27, 139, 152, 176],
+    midnight: [4, 6, 20, 10, 13, 34, 140, 150, 184],
+    ocean: [3, 14, 20, 8, 26, 36, 130, 160, 172],
+    forest: [5, 14, 10, 11, 26, 19, 136, 162, 148],
+    wine: [16, 6, 12, 30, 12, 22, 170, 140, 156],
+    graphite: [24, 26, 30, 46, 49, 56, 163, 169, 180],
+    light: [228, 232, 239, 250, 251, 253, 78, 90, 112],
+  } as any)[theme] as number[] | undefined;
+  const mix = function (from: number[], to: number[], k: number) {
+    return from.map(function (v, i) { return Math.round(v + (to[i] - v) * k); });
+  };
+  const lum = function (c: number[]) { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  let surface = base ? base.slice(3, 6) : null;
+  let muted = base ? base.slice(6, 9) : null;
+  if (base && lift > 0 && mode !== "light") {
+    set("--bg", mix(base.slice(0, 3), [70, 78, 98], 0.6 * lift).join(" "));
+    surface = mix(base.slice(3, 6), [98, 108, 132], 0.6 * lift);
+    set("--bg-2", surface.join(" "));
+    muted = mix(base.slice(6, 9), [235, 240, 248], 0.5 * lift);
+  } else {
+    y.removeProperty("--bg");
+    y.removeProperty("--bg-2");
+  }
+  set("--wp-veil", String(mode === "light" ? 0 : 0.16 * lift));
+  // Color del texto: kept readable against the mode (a dark ink on Oscuro is lightened, a light one on Claro darkened)
+  let ink: number[] | null = null;
+  if (/^#[0-9a-f]{6}$/i.test(a.textHex || "")) {
+    const n = parseInt(a.textHex.slice(1), 16);
+    ink = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    for (let i = 0; i < 12; i++) {
+      if (mode === "light" ? lum(ink) <= 95 : lum(ink) >= 165) break;
+      ink = mix(ink, mode === "light" ? [0, 0, 0] : [255, 255, 255], 0.2);
+    }
+  }
+  if (ink) set("--fg", ink.join(" "));
+  else y.removeProperty("--fg");
+  if (ink && surface) muted = mix(ink, surface, mode === "light" ? 0.12 : 0.32);
+  if (muted && (ink || (lift > 0 && mode !== "light"))) set("--muted", muted.join(" "));
+  else y.removeProperty("--muted");
+  // Tipografía: "inter" keeps the default pair (Inter + Sora for titles)
+  const fonts: any = { system: "system-ui, -apple-system, sans-serif", poppins: "var(--font-poppins)", nunito: "var(--font-nunito)", grotesk: "var(--font-grotesk)", lora: "var(--font-lora)", mono: "var(--font-mono-face)" };
+  const face = Object.prototype.hasOwnProperty.call(fonts, a.font) ? fonts[a.font] : null;
+  if (face) {
+    set("--font-body", face);
+    set("--font-display", face);
+  } else {
+    y.removeProperty("--font-body");
+    y.removeProperty("--font-display");
+  }
+  set("--wp-dim", String(dim * (1 - lift)));
   set("--wp-blur", num(a.wpBlur, 0, 24, 0) + "px");
   set("--wp-opacity", String(num(a.wpIntensity, 0.2, 1, 1)));
   set("--wp-x", num(a.wpPosX, 0, 100, 50) + "%");

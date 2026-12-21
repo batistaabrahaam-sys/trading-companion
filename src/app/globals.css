@@ -44,6 +44,7 @@
   --motion-k: 1;
   --blur-cap: 48px;
   --wp-dim: 0.45;
+  --wp-veil: 0;
   --wp-blur: 0px;
   --wp-opacity: 1;
   --wp-x: 50%;
@@ -403,7 +404,7 @@ body {
 .tc-wp-dim {
   position: absolute;
   inset: 0;
-  background: rgb(var(--bg) / var(--wp-dim));
+  background: linear-gradient(rgb(255 255 255 / var(--wp-veil)) 0 0), rgb(var(--bg) / var(--wp-dim));
   opacity: 0;
 }
 [data-wp="true"] .tc-wp-dim {
@@ -439,6 +440,20 @@ body {
 }
 [data-card="outline"] .glass::before {
   display: none;
+}
+
+/* "Novedades": a clearer glass than any other surface; the blur keeps its text readable. */
+.glass.whats-new-glass {
+  --gb: 30px;
+  position: fixed;
+  background:
+    linear-gradient(155deg, rgb(var(--glass-tint) / 0.16), rgb(var(--glass-tint) / 0.04) 45%, rgb(var(--glass-tint) / 0.08)),
+    rgb(var(--bg-2) / 0.42);
+  border-color: rgb(var(--glass-tint) / 0.2);
+  backdrop-filter: blur(min(var(--gb), var(--blur-cap))) saturate(170%);
+}
+[data-perf="performance"] .glass.whats-new-glass {
+  background: rgb(var(--bg-2) / 0.88);
 }
 
 /* Safari before 18 only understands the prefixed property. It lives in separate zero-specificity rules:

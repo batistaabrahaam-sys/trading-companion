@@ -42,7 +42,7 @@ export function buildSnapshot(): AISnapshot {
         category: t.category,
         dueDate: t.dueDate,
         recurring: isRecurring(t),
-        doneToday: isDoneOn(t, today),
+        doneToday: isDoneOn(t, today, s.settings.weekStartsOn),
         completedAt: t.completedAt,
       })),
     rules: alive(s.rules).slice(0, 100).map((r) => ({ id: r.id, text: r.text, category: r.category, favorite: r.favorite })),

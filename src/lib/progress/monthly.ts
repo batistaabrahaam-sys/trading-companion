@@ -24,7 +24,7 @@ export const AREA_LABEL: Record<ProgressArea, string> = {
 };
 
 export const AREA_HELP: Record<ProgressArea, string> = {
-  tasks: "Tareas completadas sobre las que tocaban en el mes (recurrentes por día, puntuales con fecha y las pendientes sin fecha). Las suspendidas no cuentan. El pin del mes sale de las tareas completadas: 3 Bronce, 5 Plata, 7 Oro, 10 Diamante.",
+  tasks: "Tareas completadas sobre las que tocaban en el mes (recurrentes por día, semanales una vez por semana, puntuales con fecha y las pendientes sin fecha). Las suspendidas no cuentan. El pin del mes sale de las tareas completadas: 3 Bronce, 5 Plata, 7 Oro, 10 Diamante.",
   goals: "Objetivos diarios cumplidos sobre los que te pusiste.",
   gym: "Días entrenados frente a tu meta semanal. El pin es el de Gym Zone.",
   reading: "Días con al menos 1 minuto de lectura medida frente a tu meta semanal.",
@@ -67,22 +67,23 @@ export interface MonthlyInput {
   sessions: TradingSession[];
   tz: string;
   today: ISODate;
+  weekStartsOn: 0 | 1;
   settings: MonthlySettings;
 }
 
 const ratio = (done: number, total: number) => (total > 0 ? Math.min(1, done / total) : null);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-function tasksArea(tasks: Task[], m: MonthKey, days: ISODate[], today: ISODate, tz: string) {
+function tasksArea(tasks: Task[], m: MonthKey, days: ISODate[], today: ISODate, tz: string, weekStartsOn: 0 | 1) {
   let done = 0,
     total = 0;
   for (const t of tasks) {
     if (isSuspended(t)) continue;
     if (isRecurring(t)) {
       for (const d of days) {
-        if (!occursOn(t, d)) continue;
+        if (!occursOn(t, d, weekStartsOn)) continue;
         total++;
-        if (isDoneOn(t, d)) done++;
+        if (isDoneOn(t, d, weekStartsOn)) done++;
       }
     } else if (t.completedAt) {
       if (monthOf(dayKey(new Date(t.completedAt), tz)) === m) {
@@ -123,7 +124,7 @@ export function computeMonth(input: MonthlyInput, m: MonthKey): MonthResult {
   const readSince = since(input.books.flatMap((b) => Object.keys(b.readingLog ?? {})));
   const journalSince = since(input.recaps.map((r) => r.date));
   const started = (first: string | null) => first != null && monthOf(first) <= m;
-  const taskStats = tasksArea(input.tasks, m, days, today, input.tz);
+  const taskStats = tasksArea(input.tasks, m, days, today, input.tz, input.weekStartsOn);
 
   for (const id of PROGRESS_AREAS) {
     if (!settings.areas[id]) continue;

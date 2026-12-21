@@ -149,15 +149,16 @@ export function buildSnapshot(input: SnapshotInput): WidgetSnapshot {
 
   if (cfg.tasks.enabled) {
     const day = dayKey(now, tz);
-    const list = sortTasks(tasksForDay(input.tasks, day, tz), day);
-    const done = list.filter((t) => isDoneOn(t, day));
-    const visible = cfg.tasks.showCompleted ? list : list.filter((t) => !isDoneOn(t, day));
+    const ws = input.settings.weekStartsOn;
+    const list = sortTasks(tasksForDay(input.tasks, day, tz, ws), day, ws);
+    const done = list.filter((t) => isDoneOn(t, day, ws));
+    const visible = cfg.tasks.showCompleted ? list : list.filter((t) => !isDoneOn(t, day, ws));
     out.widgets.tasks = {
       ...common("tasks"),
       day,
       pending: list.length - done.length,
       done: done.length,
-      items: visible.slice(0, cfg.tasks.maxItems).map((t) => ({ id: t.id, title: t.title, priority: t.priority, done: isDoneOn(t, day) })),
+      items: visible.slice(0, cfg.tasks.maxItems).map((t) => ({ id: t.id, title: t.title, priority: t.priority, done: isDoneOn(t, day, ws) })),
     };
   }
 

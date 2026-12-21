@@ -22,6 +22,7 @@ export function FocusView() {
   const minutes = useAppStore((s) => s.settings.focusMinutes);
   const setSettings = useAppStore((s) => s.setSettings);
   const tz = useAppStore((s) => s.settings.timezone);
+  const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
   const tasks = useCollection("tasks");
   const rules = useCollection("rules");
   const sessions = useCollection("sessions");
@@ -56,7 +57,7 @@ export function FocusView() {
   const pause = () => setT({ ...t, endAt: null, remaining: left });
   const reset = () => setT({ endAt: null, remaining: minutes * 60_000, total: minutes * 60_000 });
 
-  const todayTasks = sortTasks(tasksForDay(tasks, today, tz), today).slice(0, 7);
+  const todayTasks = sortTasks(tasksForDay(tasks, today, tz, weekStartsOn), today, weekStartsOn).slice(0, 7);
   const favRules = rules.filter((r) => r.favorite).slice(0, 4);
   const next = now
     ? sessions
@@ -126,7 +127,7 @@ export function FocusView() {
                 : null}
               {next && todayTasks.length > 0 && <li className="hairline my-3" />}
               {todayTasks.map((task) => {
-                const on = isDoneOn(task, today);
+                const on = isDoneOn(task, today, weekStartsOn);
                 return (
                   <li key={task.id} className="flex items-center gap-3">
                     <CheckButton checked={on} onChange={() => toggleTask(task.id, today)} label={task.title} />
