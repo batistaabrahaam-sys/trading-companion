@@ -21,6 +21,8 @@ import { MuscleMap } from "./muscle-map";
 import { WeeklyActivityChart } from "./gym-charts";
 import { WorkoutEditor, type EditorSeed } from "./workout-editor";
 import { GoalDialog } from "./goal-dialog";
+import { ShareProgressButton } from "@/components/modules/progress/share-dialog";
+import { useMonthlyProgress } from "@/lib/progress/use-monthly";
 import { TargetDialog } from "./target-dialog";
 import { gymMonthTarget } from "@/lib/appearance";
 import { Celebration, type CelebrationData } from "./celebration";
@@ -182,6 +184,7 @@ function Dashboard({
   const weeklyGoal = goals.find((g) => g.kind === "weekly-workouts");
   const monthly = useAppStore((s) => s.settings.monthly);
   const [targetOpen, setTargetOpen] = useState(false);
+  const history = useMonthlyProgress();
   const weekTarget = weeklyGoal?.target ?? monthly.gymPerWeek;
   const daysInMonth = Number(monthEnd(stats.monthPin.month).slice(8));
   const monthTarget = gymMonthTarget(monthly, daysInMonth);
@@ -234,9 +237,12 @@ function Dashboard({
               <Ring value={(stats.techniqueRecent ?? 0) / 5} label="Técnica reciente" big={stats.techniqueRecent != null ? stats.techniqueRecent.toFixed(1) : "—"} color="rgb(var(--cyan))" />
               <Ring value={Math.min(1, stats.weekStreak / 4)} label="Semanas seguidas" big={String(stats.weekStreak)} color="rgb(246 196 70)" />
             </div>
-            <Button size="sm" variant="glass" onClick={() => setTargetOpen(true)} data-testid="gym-target">
-              <Target /> Mi meta: {weekTarget} por semana · {monthTarget} al mes
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button size="sm" variant="glass" onClick={() => setTargetOpen(true)} data-testid="gym-target">
+                <Target /> Mi meta: {weekTarget} por semana · {monthTarget} al mes
+              </Button>
+              {history?.[0] ? <ShareProgressButton month={history[0]} kind="gym" /> : null}
+            </div>
             <TargetDialog open={targetOpen} onOpenChange={setTargetOpen} weeklyGoal={weeklyGoal} daysInMonth={daysInMonth} />
           </div>
         </div>

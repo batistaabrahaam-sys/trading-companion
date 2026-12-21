@@ -9,7 +9,8 @@ import type { ShareSummary } from "./summary";
 
 export type CardFormat = "story" | "post" | "square";
 export type CardResolution = "hd" | "2k" | "4k";
-export type CardStyle = "night" | "aurora" | "sand";
+export type CardStyle = "night" | "aurora" | "sand" | "liquid";
+export type CardKind = "month" | "gym";
 export type CardFileType = "png" | "jpeg";
 
 export const FORMATS: Record<
@@ -45,6 +46,8 @@ interface Palette {
   ringTrack: string;
   ring: [string, string];
   grid: string;
+  /** Liquid Glass: panels are frosted glass that blur whatever is behind them */
+  glass?: boolean;
 }
 
 export const STYLES: Record<CardStyle, { label: string; palette: Palette }> = {
@@ -93,7 +96,95 @@ export const STYLES: Record<CardStyle, { label: string; palette: Palette }> = {
       grid: "rgba(60,44,20,0.05)",
     },
   },
+  liquid: {
+    label: "Liquid Glass",
+    palette: {
+      bg: ["#0a1233", "#1d0f4d", "#04303a"],
+      glowA: "rgba(80,150,255,0.75)",
+      glowB: "rgba(255,90,190,0.55)",
+      text: "#ffffff",
+      muted: "rgba(255,255,255,0.74)",
+      card: "rgba(255,255,255,0.14)",
+      cardLine: "rgba(255,255,255,0.35)",
+      ringTrack: "rgba(255,255,255,0.22)",
+      ring: ["#ffffff", "#8fd3ff"],
+      grid: "rgba(255,255,255,0)",
+      glass: true,
+    },
+  },
 };
+
+/* Liquid Glass panels need a blurred copy of the background. It is set at the
+   start of each (synchronous) draw pass and cleared at the end. */
+let backdrop: HTMLCanvasElement | null = null;
+
+/** Blurred copy of what is on the canvas so far (downscale and upscale: works in every browser, Safari included). */
+function blurredCopy(src: HTMLCanvasElement) {
+  let cur: HTMLCanvasElement = src;
+  for (const div of [4, 4, 3]) {
+    const c = document.createElement("canvas");
+    c.width = Math.max(4, Math.round(cur.width / div));
+    c.height = Math.max(4, Math.round(cur.height / div));
+    const x = c.getContext("2d")!;
+    x.imageSmoothingEnabled = true;
+    x.imageSmoothingQuality = "high";
+    x.drawImage(cur, 0, 0, c.width, c.height);
+    cur = c;
+  }
+  return cur;
+}
+
+/** A card surface: plain translucent fill, or frosted Liquid Glass. */
+function panel(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  p: Palette,
+) {
+  ctx.save();
+  if (p.glass && backdrop) {
+    roundRect(ctx, x, y, w, h, r);
+    ctx.save();
+    ctx.clip();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(backdrop, 0, 0, W, ctxHeight);
+    const tint = ctx.createLinearGradient(x, y, x, y + h);
+    tint.addColorStop(0, "rgba(255,255,255,0.26)");
+    tint.addColorStop(1, "rgba(255,255,255,0.09)");
+    ctx.fillStyle = tint;
+    ctx.fillRect(x, y, w, h);
+    const sheen = ctx.createRadialGradient(x, y, 0, x, y, Math.max(w, h) * 0.9);
+    sheen.addColorStop(0, "rgba(255,255,255,0.22)");
+    sheen.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = sheen;
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+    // lit rim: bright top-left, fading, a little light again bottom-right
+    const rim = ctx.createLinearGradient(x, y, x + w, y + h);
+    rim.addColorStop(0, "rgba(255,255,255,0.85)");
+    rim.addColorStop(0.45, "rgba(255,255,255,0.12)");
+    rim.addColorStop(1, "rgba(255,255,255,0.4)");
+    roundRect(ctx, x + 1, y + 1, w - 2, h - 2, r);
+    ctx.strokeStyle = rim;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  } else {
+    roundRect(ctx, x, y, w, h, r);
+    ctx.fillStyle = p.card;
+    ctx.fill();
+    ctx.strokeStyle = p.cardLine;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Height of the card being drawn, in grid units (panel() needs it for the backdrop). */
+let ctxHeight = 1920;
 
 const W = 1080;
 const PAD = 84;
@@ -290,6 +381,7 @@ function ring(
   value: number | null,
   p: Palette,
   f: CardFonts,
+  center?: { text: string; sub: string },
 ) {
   const lw = r * 0.14;
   ctx.save();
@@ -317,15 +409,12 @@ function ring(
   ctx.fillStyle = p.text;
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
-  ctx.font = `700 ${r * 0.62}px ${f.display}`;
-  ctx.fillText(
-    value == null ? "—" : `${Math.round(value * 100)}%`,
-    cx,
-    cy + r * 0.18,
-  );
+  const big = center?.text ?? (value == null ? "—" : `${Math.round(value * 100)}%`);
+  ctx.font = `700 ${r * (big.length > 5 ? 0.48 : 0.62)}px ${f.display}`;
+  ctx.fillText(fitText(ctx, big, r * 1.6), cx, cy + r * 0.18);
   ctx.fillStyle = p.muted;
   ctx.font = `500 ${r * 0.16}px ${f.body}`;
-  ctx.fillText("del mes", cx, cy + r * 0.45);
+  ctx.fillText(center?.sub ?? "del mes", cx, cy + r * 0.45);
   ctx.restore();
 }
 
@@ -343,12 +432,7 @@ function statCard(
   f: CardFonts,
 ) {
   ctx.save();
-  roundRect(ctx, x, y, w, h, 34);
-  ctx.fillStyle = p.card;
-  ctx.fill();
-  ctx.strokeStyle = p.cardLine;
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  panel(ctx, x, y, w, h, 34, p);
   const ix = x + 34;
   ctx.fillStyle = dot;
   ctx.beginPath();
@@ -379,6 +463,10 @@ export interface DrawOptions {
   resolution: CardResolution;
   style: CardStyle;
   fonts: CardFonts;
+  /** "gym": only the gym summary (needs summary.gym) */
+  kind?: CardKind;
+  /** the user's own photo as background (cover-fitted) */
+  photo?: HTMLImageElement | HTMLCanvasElement | ImageBitmap | null;
 }
 
 export async function drawCard(
@@ -394,40 +482,70 @@ export async function drawCard(
   if (!ctx) return;
   const p = STYLES[o.style].palette;
   const f = o.fonts;
+  const kind: CardKind = o.kind === "gym" && s.gym ? "gym" : "month";
+  const hero = { gymPin: s.gym?.pin ?? null };
   const img = await loadLogo();
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
 
-  // background: gradient, two soft glows and a faint grid
-  const bg = ctx.createLinearGradient(0, 0, W * 0.4, H);
-  bg.addColorStop(0, p.bg[0]);
-  bg.addColorStop(0.55, p.bg[1]);
-  bg.addColorStop(1, p.bg[2]);
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-  const glow = (x: number, y: number, r: number, c: string) => {
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, c);
-    g.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = g;
+  // background: the user's photo, or the style's gradient with two soft glows and a faint grid
+  if (o.photo) {
+    const iw = "naturalWidth" in o.photo ? o.photo.naturalWidth : o.photo.width;
+    const ih = "naturalHeight" in o.photo ? o.photo.naturalHeight : o.photo.height;
+    const k = Math.max(W / iw, H / ih);
+    ctx.drawImage(o.photo, (W - iw * k) / 2, (H - ih * k) / 2, iw * k, ih * k);
+    // keep the text readable on any photo
+    const veil = ctx.createLinearGradient(0, 0, 0, H);
+    if (o.style === "sand") {
+      veil.addColorStop(0, "rgba(250,246,238,0.72)");
+      veil.addColorStop(1, "rgba(250,246,238,0.6)");
+    } else {
+      const a = p.glass ? 0.18 : 0.45;
+      veil.addColorStop(0, `rgba(0,0,0,${a + 0.12})`);
+      veil.addColorStop(0.5, `rgba(0,0,0,${a})`);
+      veil.addColorStop(1, `rgba(0,0,0,${a + 0.2})`);
+    }
+    ctx.fillStyle = veil;
     ctx.fillRect(0, 0, W, H);
-  };
-  glow(W * 0.92, H * 0.08, W * 0.75, p.glowA);
-  glow(W * 0.05, H * 0.82, W * 0.8, p.glowB);
-  if (s.pin) glow(W * 0.75, H * 0.33, W * 0.45, rgb(s.pin, 0.16));
-  ctx.strokeStyle = p.grid;
-  ctx.lineWidth = 1.5;
-  for (let x = 90; x < W; x += 90) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, H);
-    ctx.stroke();
+  } else {
+    const bg = ctx.createLinearGradient(0, 0, W * 0.4, H);
+    bg.addColorStop(0, p.bg[0]);
+    bg.addColorStop(0.55, p.bg[1]);
+    bg.addColorStop(1, p.bg[2]);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    const glow = (x: number, y: number, r: number, c: string) => {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, c);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    };
+    glow(W * 0.92, H * 0.08, W * 0.75, p.glowA);
+    glow(W * 0.05, H * 0.82, W * 0.8, p.glowB);
+    if (p.glass) {
+      // colour for the glass to bend: extra blobs behind the panels
+      glow(W * 0.2, H * 0.36, W * 0.5, "rgba(255,170,80,0.55)");
+      glow(W * 0.85, H * 0.6, W * 0.5, "rgba(60,230,200,0.5)");
+    }
+    const tint = kind === "gym" ? hero.gymPin : s.pin;
+    if (tint) glow(W * 0.75, H * 0.33, W * 0.45, rgb(tint, 0.16));
+    ctx.strokeStyle = p.grid;
+    ctx.lineWidth = 1.5;
+    for (let x = 90; x < W; x += 90) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, H);
+      ctx.stroke();
+    }
+    for (let y = 90; y < H; y += 90) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
   }
-  for (let y = 90; y < H; y += 90) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(W, y);
-    ctx.stroke();
-  }
+  ctxHeight = H;
+  backdrop = p.glass ? blurredCopy(canvas) : null;
 
   const L = LAYOUT[o.format];
   const compact = o.format === "square";
@@ -452,12 +570,7 @@ export async function drawCard(
     : "Mes cerrado";
   ctx.font = `600 26px ${f.body}`;
   const cw = ctx.measureText(chip).width + 44;
-  roundRect(ctx, W - PAD - cw, y + logoSize / 2 - 26, cw, 52, 26);
-  ctx.fillStyle = p.card;
-  ctx.fill();
-  ctx.strokeStyle = p.cardLine;
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  panel(ctx, W - PAD - cw, y + logoSize / 2 - 26, cw, 52, 26, p);
   ctx.fillStyle = p.muted;
   ctx.textAlign = "center";
   ctx.fillText(chip, W - PAD - cw / 2, y + logoSize / 2 + 1);
@@ -468,7 +581,7 @@ export async function drawCard(
   ctx.textAlign = "left";
   ctx.fillStyle = p.muted;
   ctx.font = `600 ${compact ? 26 : 30}px ${f.body}`;
-  ctx.fillText("MI PROGRESO MENSUAL", PAD, y);
+  ctx.fillText(kind === "gym" ? "MI MES EN EL GYM" : "MI PROGRESO MENSUAL", PAD, y);
   y += L.afterLabel;
   ctx.fillStyle = p.text;
   ctx.font = `700 ${L.title}px ${f.display}`;
@@ -481,26 +594,33 @@ export async function drawCard(
   const heroH = r * 2 + L.heroPad;
   const ringX = PAD + r + 10;
   const cy = y + heroH / 2;
-  ring(ctx, ringX, cy, r, s.score, p, f);
+  const g = kind === "gym" ? s.gym! : null;
+  if (g)
+    ring(ctx, ringX, cy, r, g.workouts / Math.max(1, g.monthTarget), p, f, {
+      text: `${g.workouts}/${g.monthTarget}`,
+      sub: "entrenos del mes",
+    });
+  else ring(ctx, ringX, cy, r, s.score, p, f);
+  const heroPin = g ? g.pin : s.pin;
   const mx = W - PAD - Math.max(150, r);
   const mr = Math.round(r * 0.59);
   // medal, then its name and the next goal below it, clear of the disc
   const medalY = cy - mr * 0.45;
-  medal(ctx, mx, medalY, mr, s.pin, p);
+  medal(ctx, mx, medalY, mr, heroPin, p);
   const nameSize = Math.round(r * 0.23);
   const nameY = medalY + mr + nameSize * 1.25;
   ctx.textAlign = "center";
   ctx.fillStyle = p.text;
   ctx.font = `700 ${nameSize}px ${f.display}`;
   ctx.fillText(
-    s.pin ? `Pin ${PIN_META[s.pin].name}` : "Sin pin aún",
+    heroPin ? `Pin ${PIN_META[heroPin].name}` : "Sin pin aún",
     mx,
     nameY,
   );
   ctx.fillStyle = p.muted;
   ctx.font = `500 ${compact ? 23 : 26}px ${f.body}`;
   ctx.fillText(
-    fitText(ctx, s.nextPin ?? "Pin máximo del mes", 400),
+    fitText(ctx, (g ? g.nextPin : s.nextPin) ?? "Pin máximo del mes", 400),
     mx,
     nameY + (compact ? 36 : 42),
   );
@@ -510,7 +630,24 @@ export async function drawCard(
   const gap = 24;
   const cw2 = (W - PAD * 2 - gap) / 2;
   const ch = L.card;
-  const stats: [string, string, string, string][] = [
+  const stats: [string, string, string, string][] = g
+    ? [
+        [
+          "Entrenamientos",
+          String(g.workouts),
+          g.minutes ? hours(g.minutes) : "este mes",
+          g.pin ? rgb(g.pin) : "#ff8a5c",
+        ],
+        ["Series", String(g.sets), `${g.reps.toLocaleString("es")} repeticiones`, "#46d39a"],
+        [
+          "Racha",
+          String(g.weekStreak),
+          g.weekStreak === 1 ? "semana seguida" : "semanas seguidas",
+          "#f2c94c",
+        ],
+        ["Nivel", String(g.level), `${g.xpMonth} XP este mes`, p.ring[0]],
+      ]
+    : [
     [
       "Tareas",
       String(s.tasksDone),
@@ -560,20 +697,31 @@ export async function drawCard(
     ctx.textAlign = "left";
     ctx.fillStyle = p.muted;
     ctx.font = `600 26px ${f.body}`;
-    ctx.fillText("PINES DEL MES", PAD, y);
+    ctx.fillText(g ? "LO QUE MÁS ENTRENÉ" : "PINES DEL MES", PAD, y);
     y += 30;
     let x = PAD;
-    const list = s.pins.length ? s.pins : null;
+    const list: { label: string; tier: PinTier | null }[] | null = g
+      ? g.topMuscles.length
+        ? g.topMuscles.map((m) => ({ label: m, tier: null }))
+        : null
+      : s.pins.length
+        ? s.pins
+        : null;
     ctx.font = `600 28px ${f.body}`;
     if (!list) {
       ctx.fillStyle = p.muted;
       ctx.font = `500 28px ${f.body}`;
-      ctx.fillText("Todavía ninguno: este mes empieza de cero.", PAD, y + 44);
+      ctx.fillText(
+        g ? "Registra entrenamientos para verlos aquí." : "Todavía ninguno: este mes empieza de cero.",
+        PAD,
+        y + 44,
+      );
       y += 80;
     } else {
       let row = 0;
       for (const pin of list) {
-        const text = `${pin.label} · ${PIN_META[pin.tier].name}`;
+        const text = pin.tier ? `${pin.label} · ${PIN_META[pin.tier].name}` : pin.label;
+        const tone = pin.tier ? rgb(pin.tier) : "#46d39a";
         const w = ctx.measureText(text).width + 84;
         if (x + w > W - PAD) {
           if (row + 1 >= L.pinRows) break;
@@ -581,13 +729,14 @@ export async function drawCard(
           x = PAD;
         }
         const py = y + row * 80;
-        roundRect(ctx, x, py, w, 64, 32);
-        ctx.fillStyle = p.card;
-        ctx.fill();
-        ctx.strokeStyle = rgb(pin.tier, 0.75);
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = rgb(pin.tier);
+        panel(ctx, x, py, w, 64, 32, p);
+        if (!p.glass) {
+          roundRect(ctx, x, py, w, 64, 32);
+          ctx.strokeStyle = pin.tier ? rgb(pin.tier, 0.75) : "rgba(70,211,154,0.6)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        ctx.fillStyle = tone;
         ctx.beginPath();
         ctx.arc(x + 34, py + 32, 11, 0, Math.PI * 2);
         ctx.fill();
@@ -607,7 +756,11 @@ export async function drawCard(
   ctx.fillStyle = p.text;
   ctx.font = `600 30px ${f.display}`;
   ctx.fillText(
-    fitText(ctx, s.name || "Mi mes en Penguin Companion", W - PAD * 2 - 260),
+    fitText(
+      ctx,
+      s.name || (g ? "Mi mes en el gym" : "Mi mes en Penguin Companion"),
+      W - PAD * 2 - 260,
+    ),
     PAD,
     fy,
   );
@@ -616,6 +769,7 @@ export async function drawCard(
   ctx.font = `500 26px ${f.body}`;
   ctx.fillText("Datos reales del mes", W - PAD, fy);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  backdrop = null;
 }
 
 export function canvasToBlob(

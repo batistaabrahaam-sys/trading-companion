@@ -1,5 +1,7 @@
-import type { Book, GymWorkout, ISODate, Recap, TradingSession } from "@/types/domain";
-import { isTrained } from "@/lib/gym/progress";
+import type { Book, GymGoal, GymWorkout, ISODate, MonthlySettings, Recap, TradingSession } from "@/types/domain";
+import { computeStats, isTrained, totalReps } from "@/lib/gym/progress";
+import { MUSCLE_LABEL } from "@/lib/gym/catalog";
+import { gymMonthTarget } from "@/lib/appearance";
 import type { MonthResult } from "@/lib/progress/monthly";
 import { PIN_META, monthLabel, monthOf, nextTaskPin, type PinTier } from "@/lib/progress/pins";
 
@@ -25,6 +27,24 @@ export interface ShareSummary {
   /** pins earned this month, overall first */
   pins: { label: string; tier: PinTier }[];
   name: string;
+  /** only the gym, for the "Solo gym" card */
+  gym?: GymShare;
+}
+
+export interface GymShare {
+  workouts: number;
+  monthTarget: number;
+  minutes: number;
+  sets: number;
+  reps: number;
+  weekStreak: number;
+  level: number;
+  xpMonth: number;
+  pin: PinTier | null;
+  /** "120 XP para Plata", or null at the top pin */
+  nextPin: string | null;
+  /** most trained muscle groups this month, by sets */
+  topMuscles: string[];
 }
 
 export interface ShareInput {
@@ -34,6 +54,10 @@ export interface ShareInput {
   books: Book[];
   today: ISODate;
   name: string;
+  /** for the gym card */
+  goals?: GymGoal[];
+  monthly?: MonthlySettings;
+  weekStartsOn?: 0 | 1;
 }
 
 const inMonth = (d: string, m: string, today: ISODate) => monthOf(d) === m && d <= today;
@@ -74,5 +98,40 @@ export function buildShareSummary(month: MonthResult, input: ShareInput): ShareS
     readingMinutes: Math.round(readingSeconds / 60),
     pins,
     name: input.name.trim(),
+    gym: buildGymShare(month, input),
+  };
+}
+
+/** The gym part of the month, as Gym Zone shows it (same XP, pin and goal). */
+export function buildGymShare(month: MonthResult, input: ShareInput): GymShare | undefined {
+  const { today } = input;
+  if (!input.monthly) return undefined;
+  const m = month.month;
+  const stats = computeStats(input.workouts, input.goals ?? [], today, input.weekStartsOn ?? 1);
+  const gm = m === stats.monthPin.month ? stats.monthPin : stats.pinHistory.find((h) => h.month === m);
+  const trained = input.workouts.filter((w) => inMonth(w.date, m, today) && isTrained(w));
+  let sets = 0;
+  let reps = 0;
+  const byMuscle = new Map<string, number>();
+  for (const w of trained)
+    for (const e of w.exercises) {
+      sets += e.sets.length;
+      reps += totalReps(e);
+      const label = MUSCLE_LABEL[e.muscle];
+      byMuscle.set(label, (byMuscle.get(label) ?? 0) + Math.max(1, e.sets.length));
+    }
+  const next = gm?.next ?? null;
+  return {
+    workouts: trained.length,
+    monthTarget: gymMonthTarget(input.monthly, month.daysInMonth),
+    minutes: trained.reduce((a, w) => a + (w.durationMin ?? 0), 0),
+    sets,
+    reps,
+    weekStreak: stats.weekStreak,
+    level: stats.level.level,
+    xpMonth: gm?.xp ?? 0,
+    pin: gm?.pin ?? null,
+    nextPin: next ? `${Math.max(0, next.xp - (gm?.xp ?? 0))} XP para ${PIN_META[next.id].name}` : null,
+    topMuscles: [...byMuscle.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => k),
   };
 }

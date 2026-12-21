@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Download, Loader2, Share2 } from "lucide-react";
+import { Download, ImagePlus, Loader2, Share2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/store";
 import { useCollection, useToday } from "@/lib/store/hooks";
@@ -16,6 +16,7 @@ import {
   readFonts,
   type CardFileType,
   type CardFormat,
+  type CardKind,
   type CardResolution,
   type CardStyle,
 } from "@/lib/share/card";
@@ -26,31 +27,59 @@ import { Segmented } from "@/components/ui/segmented";
 const options = <T extends string>(rec: Record<T, { label: string }>) =>
   (Object.keys(rec) as T[]).map((value) => ({ value, label: rec[value].label }));
 
-/** "Compartir" on Mi progreso: an image of the month for Instagram or WhatsApp stories. */
-export function ShareProgressButton({ month }: { month: MonthResult }) {
+/** "Compartir" on Mi progreso (whole month) and on Gym Zone (gym only): an image for Instagram or WhatsApp stories. */
+export function ShareProgressButton({ month, kind = "month", label = "Compartir" }: { month: MonthResult; kind?: CardKind; label?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="glass" size="sm" data-testid="share-progress">
-          <Share2 /> Compartir
+        <Button variant="glass" size="sm" data-testid={kind === "gym" ? "share-gym" : "share-progress"}>
+          <Share2 /> {label}
         </Button>
       </DialogTrigger>
-      {open ? <ShareContent month={month} /> : null}
+      {open ? <ShareContent month={month} initialKind={kind} /> : null}
     </Dialog>
   );
 }
 
-function ShareContent({ month }: { month: MonthResult }) {
+const MAX_PHOTO = 2400;
+
+/** The chosen photo, decoded and shrunk (phone photos can be 50 MP: too big for a canvas on iOS). */
+async function loadPhoto(file: File): Promise<HTMLCanvasElement> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = url;
+    await img.decode();
+    const k = Math.min(1, MAX_PHOTO / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * k);
+    c.height = Math.round(img.naturalHeight * k);
+    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function ShareContent({ month, initialKind }: { month: MonthResult; initialKind: CardKind }) {
   const workouts = useCollection("gymWorkouts");
   const recaps = useCollection("recaps");
   const sessions = useCollection("sessions");
   const books = useCollection("books");
+  const goals = useCollection("gymGoals");
+  const monthly = useAppStore((s) => s.settings.monthly);
+  const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
   const name = useAppStore((s) => s.settings.displayName);
   const today = useToday();
 
   const [format, setFormat] = useState<CardFormat>("story");
   const [style, setStyle] = useState<CardStyle>("night");
+  const [kind, setKind] = useState<CardKind>(initialKind);
+  const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
+  const [photoName, setPhotoName] = useState("");
+  const fileInput = useRef<HTMLInputElement | null>(null);
   const [resolution, setResolution] = useState<CardResolution>("hd");
   const [type, setType] = useState<CardFileType>("png");
   const [preview, setPreview] = useState<string | null>(null);
@@ -58,8 +87,8 @@ function ShareContent({ month }: { month: MonthResult }) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
 
   const summary = useMemo(
-    () => (today ? buildShareSummary(month, { workouts, recaps, sessions, books, today, name }) : null),
-    [month, workouts, recaps, sessions, books, today, name],
+    () => (today ? buildShareSummary(month, { workouts, recaps, sessions, books, today, name, goals, monthly, weekStartsOn }) : null),
+    [month, workouts, recaps, sessions, books, today, name, goals, monthly, weekStartsOn],
   );
 
   // the preview is drawn at HD; the file uses the resolution chosen
@@ -69,21 +98,21 @@ function ShareContent({ month }: { month: MonthResult }) {
     void (async () => {
       await document.fonts.ready;
       const c = document.createElement("canvas");
-      await drawCard(c, summary, { format, style, resolution: "hd", fonts: readFonts() });
+      await drawCard(c, summary, { format, style, resolution: "hd", fonts: readFonts(), kind, photo });
       if (alive) setPreview(c.toDataURL("image/jpeg", 0.85));
     })();
     return () => {
       alive = false;
     };
-  }, [summary, format, style]);
+  }, [summary, format, style, kind, photo]);
 
   const render = async () => {
     if (!summary) throw new Error("Sin datos");
     canvas.current ??= document.createElement("canvas");
     await document.fonts.ready;
-    await drawCard(canvas.current, summary, { format, style, resolution, fonts: readFonts() });
+    await drawCard(canvas.current, summary, { format, style, resolution, fonts: readFonts(), kind, photo });
     const blob = await canvasToBlob(canvas.current, type);
-    const file = new File([blob], `penguin-companion-${month.month}-${format}.${type === "jpeg" ? "jpg" : "png"}`, { type: blob.type });
+    const file = new File([blob], `penguin-companion-${kind === "gym" ? "gym-" : ""}${month.month}-${format}.${type === "jpeg" ? "jpg" : "png"}`, { type: blob.type });
     return file;
   };
 
@@ -102,7 +131,7 @@ function ShareContent({ month }: { month: MonthResult }) {
       const file = await render();
       if (navigator.canShare?.({ files: [file] })) {
         try {
-          await navigator.share({ files: [file], title: "Mi progreso mensual" });
+          await navigator.share({ files: [file], title: kind === "gym" ? "Mi mes en el gym" : "Mi progreso mensual" });
         } catch (e) {
           if ((e as Error).name !== "AbortError") throw e;
         }
@@ -128,11 +157,25 @@ function ShareContent({ month }: { month: MonthResult }) {
     }
   };
 
+  const pickPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      setPhoto(await loadPhoto(file));
+      setPhotoName(file.name);
+    } catch {
+      toast.error("No se pudo abrir esa imagen");
+    }
+  };
+
   const ratio = format === "story" ? "9 / 16" : format === "post" ? "4 / 5" : "1 / 1";
   const out = `${RESOLUTIONS[resolution].width} × ${Math.round((FORMATS[format].height * RESOLUTIONS[resolution].width) / 1080)} px`;
 
   return (
-    <DialogContent title="Compartir mi progreso" description="Una imagen con tu mes: tareas, pines, gym y trading." className="sm:max-w-3xl">
+    <DialogContent
+      title={kind === "gym" ? "Compartir mi mes en el gym" : "Compartir mi progreso"}
+      description={kind === "gym" ? "Una imagen con tus entrenamientos, series, racha y pin del gym." : "Una imagen con tu mes: tareas, pines, gym y trading."}
+      className="sm:max-w-3xl"
+    >
       <div className="grid gap-5 overflow-y-auto p-5 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
         <div className="mx-auto w-full max-w-[10rem] sm:max-w-[15rem]">
           <div className="glass-inset overflow-hidden rounded-2xl" style={{ aspectRatio: ratio }}>
@@ -149,11 +192,46 @@ function ShareContent({ month }: { month: MonthResult }) {
         </div>
 
         <div className="space-y-4">
+          <Choice label="Contenido">
+            <Segmented
+              value={kind}
+              onChange={setKind}
+              options={[
+                { value: "month", label: "Todo el mes" },
+                { value: "gym", label: "Solo gym" },
+              ]}
+              size="sm"
+              className="[&_span]:whitespace-nowrap"
+            />
+          </Choice>
           <Choice label="Formato">
             <Segmented value={format} onChange={setFormat} options={options(FORMATS)} size="sm" />
           </Choice>
           <Choice label="Estilo">
-            <Segmented value={style} onChange={setStyle} options={options(STYLES)} size="sm" />
+            <Segmented value={style} onChange={setStyle} options={options(STYLES)} size="sm" className="[&_span]:whitespace-nowrap" />
+          </Choice>
+          <Choice label="Fondo" hint={photo ? "Tu foto" : "El del estilo"}>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                data-testid="share-photo"
+                onChange={(e) => {
+                  void pickPhoto(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+              <Button variant="glass" size="sm" onClick={() => fileInput.current?.click()}>
+                <ImagePlus /> {photo ? "Cambiar foto" : "Usar mi foto"}
+              </Button>
+              {photo ? (
+                <Button variant="ghost" size="sm" onClick={() => setPhoto(null)} aria-label="Quitar mi foto del fondo">
+                  <X /> <span className="max-w-[8rem] truncate">{photoName || "Quitar"}</span>
+                </Button>
+              ) : null}
+            </div>
           </Choice>
           <Choice label="Resolución" hint={out}>
             <Segmented value={resolution} onChange={setResolution} options={options(RESOLUTIONS)} size="sm" />
@@ -178,7 +256,7 @@ function ShareContent({ month }: { month: MonthResult }) {
             </Button>
           </div>
           <p className="text-[11px] leading-snug text-muted">
-            En el móvil, «Compartir» abre Instagram, WhatsApp y el resto de apps. La imagen solo usa tus datos reales de este mes.
+            En el móvil, «Compartir» abre Instagram, WhatsApp y el resto de apps. La imagen solo usa tus datos reales de este mes. Tu foto no se sube a ningún sitio: la imagen se crea en tu dispositivo.
           </p>
         </div>
       </div>
