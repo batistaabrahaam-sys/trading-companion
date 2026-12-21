@@ -8,7 +8,6 @@ import { Segmented } from "@/components/ui/segmented";
 import { TASK_CATEGORIES } from "@/lib/presets";
 import { WEEKDAYS_SHORT } from "@/lib/time";
 import { MAX_TARGET } from "@/lib/store/task-logic";
-import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type TaskDraft = Pick<Task, "title" | "priority" | "category" | "scope" | "dueDate" | "recurrence"> & { target: number; notes: string };
@@ -40,7 +39,6 @@ export const emptyTask = (day: string | null): TaskDraft => ({
 
 export function TaskForm({ initial, categories, onSubmit, submitLabel }: { initial: TaskDraft; categories: string[]; onSubmit: (d: TaskDraft) => void; submitLabel: string }) {
   const [d, setD] = useState<TaskDraft>(initial);
-  const [dateKey, setDateKey] = useState(0);
   const set = <K extends keyof TaskDraft>(k: K, v: TaskDraft[K]) => setD((p) => ({ ...p, [k]: v }));
   const cats = Array.from(new Set([...TASK_CATEGORIES, ...categories]));
   const rType = d.recurrence.type;
@@ -120,29 +118,7 @@ export function TaskForm({ initial, categories, onSubmit, submitLabel }: { initi
         </div>
       )}
       {rType === "none" && (
-        <Field label="Fecha límite" hint="Vacío = sin fecha">
-          {/* phone date pickers (iOS Safari) have no way to clear the value: offer one */}
-          <div className="relative">
-            <Input key={dateKey} type="date" value={d.dueDate ?? ""} onChange={(e) => set("dueDate", e.target.value || null)} className={d.dueDate ? "pr-11" : undefined} />
-            {d.dueDate ? (
-              <button
-                type="button"
-                onClick={() => {
-                  // iOS Safari keeps showing a controlled date input's old value after value="":
-                  // close its picker and remount the input so it really renders empty.
-                  (document.activeElement as HTMLElement | null)?.blur();
-                  set("dueDate", null);
-                  setDateKey((k) => k + 1);
-                }}
-                aria-label="Quitar fecha límite"
-                title="Quitar fecha límite"
-                className="absolute top-1/2 right-1.5 z-10 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-muted transition-colors hover:bg-white/20 hover:text-fg"
-              >
-                <X className="size-4" />
-              </button>
-            ) : null}
-          </div>
-        </Field>
+        <DueDateField value={d.dueDate} onChange={(v) => set("dueDate", v)} />
       )}
       <Field label="Veces" hint={rType === "none" ? "Cuántas veces hay que hacerla para completarla. 1 = tarea normal" : "Cuántas veces hay que hacerla cada día. 1 = tarea normal"}>
         <Input
@@ -164,5 +140,53 @@ export function TaskForm({ initial, categories, onSubmit, submitLabel }: { initi
         </Button>
       </div>
     </form>
+  );
+}
+
+/** "2026-12-24" -> "24/12/2026" */
+const isoToText = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "");
+
+/** "24122026" -> "24/12/2026" while typing */
+const maskDate = (digits: string) => [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4, 8)].filter(Boolean).join("/");
+
+/** 8 digits DDMMAAAA -> ISO date, or null when incomplete or not a real day */
+function digitsToIso(digits: string): string | null {
+  if (digits.length !== 8) return null;
+  const day = Number(digits.slice(0, 2));
+  const month = Number(digits.slice(2, 4));
+  const year = Number(digits.slice(4, 8));
+  const dt = new Date(year, month - 1, day);
+  if (year < 1900 || dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) return null;
+  return `${digits.slice(4, 8)}-${digits.slice(2, 4)}-${digits.slice(0, 2)}`;
+}
+
+/**
+ * Due date typed with the number keyboard (DD/MM/AAAA). A native date picker was used before,
+ * but iOS Safari gives no reliable way to clear it: here, deleting the digits means "no date".
+ */
+function DueDateField({ value, onChange }: { value: string | null; onChange: (v: string | null) => void }) {
+  const [text, setText] = useState(() => isoToText(value));
+  const digits = text.replace(/\D/g, "");
+  const invalid = digits.length > 0 && !digitsToIso(digits);
+  return (
+    <Field label="Fecha límite" hint={invalid ? (digits.length < 8 ? "Fecha incompleta: escribe DD/MM/AAAA" : "Esa fecha no existe") : "Borra los números para dejarla sin fecha"}>
+      <Input
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        placeholder="DD/MM/AAAA"
+        maxLength={10}
+        value={text}
+        aria-invalid={invalid || undefined}
+        aria-label="Fecha límite (DD/MM/AAAA)"
+        data-testid="task-due-date"
+        className={cn(invalid && "border-[rgb(var(--danger)/0.6)]")}
+        onChange={(e) => {
+          const next = e.target.value.replace(/\D/g, "").slice(0, 8);
+          setText(maskDate(next));
+          onChange(digitsToIso(next));
+        }}
+      />
+    </Field>
   );
 }

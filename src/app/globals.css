@@ -666,3 +666,19 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .tc-pdf-page .textLayer ::selection { background: rgb(var(--accent) / 0.35); }
 .tc-pdf-page .textLayer br::selection { background: transparent; }
 .tc-pdf-page .textLayer .endOfContent { display: block; position: absolute; inset: 100% 0 0; z-index: 0; cursor: default; user-select: none; }
+
+/* iOS Safari (WebKit on iPhone/iPad): a glass card with backdrop-filter, blurred glow blobs and
+   rings inside kept painting a dark square behind the rings until the page was zoomed.
+   These cards use an almost opaque background on iOS instead of the live blur. */
+@supports (-webkit-touch-callout: none) {
+  .glass.ios-flat {
+    --ga: max(var(--card-alpha), 0.92);
+    backdrop-filter: none !important;
+  }
+  :where(.glass.ios-flat) {
+    -webkit-backdrop-filter: none !important;
+  }
+  .ios-flat > [aria-hidden].blur-3xl {
+    display: none;
+  }
+}

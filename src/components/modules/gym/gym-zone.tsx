@@ -196,7 +196,7 @@ function Dashboard({
   return (
     <div className="space-y-5">
       {/* hero: profile, level, monthly pin */}
-      <GlassPanel className="relative overflow-hidden">
+      <GlassPanel className="ios-flat relative overflow-hidden">
         <div className="pointer-events-none absolute -top-24 -right-20 size-80 rounded-full blur-3xl" style={{ background: `rgb(${pinColor} / 0.18)` }} aria-hidden />
         <div className="pointer-events-none absolute -bottom-28 -left-10 size-72 rounded-full bg-[rgb(var(--emerald)/0.12)] blur-3xl" aria-hidden />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center">

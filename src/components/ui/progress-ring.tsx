@@ -1,7 +1,10 @@
 "use client";
 
-import { motion } from "framer-motion";
-
+/*
+  Static SVG on purpose. Animated arcs (and before that a drop-shadow filter) inside glass cards
+  (backdrop-filter) made iOS Safari leave a dark square behind the rings until the page was zoomed.
+  No JS animation, no CSS filter, no transform, nothing drawn outside the SVG box.
+*/
 export function ProgressRing({
   value,
   size = 120,
@@ -16,39 +19,21 @@ export function ProgressRing({
   color?: string;
 }) {
   const glow = stroke + 6;
-  // keep every stroke inside the SVG box (no overflow-visible): Safari mis-sized its repaint
-  // area and left a dark square behind the rings inside glass (backdrop-filter) cards
   const r = (size - glow) / 2;
   const c = 2 * Math.PI * r;
   const v = Math.min(1, Math.max(0, value));
+  const half = size / 2;
   return (
-    <div className="relative isolate grid place-items-center" style={{ width: size, height: size, transform: "translateZ(0)" }}>
+    <div className="relative grid place-items-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
-        <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" style={{ stroke: "rgb(var(--line) / 0.07)" }} strokeWidth={stroke} />
-        {/* Glow drawn as a wide, faint stroke: a CSS filter (drop-shadow) here made
-            Android Chrome paint an opaque square behind the ring inside glass cards. */}
-        {[
-          { width: glow, opacity: 0.22 },
-          { width: stroke, opacity: 1 },
-        ].map((layer, i) => (
-          <motion.circle
-            key={i}
-            cx={size / 2}
-            cy={size / 2}
-            r={r}
-            fill="none"
-            stroke={color}
-            strokeOpacity={layer.opacity}
-            strokeWidth={layer.width}
-            strokeLinecap="round"
-            strokeDasharray={c}
-            initial={{ strokeDashoffset: c }}
-            animate={{ strokeDashoffset: c * (1 - v) }}
-            transition={{ duration: 1.1, ease: [0.2, 0.8, 0.2, 1] }}
-          />
-        ))}
-        </g>
+        <circle cx={half} cy={half} r={r} fill="none" style={{ stroke: "rgb(var(--line) / 0.07)" }} strokeWidth={stroke} />
+        {v > 0 && (
+          <g transform={`rotate(-90 ${half} ${half})`} fill="none" stroke={color} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v)}>
+            {/* soft glow as a wide, faint stroke (no CSS filter) */}
+            <circle cx={half} cy={half} r={r} strokeWidth={glow} strokeOpacity={0.22} />
+            <circle cx={half} cy={half} r={r} strokeWidth={stroke} />
+          </g>
+        )}
       </svg>
       <div className="absolute inset-0 grid place-items-center">{children}</div>
     </div>
