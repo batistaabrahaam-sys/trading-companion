@@ -40,6 +40,7 @@ export const emptyTask = (day: string | null): TaskDraft => ({
 
 export function TaskForm({ initial, categories, onSubmit, submitLabel }: { initial: TaskDraft; categories: string[]; onSubmit: (d: TaskDraft) => void; submitLabel: string }) {
   const [d, setD] = useState<TaskDraft>(initial);
+  const [dateKey, setDateKey] = useState(0);
   const set = <K extends keyof TaskDraft>(k: K, v: TaskDraft[K]) => setD((p) => ({ ...p, [k]: v }));
   const cats = Array.from(new Set([...TASK_CATEGORIES, ...categories]));
   const rType = d.recurrence.type;
@@ -122,9 +123,16 @@ export function TaskForm({ initial, categories, onSubmit, submitLabel }: { initi
         <Field label="Fecha límite" hint="Vacío = sin fecha">
           {/* phone date pickers (iOS Safari) have no way to clear the value: offer one */}
           <div className="flex gap-2">
-            <Input type="date" value={d.dueDate ?? ""} onChange={(e) => set("dueDate", e.target.value || null)} className="min-w-0 flex-1" />
+            <Input key={dateKey} type="date" value={d.dueDate ?? ""} onChange={(e) => set("dueDate", e.target.value || null)} className="min-w-0 flex-1" />
             {d.dueDate ? (
-              <Button type="button" variant="glass" onClick={() => set("dueDate", null)} aria-label="Quitar fecha límite">
+              <Button type="button" variant="glass" onClick={() => {
+                  // iOS Safari keeps showing a controlled date input's old value after value="":
+                  // close its picker and remount the input so it really renders empty.
+                  (document.activeElement as HTMLElement | null)?.blur();
+                  set("dueDate", null);
+                  setDateKey((k) => k + 1);
+                }}
+                aria-label="Quitar fecha límite">
                 <X /> Quitar
               </Button>
             ) : null}
