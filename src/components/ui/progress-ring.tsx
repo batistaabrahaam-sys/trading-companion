@@ -22,20 +22,28 @@ export function ProgressRing({
     <div className="relative grid place-items-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90 overflow-visible">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" style={{ stroke: "rgb(var(--line) / 0.07)" }} strokeWidth={stroke} />
-        <motion.circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke={color}
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={c}
-          initial={{ strokeDashoffset: c }}
-          animate={{ strokeDashoffset: c * (1 - v) }}
-          transition={{ duration: 1.1, ease: [0.2, 0.8, 0.2, 1] }}
-          style={{ filter: `drop-shadow(0 0 8px ${color})` }}
-        />
+        {/* Glow drawn as a wide, faint stroke: a CSS filter (drop-shadow) here made
+            Android Chrome paint an opaque square behind the ring inside glass cards. */}
+        {[
+          { width: stroke + 6, opacity: 0.22 },
+          { width: stroke, opacity: 1 },
+        ].map((layer, i) => (
+          <motion.circle
+            key={i}
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke={color}
+            strokeOpacity={layer.opacity}
+            strokeWidth={layer.width}
+            strokeLinecap="round"
+            strokeDasharray={c}
+            initial={{ strokeDashoffset: c }}
+            animate={{ strokeDashoffset: c * (1 - v) }}
+            transition={{ duration: 1.1, ease: [0.2, 0.8, 0.2, 1] }}
+          />
+        ))}
       </svg>
       <div className="absolute inset-0 grid place-items-center">{children}</div>
     </div>
