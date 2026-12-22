@@ -11,11 +11,11 @@ import { Button } from "@/components/ui/button";
 import { CURRENT_UPDATE, UPDATES } from "@/lib/updates";
 import { cn } from "@/lib/utils";
 
-/** Shows the card once per release, on the home page and never over the welcome tour. */
+/** Shows the card once per release, on the home page and never over the welcome tour. Ids sort by date, so a withdrawn release does not bring an older card back. */
 export function WhatsNewHost() {
   const hydrated = useHydrated();
   const pathname = usePathname();
-  const pending = useAppStore((s) => s.settings.tourDone && s.settings.seenUpdate !== CURRENT_UPDATE);
+  const pending = useAppStore((s) => s.settings.tourDone && s.settings.seenUpdate < CURRENT_UPDATE);
   const setSettings = useAppStore((s) => s.setSettings);
   return <WhatsNewCard open={hydrated && pending && pathname === "/app"} onClose={() => setSettings({ seenUpdate: CURRENT_UPDATE })} />;
 }

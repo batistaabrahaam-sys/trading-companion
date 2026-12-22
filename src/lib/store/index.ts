@@ -15,7 +15,6 @@ import {
 } from "@/types/domain";
 import { browserTimezone, dayKey } from "@/lib/time";
 import { counterPatch, countOn, isCounter, isDoneOn, isRecurring, isWeekly, targetOf, weekCheckDay, withCompletion } from "./task-logic";
-import { DEFAULT_CAR, normalizeCar } from "@/lib/car/look";
 import { DEFAULT_WATER, normalizeWater, patchWater } from "@/lib/gym/water";
 import { DEFAULT_APPEARANCE, DEFAULT_MONTHLY, DEFAULT_TRADING, normalizeAppearance, normalizeMonthly, normalizeTheme, normalizeTrading } from "@/lib/appearance";
 import { defaultWidgetStudio, normalizeWidgetStudio } from "@/lib/widgets/config";
@@ -68,7 +67,6 @@ export const defaultSettings = (): Settings => ({
   monthly: DEFAULT_MONTHLY,
   trading: DEFAULT_TRADING,
   water: DEFAULT_WATER,
-  car: DEFAULT_CAR,
   seenUpdate: "",
   appearance: DEFAULT_APPEARANCE,
   updatedAt: new Date(0).toISOString(),
@@ -221,7 +219,6 @@ export const useAppStore = create<AppState>()(
             ...s.settings,
             ...patch,
             ...(patch.appearance ? { appearance: normalizeAppearance(patch.appearance) } : {}),
-            ...(patch.car ? { car: normalizeCar(patch.car) } : {}),
             ...(patch.water ? { water: normalizeWater(patch.water) } : {}),
             ...(patch.trading ? { trading: normalizeTrading(patch.trading) } : {}),
             ...(patch.widgetStudio ? { widgetStudio: normalizeWidgetStudio(patch.widgetStudio) } : {}),
@@ -257,7 +254,6 @@ export const useAppStore = create<AppState>()(
               monthly: normalizeMonthly(next.monthly),
               trading: normalizeTrading(next.trading),
               water: normalizeWater(next.water),
-              car: normalizeCar(next.car),
               appearance: normalizeAppearance(next.appearance),
             },
           };
@@ -384,7 +380,6 @@ export const useAppStore = create<AppState>()(
         settings.monthly = normalizeMonthly(settings.monthly);
         settings.trading = normalizeTrading(settings.trading);
         settings.water = normalizeWater(settings.water);
-        settings.car = normalizeCar(settings.car);
         settings.appearance = normalizeAppearance(settings.appearance);
         settings.theme = normalizeTheme(settings.theme);
         return { ...current, ...p, settings, pending: { ...emptyPending(), ...(p.pending ?? {}) } };

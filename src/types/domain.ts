@@ -373,8 +373,6 @@ export interface Settings {
   trading: TradingLog;
   /** Gym Zone: water drunk per day and the daily goal */
   water: WaterLog;
-  /** 3D car card of the home page */
-  car: CarSettings;
   /** id of the last "Novedades" card the user closed (synced, so it shows once) */
   seenUpdate: string;
   /** Backgrounds, cards and colors */
@@ -387,17 +385,6 @@ export interface TradingLog {
   days: ISODate[];
   /** days the user wants to trade per month; null = no goal yet */
   goal: number | null;
-}
-
-export interface CarSettings {
-  visible: boolean;
-  /** colors "#rrggbb" */
-  paint: string;
-  wheels: string;
-  calipers: string;
-  finish: "gloss" | "metallic" | "matte";
-  /** turn by itself */
-  spin: boolean;
 }
 
 export interface WaterLog {

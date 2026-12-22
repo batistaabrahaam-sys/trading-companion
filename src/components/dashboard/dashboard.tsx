@@ -21,9 +21,6 @@ import type { WidgetId } from "@/types/domain";
 import { Button } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/ui/panel";
 import { WidgetEditContext } from "./edit-context";
-import { CarPanel } from "@/components/car/car-panel";
-import { CAR_NAME } from "@/lib/car/look";
-import { cn } from "@/lib/utils";
 import { DashboardHero, DashboardTopbar, MonthPanel, RulePanel } from "./hero";
 import { ActivityWidget } from "./widgets/activity";
 import { NextSessionWidget } from "./widgets/next-session";
@@ -74,7 +71,6 @@ function SortableWidget({ id, editing, onHide, index }: { id: WidgetId; editing:
 export function Dashboard() {
   const hydrated = useHydrated();
   const widgets = useAppStore((s) => s.settings.widgets);
-  const car = useAppStore((s) => s.settings.car);
   const setSettings = useAppStore((s) => s.setSettings);
   const [editing, setEditing] = useState(false);
 
@@ -103,26 +99,14 @@ export function Dashboard() {
   return (
     <div>
       <DashboardTopbar />
-      {/* with the car there are four blocks: one row only on wide screens, the greeting on its own row before that */}
-      <div
-        className={cn(
-          "mb-8 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0",
-          car.visible && "2xl:grid-cols-[minmax(0,0.62fr)_minmax(0,1.08fr)_minmax(0,0.92fr)_minmax(0,0.72fr)]",
-        )}
-        data-tour="dashboard"
-      >
-        <div className={car.visible ? "md:col-span-2 xl:col-span-3 2xl:col-span-1" : "md:col-span-2 xl:col-span-1"}>
+      <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12" data-tour="dashboard">
+        <div className="md:col-span-2 xl:col-span-4">
           <DashboardHero />
         </div>
-        <div>
+        <div className="xl:col-span-4">
           <MonthPanel />
         </div>
-        {car.visible && (
-          <div>
-            <CarPanel editing={editing} />
-          </div>
-        )}
-        <div className={car.visible ? "md:col-span-2 xl:col-span-1" : undefined}>
+        <div className="md:col-span-1 xl:col-span-4">
           <RulePanel />
         </div>
       </div>
@@ -144,14 +128,9 @@ export function Dashboard() {
         </div>
       </div>
 
-      {editing && (hidden.length > 0 || !car.visible) && (
+      {editing && hidden.length > 0 && (
         <div className="glass mb-4 flex flex-wrap items-center gap-2 p-3">
           <span className="mr-1 text-xs text-muted">Añadir al inicio:</span>
-          {!car.visible && (
-            <button onClick={() => setSettings({ car: { ...car, visible: true } })} className="inline-flex h-7 items-center gap-1.5 rounded-full border border-white/10 px-3 text-xs hover:border-accent/50 hover:text-accent">
-              <Eye className="size-3.5" /> {CAR_NAME}
-            </button>
-          )}
           {hidden.map((w) => (
             <button key={w.id} onClick={() => setVisible(w.id, true)} className="inline-flex h-7 items-center gap-1.5 rounded-full border border-white/10 px-3 text-xs hover:border-accent/50 hover:text-accent">
               <Eye className="size-3.5" /> {WIDGET_META[w.id].label}

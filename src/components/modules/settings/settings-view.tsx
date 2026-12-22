@@ -21,8 +21,6 @@ import { Segmented } from "@/components/ui/segmented";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { WIDGET_META } from "@/components/dashboard/dashboard";
 import { WhatsNewButton } from "@/components/onboarding/whats-new";
-import { CarCredit } from "@/components/car/car-panel";
-import { CAR_NAME } from "@/lib/car/look";
 import { AppearanceLinkCard } from "./appearance-link";
 import { cn } from "@/lib/utils";
 import { COLLECTIONS } from "@/types/domain";
@@ -152,13 +150,6 @@ export function SettingsView() {
         <GlassPanel>
           <PanelHeader title="Widgets del inicio" icon={<LayoutGrid />} subtitle="Visibilidad y orden en «Tu día»" />
           <ul className="divide-y divide-white/5">
-            <li className="flex items-center gap-2 py-2">
-              <Switch checked={settings.car.visible} onCheckedChange={(v) => setSettings({ car: { ...settings.car, visible: v } })} aria-label={`Mostrar ${CAR_NAME}`} />
-              <div className="min-w-0 flex-1">
-                <p className={cn("text-sm", !settings.car.visible && "text-muted")}>{CAR_NAME} en 3D</p>
-                <CarCredit />
-              </div>
-            </li>
             {settings.widgets.map((w, i) => (
               <li key={w.id} className="flex items-center gap-2 py-2">
                 <Switch checked={w.visible} onCheckedChange={(v) => setSettings({ widgets: settings.widgets.map((x) => (x.id === w.id ? { ...x, visible: v } : x)) })} aria-label={`Mostrar ${WIDGET_META[w.id].label}`} />
