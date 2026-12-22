@@ -25,11 +25,14 @@ export const AREA_LABEL: Record<ProgressArea, string> = {
 
 export const AREA_HELP: Record<ProgressArea, string> = {
   tasks: "Tareas completadas sobre las que tocaban en el mes (recurrentes por día, semanales una vez por semana, puntuales con fecha y las pendientes sin fecha). Las suspendidas no cuentan. El pin del mes sale de las tareas completadas: 3 Bronce, 5 Plata, 7 Oro, 10 Diamante.",
-  goals: "Objetivos diarios cumplidos sobre los que te pusiste.",
+  goals: "Objetivos diarios cumplidos sobre los que te pusiste. Es solo informativo: no sube ni baja el porcentaje del mes.",
   gym: "Días entrenados frente a tu meta semanal. El pin es el de Gym Zone.",
   reading: "Días con al menos 1 minuto de lectura medida frente a tu meta semanal.",
   journal: "Días con recap escrito frente a los días de mercado del mes.",
 };
+
+/** Daily goals are shown but never move the month's score: setting one must not cost anything. */
+export const countsInScore = (id: ProgressArea) => id !== "goals";
 
 export interface AreaResult {
   id: ProgressArea;
@@ -45,7 +48,7 @@ export interface AreaResult {
 export interface MonthResult {
   month: MonthKey;
   current: boolean;
-  /** average of the areas that apply, null when none applies */
+  /** average of the areas that apply (daily goals never do), null when none applies */
   score: number | null;
   /** pin of the month: earned by tasks completed (3 Bronce, 5 Plata, 7 Oro, 10 Diamante) */
   pin: PinTier | null;
@@ -127,7 +130,7 @@ export function computeMonth(input: MonthlyInput, m: MonthKey): MonthResult {
   const taskStats = tasksArea(input.tasks, m, days, today, input.tz, input.weekStartsOn);
 
   for (const id of PROGRESS_AREAS) {
-    if (!settings.areas[id]) continue;
+    if (countsInScore(id) && !settings.areas[id]) continue;
     let done = 0,
       total = 0,
       detail = "",
@@ -180,7 +183,7 @@ export function computeMonth(input: MonthlyInput, m: MonthKey): MonthResult {
     areas.push({ id, label: AREA_LABEL[id], score, done, total, detail: detail || "Sin datos todavía", pin: pin !== undefined ? pin : pinForScore(score) });
   }
 
-  const scored = areas.filter((a) => a.score != null);
+  const scored = areas.filter((a) => countsInScore(a.id) && a.score != null);
   const score = scored.length ? scored.reduce((s, a) => s + a.score!, 0) / scored.length : null;
   return { month: m, current: m === monthOf(today), score, pin: pinForTasks(taskStats.done), tasksDone: taskStats.done, areas, daysElapsed: days.length, daysInMonth };
 }

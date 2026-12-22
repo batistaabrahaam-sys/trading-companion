@@ -6,7 +6,7 @@ import { Award, BookOpen, ChevronLeft, ChevronRight, Dumbbell, Info, ListChecks,
 import { useAppStore } from "@/lib/store";
 import { useHydrated } from "@/lib/store/hooks";
 import { useMonthlyProgress } from "@/lib/progress/use-monthly";
-import { AREA_HELP, type AreaResult, type MonthResult } from "@/lib/progress/monthly";
+import { countsInScore, AREA_HELP, type AreaResult, type MonthResult } from "@/lib/progress/monthly";
 import { PIN_META, monthLabel, nextTaskPin } from "@/lib/progress/pins";
 import { PROGRESS_AREAS } from "@/lib/appearance";
 import type { ProgressArea } from "@/types/domain";
@@ -140,7 +140,7 @@ function MonthHero({ month }: { month: MonthResult }) {
             {month.current ? `En curso · ${left === 0 ? "último día" : `quedan ${left} ${left === 1 ? "día" : "días"}`}` : "Mes cerrado: este pin ya es tuyo."}
           </p>
           {month.score == null ? (
-            <p className="mt-3 text-sm text-muted">Aún no hay nada que medir este mes. Completa tareas, objetivos, entrenamientos, lectura o recaps.</p>
+            <p className="mt-3 text-sm text-muted">Aún no hay nada que medir este mes. Completa tareas, entrenamientos, lectura o recaps.</p>
           ) : null}
           {month.current && (
             <p className="mt-3 text-sm">
@@ -190,7 +190,7 @@ function AreaCard({ area, index }: { area: AreaResult; index: number }) {
       </header>
       <div className="flex items-end justify-between gap-2">
         <span className="font-display text-3xl font-semibold tabular-nums">{pct(area.score)}</span>
-        <span className="text-[11px] text-muted">{area.pin ? `Pin ${PIN_META[area.pin].name}${area.id === "gym" ? " (Gym Zone)" : ""}` : area.score == null ? "No cuenta este mes" : "Sin pin aún"}</span>
+        <span className="text-right text-[11px] text-muted">{!countsInScore(area.id) ? "No afecta al % del mes" : area.pin ? `Pin ${PIN_META[area.pin].name}${area.id === "gym" ? " (Gym Zone)" : ""}` : area.score == null ? "No cuenta este mes" : "Sin pin aún"}</span>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-white/8" role="progressbar" aria-valuenow={Math.round((area.score ?? 0) * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={`Progreso de ${area.label}`}>
         <motion.div className="h-full rounded-full bg-accent" initial={{ width: 0 }} animate={{ width: `${(area.score ?? 0) * 100}%` }} transition={{ duration: 0.8, ease: [0.2, 0.8, 0.2, 1] }} />
@@ -261,7 +261,7 @@ function ProgressSettings() {
     <GlassPanel>
       <PanelHeader title="Qué cuenta en tu progreso" subtitle="Se aplica a todos los meses" icon={<Settings2 />} />
       <ul className="space-y-2.5">
-        {PROGRESS_AREAS.map((id) => {
+        {PROGRESS_AREAS.filter(countsInScore).map((id) => {
           const Icon = AREA_ICON[id];
           return (
             <li key={id} className="flex items-center gap-3 text-sm">
@@ -295,7 +295,7 @@ function ProgressSettings() {
         </label>
       </div>
       <p className="mt-3 text-[11px] text-muted">
-        Pines por porcentaje: Bronce 25% · Plata 45% · Oro 65% · Platino 80% · Diamante 90% · Élite 97%. Un área sin nada que medir en el mes no cuenta.
+        Pines por porcentaje: Bronce 25% · Plata 45% · Oro 65% · Platino 80% · Diamante 90% · Élite 97%. Un área sin nada que medir en el mes no cuenta. Los objetivos diarios nunca cambian el porcentaje del mes.
       </p>
     </GlassPanel>
   );

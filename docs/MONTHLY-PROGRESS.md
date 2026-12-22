@@ -9,7 +9,7 @@ progreso de cualquier mes se recalcula a partir de los mismos datos, así que es
 | Área | Cómo se mide |
 |---|---|
 | Tareas | Completadas sobre las que tocaban: recurrentes por cada día transcurrido desde su creación, puntuales completadas en el mes y puntuales con fecha del mes aún abiertas. Las suspendidas no cuentan. |
-| Objetivos diarios | Objetivos cumplidos sobre los que pusiste en el mes. |
+| Objetivos diarios | Objetivos cumplidos sobre los que pusiste en el mes. Informativo: nunca cambia el porcentaje del mes. |
 | Gym | Días entrenados frente a tu meta semanal (3 por defecto). El pin del área es el pin mensual de Gym Zone. |
 | Lectura | Días con al menos 1 minuto de lectura medida en Book Companion frente a tu meta semanal (4 por defecto). |
 | Diario de trading | Días con recap frente a los días de mercado del mes (según tus sesiones; lunes a viernes si no hay). |
