@@ -61,6 +61,15 @@ o intensa), todos opcionales. Se guarda en el mismo jsonb (`exercises[].cardio`)
 necesita migración. El catálogo sugiere correr, cinta, caminar, bicicleta, elíptica, remo,
 natación, saltar la cuerda, escaladora y HIIT.
 
+### Agua (`src/lib/gym/water.ts`)
+
+Se guarda en `settings.water` (sin migración; últimos 60 días). Meta = base + calor.
+
+- Base: referencia EFSA para adultos (2,5 L hombre, 2 L mujer) o la cantidad propia (1 a 5 L).
+- Calor: +100 ml por cada grado sobre 25 °C, hasta +1,5 L. Es una regla propia, no una cifra oficial.
+- Temperatura: escrita a mano o la sensación térmica máxima del día en Open-Meteo. La ubicación se
+  redondea a 0,1° y se guarda sólo en el dispositivo (`tc-water-place`).
+
 ### Progresión (`src/lib/gym/progress.ts`)
 
 Todo se calcula de forma determinista a partir de los registros, así que es igual en todos los

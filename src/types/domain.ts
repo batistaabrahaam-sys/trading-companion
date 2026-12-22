@@ -371,6 +371,8 @@ export interface Settings {
   monthly: MonthlySettings;
   /** Days traded and the monthly goal */
   trading: TradingLog;
+  /** Gym Zone: water drunk per day and the daily goal */
+  water: WaterLog;
   /** id of the last "Novedades" card the user closed (synced, so it shows once) */
   seenUpdate: string;
   /** Backgrounds, cards and colors */
@@ -383,6 +385,14 @@ export interface TradingLog {
   days: ISODate[];
   /** days the user wants to trade per month; null = no goal yet */
   goal: number | null;
+}
+
+export interface WaterLog {
+  /** daily base: reference for a man or a woman, or the user's own amount */
+  base: "man" | "woman" | "own";
+  ownMl: number;
+  /** per day: ml drunk, the goal that day had and its maximum temperature (°C) when known */
+  days: Record<ISODate, { ml: number; goal: number; temp: number | null }>;
 }
 
 export type ProgressArea = "tasks" | "goals" | "gym" | "reading" | "journal";

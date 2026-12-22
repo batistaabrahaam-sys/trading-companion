@@ -4,6 +4,7 @@ import { fromRow } from "@/lib/sync/mapping";
 import { buildSnapshot } from "@/lib/widgets/snapshot";
 import { defaultWidgetStudio, normalizeWidgetStudio } from "@/lib/widgets/config";
 import type { Note, Rule, Settings, Task, TradingSession } from "@/types/domain";
+import { DEFAULT_WATER } from "@/lib/gym/water";
 import { DEFAULT_APPEARANCE, DEFAULT_MONTHLY, DEFAULT_TRADING } from "@/lib/appearance";
 
 /**
@@ -62,6 +63,7 @@ export async function GET(req: Request) {
       bookReader: { zoom: 1, fontScale: 100, theme: "dark" },
       monthly: DEFAULT_MONTHLY,
       trading: DEFAULT_TRADING,
+      water: DEFAULT_WATER,
       seenUpdate: "",
       appearance: DEFAULT_APPEARANCE,
       updatedAt: new Date(0).toISOString(),

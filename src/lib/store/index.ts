@@ -15,6 +15,7 @@ import {
 } from "@/types/domain";
 import { browserTimezone, dayKey } from "@/lib/time";
 import { counterPatch, countOn, isCounter, isDoneOn, isRecurring, isWeekly, targetOf, weekCheckDay, withCompletion } from "./task-logic";
+import { DEFAULT_WATER, normalizeWater, patchWater } from "@/lib/gym/water";
 import { DEFAULT_APPEARANCE, DEFAULT_MONTHLY, DEFAULT_TRADING, normalizeAppearance, normalizeMonthly, normalizeTheme, normalizeTrading } from "@/lib/appearance";
 import { defaultWidgetStudio, normalizeWidgetStudio } from "@/lib/widgets/config";
 
@@ -65,6 +66,7 @@ export const defaultSettings = (): Settings => ({
   bookReader: { zoom: 1, fontScale: 100, theme: "dark" },
   monthly: DEFAULT_MONTHLY,
   trading: DEFAULT_TRADING,
+  water: DEFAULT_WATER,
   seenUpdate: "",
   appearance: DEFAULT_APPEARANCE,
   updatedAt: new Date(0).toISOString(),
@@ -112,6 +114,8 @@ export interface AppState extends Tables {
   setTaskState: (id: ID, day: ISODate, state: TaskState) => void;
   /** Marks or unmarks a calendar day as traded. */
   toggleTradedDay: (day: ISODate) => void;
+  /** Adds water to a day or changes its temperature or the base goal. */
+  patchWater: (day: ISODate, patch: Parameters<typeof patchWater>[2]) => void;
   toggleSessionItem: (sessionId: ID, itemId: ID, day: ISODate) => void;
 }
 
@@ -215,6 +219,7 @@ export const useAppStore = create<AppState>()(
             ...s.settings,
             ...patch,
             ...(patch.appearance ? { appearance: normalizeAppearance(patch.appearance) } : {}),
+            ...(patch.water ? { water: normalizeWater(patch.water) } : {}),
             ...(patch.trading ? { trading: normalizeTrading(patch.trading) } : {}),
             ...(patch.widgetStudio ? { widgetStudio: normalizeWidgetStudio(patch.widgetStudio) } : {}),
             updatedAt: nowISO(),
@@ -248,6 +253,7 @@ export const useAppStore = create<AppState>()(
               widgetStudio: normalizeWidgetStudio(next.widgetStudio),
               monthly: normalizeMonthly(next.monthly),
               trading: normalizeTrading(next.trading),
+              water: normalizeWater(next.water),
               appearance: normalizeAppearance(next.appearance),
             },
           };
@@ -315,6 +321,8 @@ export const useAppStore = create<AppState>()(
         get().update("tasks", id, counterPatch(task, day, countOn(task, day, ws) + delta, nowISO(), ws));
       },
 
+      patchWater: (day, patch) => get().setSettings({ water: patchWater(get().settings.water, day, patch) }),
+
       toggleTradedDay: (day) => {
         const { trading } = get().settings;
         const days = trading.days.includes(day) ? trading.days.filter((d) => d !== day) : [...trading.days, day];
@@ -371,6 +379,7 @@ export const useAppStore = create<AppState>()(
         settings.widgetStudio = normalizeWidgetStudio(settings.widgetStudio);
         settings.monthly = normalizeMonthly(settings.monthly);
         settings.trading = normalizeTrading(settings.trading);
+        settings.water = normalizeWater(settings.water);
         settings.appearance = normalizeAppearance(settings.appearance);
         settings.theme = normalizeTheme(settings.theme);
         return { ...current, ...p, settings, pending: { ...emptyPending(), ...(p.pending ?? {}) } };

@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2026-12-21";
+export const CURRENT_UPDATE = "2026-12-22";
 
 export interface UpdateItem {
   title: string;
@@ -14,6 +14,14 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    title: "Tu agua de cada día",
+    body: "Registra los litros que bebes en Gym Zone. Tu meta sube sola los días de calor.",
+    image: "/updates/water.webp",
+    alt: "Anillo con los litros de agua de hoy y botones para añadir",
+    href: "/app/gym",
+    cta: "Registrar agua",
+  },
   {
     title: "Hábitos una vez por semana",
     body: "Un hábito semanal se marca una sola vez cada semana, el día que quieras. También puedes marcar semanas anteriores, y la Revisión semanal muestra tu evolución.",

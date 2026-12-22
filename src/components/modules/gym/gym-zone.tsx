@@ -23,6 +23,7 @@ import { WorkoutEditor, type EditorSeed } from "./workout-editor";
 import { GoalDialog } from "./goal-dialog";
 import { ShareProgressButton } from "@/components/modules/progress/share-dialog";
 import { useMonthlyProgress } from "@/lib/progress/use-monthly";
+import { WaterCard } from "./water-card";
 import { TargetDialog } from "./target-dialog";
 import { gymMonthTarget } from "@/lib/appearance";
 import { Celebration, type CelebrationData } from "./celebration";
@@ -249,6 +250,8 @@ function Dashboard({
       </GlassPanel>
 
       {/* stat tiles */}
+      <WaterCard today={today} />
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile icon={<Dumbbell />} label="Entrenamientos" value={stats.workouts} />
         <Tile icon={<ClipboardList />} label="Series registradas" value={stats.sets} />
