@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2026-12-22";
+export const CURRENT_UPDATE = "2026-12-22b";
 
 export interface UpdateItem {
   title: string;
@@ -14,6 +14,14 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    title: "Tu GT3 RS en 3D",
+    body: "Da vueltas en Inicio y puedes girarlo con el dedo. Cambia el color de la carrocería, los rines y las pinzas, o elige acabado mate o metalizado.",
+    image: "/updates/car.webp",
+    alt: "GT3 RS en 3D dentro de una tarjeta de Inicio",
+    href: "/app",
+    cta: "Ver mi auto",
+  },
   {
     title: "Tu agua de cada día",
     body: "Registra los litros que bebes en Gym Zone. Tu meta sube sola los días de calor.",

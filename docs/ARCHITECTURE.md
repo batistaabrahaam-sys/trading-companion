@@ -115,3 +115,13 @@ esqueletos, nunca datos distintos a los del cliente. Fechas/horas "ahora" sólo 
 
 ## 7. Etapas
 1 Planificación · 2 Diseño visual · 3 Funcionalidades · 4 Supabase · 5 IA · 6 PWA · 7 Pruebas
+
+## Auto 3D de Inicio
+
+- Tarjeta: `src/components/car/car-panel.tsx` (incluye «Personalizar»). Datos en `settings.car`, sin migración.
+- Escena: `src/lib/car/scene.ts` (three.js). Se carga con `dynamic(..., { ssr: false })` para que three.js no
+  entre en el bundle del Worker. Sólo dibuja cuando está en pantalla; sin WebGL se muestra una foto.
+- Modelo: `public/models/gt3-rs.glb`, reducido de 19 MB a 2 MB. Se simplificaron interior, motor y llantas; la
+  carrocería no, porque se deforman los reflejos. La sombra del suelo es `gt3-rs-ground.webp`.
+- Las piezas que se pintan se buscan por nombre de material (`PART` en `scene.ts`).
+- Licencia CC BY 4.0: el crédito al autor debe seguir visible (`CarCredit`).

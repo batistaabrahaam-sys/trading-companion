@@ -111,7 +111,7 @@ export function DashboardHero() {
     <section className="relative overflow-hidden py-2 sm:py-4">
       <Waves />
       <div className="relative">
-        <h1 className="font-display text-[2rem] leading-tight font-semibold tracking-tight sm:text-5xl sm:leading-[1.08] xl:text-[2.75rem]">
+        <h1 className="font-display text-[2rem] leading-tight font-semibold tracking-tight sm:text-5xl sm:leading-[1.08] xl:text-[2.75rem] [overflow-wrap:anywhere]">
           {name ? (
             <>
               Hola, <span className="text-glow">{name}</span>
