@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // Cloudflare (OpenNext) build output
     ".open-next/**",
     ".wrangler/**",
+    // Standalone browser game: plain scripts plus a vendored library
+    "games/**",
   ]),
 ]);
 
