@@ -30,9 +30,9 @@ export function snapshotNow(): WidgetSnapshot {
   return buildSnapshot({
     settings: s.settings,
     tasks: alive(s.tasks),
-    rules: alive(s.rules),
+    rules: s.settings.showTrading ? alive(s.rules) : [],
     notes: alive(s.notes),
-    sessions: alive(s.sessions),
+    sessions: s.settings.showTrading ? alive(s.sessions) : [],
     focus: focusView(getFocusTimer(), s.settings.focusMinutes, now.getTime()),
     now,
   });

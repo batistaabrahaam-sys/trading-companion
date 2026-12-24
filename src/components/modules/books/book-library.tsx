@@ -11,7 +11,7 @@ import { Input, Select } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { useCollection, useHydrated } from "@/lib/store/hooks";
+import { useCollection, useHydrated, useShowTrading } from "@/lib/store/hooks";
 import { norm } from "@/lib/knowledge/text";
 import { CATEGORIES, CATEGORY_LABEL, fmtDuration } from "@/lib/books/text";
 import { deleteBook, syncBookFiles, updateBook, type DraftFields } from "@/lib/books/actions";
@@ -31,6 +31,7 @@ type StatusFilter = "all" | BookStatus;
 const byRecent = (a: Book, b: Book) => (b.lastOpenedAt ?? b.createdAt).localeCompare(a.lastOpenedAt ?? a.createdAt);
 
 export function BookLibrary() {
+  const trading = useShowTrading();
   const hydrated = useHydrated();
   const books = useCollection("books");
   const notes = useCollection("bookNotes");
@@ -99,7 +100,7 @@ export function BookLibrary() {
           </span>
           <div className="min-w-0">
             <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Book Companion</h1>
-            <p className="text-sm text-muted">Lee, aprende y profundiza en los conceptos del trading</p>
+            <p className="text-sm text-muted">{trading ? "Lee, aprende y profundiza en los conceptos del trading" : "Lee, aprende y guarda tus notas"}</p>
           </div>
         </div>
         <Button variant="primary" onClick={() => setImportOpen(true)} className="self-start sm:self-auto">

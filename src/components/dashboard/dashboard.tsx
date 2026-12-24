@@ -16,7 +16,8 @@ import { CSS } from "@dnd-kit/utilities";
 import { motion } from "framer-motion";
 import { Check, LayoutDashboard, RotateCcw, Eye } from "lucide-react";
 import { useAppStore, defaultWidgetLayout } from "@/lib/store";
-import { useHydrated } from "@/lib/store/hooks";
+import { TRADING_WIDGETS } from "@/lib/trading-mode";
+import { useHydrated, useShowTrading } from "@/lib/store/hooks";
 import type { WidgetId } from "@/types/domain";
 import { Button } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/ui/panel";
@@ -71,11 +72,13 @@ function SortableWidget({ id, editing, onHide, index }: { id: WidgetId; editing:
 export function Dashboard() {
   const hydrated = useHydrated();
   const widgets = useAppStore((s) => s.settings.widgets);
+  const trading = useShowTrading();
   const setSettings = useAppStore((s) => s.setSettings);
   const [editing, setEditing] = useState(false);
 
-  const visible = useMemo(() => widgets.filter((w) => w.visible).map((w) => w.id), [widgets]);
-  const hidden = widgets.filter((w) => !w.visible);
+  const offered = useMemo(() => (trading ? widgets : widgets.filter((w) => !TRADING_WIDGETS.includes(w.id))), [widgets, trading]);
+  const visible = useMemo(() => offered.filter((w) => w.visible).map((w) => w.id), [offered]);
+  const hidden = offered.filter((w) => !w.visible);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -100,21 +103,23 @@ export function Dashboard() {
     <div>
       <DashboardTopbar />
       <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12" data-tour="dashboard">
-        <div className="md:col-span-2 xl:col-span-4">
+        <div className={trading ? "md:col-span-2 xl:col-span-4" : "md:col-span-2 xl:col-span-7"}>
           <DashboardHero />
         </div>
-        <div className="xl:col-span-4">
+        <div className={trading ? "xl:col-span-4" : "md:col-span-2 xl:col-span-5"}>
           <MonthPanel />
         </div>
-        <div className="md:col-span-1 xl:col-span-4">
-          <RulePanel />
-        </div>
+        {trading && (
+          <div className="md:col-span-1 xl:col-span-4">
+            <RulePanel />
+          </div>
+        )}
       </div>
 
       <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="font-display text-[15px] font-semibold">Tu día</h2>
-          <p className="text-xs text-muted">{editing ? "Arrastra desde el asa para reordenar. Oculta lo que no uses." : "Próxima sesión, tareas y actividad. Personalízalo con «Organizar»."}</p>
+          <p className="text-xs text-muted">{editing ? "Arrastra desde el asa para reordenar. Oculta lo que no uses." : trading ? "Próxima sesión, tareas y actividad. Personalízalo con «Organizar»." : "Tareas y actividad. Personalízalo con «Organizar»."}</p>
         </div>
         <div className="flex gap-2">
           {editing && (

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CalendarDays, Zap, Plus, ArrowRight, ShieldCheck, Target, ListChecks, Trophy } from "lucide-react";
 import { useAppStore } from "@/lib/store";
-import { useCollection, useNow, ruleOfDay, tasksForDay, isDoneOn } from "@/lib/store/hooks";
+import { useCollection, useNow, ruleOfDay, tasksForDay, isDoneOn, useShowTrading } from "@/lib/store/hooks";
 import { dayKey, formatCountdown, hourInTz } from "@/lib/time";
 import { useMonthlyProgress } from "@/lib/progress/use-monthly";
 import { PIN_META, monthLabel, nextTaskPin } from "@/lib/progress/pins";
@@ -104,6 +104,7 @@ function Waves() {
 }
 
 export function DashboardHero() {
+  const trading = useShowTrading();
   const name = useAppStore((s) => s.settings.displayName);
   const tz = useAppStore((s) => s.settings.timezone);
   const now = useNow(60_000);
@@ -122,7 +123,7 @@ export function DashboardHero() {
             "Hola"
           )}
         </h1>
-        <p className="mt-2 max-w-2xl text-[15px] text-muted sm:text-lg xl:text-base">Tu centro de control de trading: organiza, enfócate y mejora cada día.</p>
+        <p className="mt-2 max-w-2xl text-[15px] text-muted sm:text-lg xl:text-base">{trading ? "Tu centro de control de trading: organiza, enfócate y mejora cada día." : "Tu centro de control: organiza, enfócate y mejora cada día."}</p>
       </div>
     </section>
   );

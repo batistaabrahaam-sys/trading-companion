@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Award, BookOpen, ChevronLeft, ChevronRight, Dumbbell, Info, ListChecks, NotebookPen, Settings2, Target, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
 import { useAppStore } from "@/lib/store";
-import { useHydrated } from "@/lib/store/hooks";
+import { useHydrated, useShowTrading } from "@/lib/store/hooks";
 import { useMonthlyProgress } from "@/lib/progress/use-monthly";
 import { countsInScore, AREA_HELP, type AreaResult, type MonthResult } from "@/lib/progress/monthly";
 import { PIN_META, monthLabel, nextTaskPin } from "@/lib/progress/pins";
@@ -140,7 +140,7 @@ function MonthHero({ month }: { month: MonthResult }) {
             {month.current ? `En curso · ${left === 0 ? "último día" : `quedan ${left} ${left === 1 ? "día" : "días"}`}` : "Mes cerrado: este pin ya es tuyo."}
           </p>
           {month.score == null ? (
-            <p className="mt-3 text-sm text-muted">Aún no hay nada que medir este mes. Completa tareas, entrenamientos, lectura o recaps.</p>
+            <p className="mt-3 text-sm text-muted">Aún no hay nada que medir este mes. Completa tareas, entrenamientos o lectura.</p>
           ) : null}
           {month.current && (
             <p className="mt-3 text-sm">
@@ -254,6 +254,7 @@ function MonthBars({ history, selected, onSelect }: { history: MonthResult[]; se
 }
 
 function ProgressSettings() {
+  const trading = useShowTrading();
   const monthly = useAppStore((s) => s.settings.monthly);
   const setSettings = useAppStore((s) => s.setSettings);
   const set = (patch: Partial<typeof monthly>) => setSettings({ monthly: { ...monthly, ...patch } });
@@ -261,7 +262,7 @@ function ProgressSettings() {
     <GlassPanel>
       <PanelHeader title="Qué cuenta en tu progreso" subtitle="Se aplica a todos los meses" icon={<Settings2 />} />
       <ul className="space-y-2.5">
-        {PROGRESS_AREAS.filter(countsInScore).map((id) => {
+        {PROGRESS_AREAS.filter((id) => countsInScore(id) && (trading || id !== "journal")).map((id) => {
           const Icon = AREA_ICON[id];
           return (
             <li key={id} className="flex items-center gap-3 text-sm">

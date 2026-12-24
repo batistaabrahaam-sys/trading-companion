@@ -57,7 +57,7 @@ function tick() {
     if (now.getTime() - at <= NOTE_LATE_MS) void notify(`Nota: ${noteTitle(n.content)}`, "Recordatorio de tus notas");
   }
 
-  for (const sess of alive(s.sessions)) {
+  for (const sess of s.settings.showTrading ? alive(s.sessions) : []) {
     if (!sess.enabled || sess.reminderMinutes == null) continue;
     const st = sessionState(sess, now);
     if (st.kind !== "upcoming") continue;

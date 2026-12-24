@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BrainCircuit, Loader2, Send, Trash2, Zap, AlertTriangle } from "lucide-react";
 import { useChat } from "@/lib/ai/chat";
-import { useHydrated } from "@/lib/store/hooks";
+import { useHydrated, useShowTrading } from "@/lib/store/hooks";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/ui/panel";
@@ -18,7 +18,10 @@ const SUGGESTIONS = [
   "Resume mi jornada y guárdala en el recap",
 ];
 
+const SUGGESTIONS_NO_TRADING = [SUGGESTIONS[0], "Crea una rutina de mañana con tres tareas", "Organiza mis notas con etiquetas", "Resume mi día"];
+
 export function CompanionView() {
+  const trading = useShowTrading();
   const hydrated = useHydrated();
   const messages = useChat((s) => s.messages);
   const pending = useChat((s) => s.pending);
@@ -44,7 +47,7 @@ export function CompanionView() {
       <PageHeader
         eyebrow="AI Companion"
         title="Tu copiloto de rutina"
-        description="Consulta tus tareas, reglas y notas; crea checklists y resume tu jornada. No da señales de trading."
+        description={trading ? "Consulta tus tareas, reglas y notas; crea checklists y resume tu jornada. No da señales de trading." : "Consulta tus tareas y notas, crea listas y resume tu día."}
         actions={
           messages.length > 0 && (
             <Button variant="ghost" size="sm" onClick={clear}>
@@ -69,7 +72,7 @@ export function CompanionView() {
                 <p className="mt-1 text-sm text-muted">Trabajo sólo con los datos que has guardado.</p>
               </div>
               <div className="flex max-w-2xl flex-wrap justify-center gap-2">
-                {SUGGESTIONS.map((s) => (
+                {(trading ? SUGGESTIONS : SUGGESTIONS_NO_TRADING).map((s) => (
                   <button key={s} onClick={() => submit(s)} className="glass !rounded-full px-3.5 py-2 text-xs text-fg/85 hover:border-accent/40 hover:text-fg">
                     {s}
                   </button>

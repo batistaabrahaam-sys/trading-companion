@@ -20,7 +20,7 @@ import {
   BookOpen,
 } from "lucide-react";
 import { useAppStore } from "@/lib/store";
-import { useCollection, useHydrated, useNow } from "@/lib/store/hooks";
+import { useCollection, useHydrated, useNow, useShowTrading } from "@/lib/store/hooks";
 import { useWidgetSnapshot } from "@/lib/widgets/use-snapshot";
 import { useWidgetActions } from "@/lib/widgets/actions";
 import { publishSnapshot, WIDGET_CACHE } from "@/lib/widgets/bridge";
@@ -77,6 +77,7 @@ function Capability({ ok, label, detail }: { ok: boolean | null; label: string; 
 }
 
 export function WidgetStudio() {
+  const trading = useShowTrading();
   const hydrated = useHydrated();
   const studio = useAppStore((s) => s.settings.widgetStudio);
   const setSettings = useAppStore((s) => s.setSettings);
@@ -127,7 +128,7 @@ export function WidgetStudio() {
       <PageHeader
         eyebrow="Ajustes"
         title="Widget Studio"
-        description="Lleva tu sesión, tareas, foco, reglas y notas a la pantalla de inicio o al escritorio, con tus datos reales."
+        description={`Lleva ${trading ? "tu sesión, tareas, foco, reglas y notas" : "tus tareas, foco y notas"} a la pantalla de inicio o al escritorio, con tus datos reales.`}
         actions={
           <Button asChild variant="ghost" size="sm">
             <Link href="/app/settings">
@@ -194,7 +195,7 @@ export function WidgetStudio() {
 
       {/* ----------------------------- widgets ----------------------------- */}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {STUDIO_KINDS.map((kind, i) => {
+        {STUDIO_KINDS.filter((k) => trading || (k !== "session" && k !== "rule")).map((kind, i) => {
           const cfg = studio[kind];
           const n = installedOn(kind);
           return (

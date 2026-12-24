@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2026-12-22";
+export const CURRENT_UPDATE = "2026-12-24";
 
 export interface UpdateItem {
   title: string;
@@ -14,6 +14,22 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    title: "¿No haces trading? Ocúltalo",
+    body: "Un interruptor en Configuración quita sesiones, reglas, recaps y todo lo de trading. Lo demás se queda, y tus datos no se borran.",
+    image: "/updates/mode.webp",
+    alt: "Inicio sin opciones de trading",
+    href: "/app/settings",
+    cta: "Ir a Configuración",
+  },
+  {
+    title: "Personas cerca, en desarrollo",
+    body: "Pronto podrás ver a quienes usan la app en tu zona. Ya puedes elegir si quieres aparecer. Por ahora no usamos tu ubicación.",
+    image: "/updates/nearby.webp",
+    alt: "Sección Personas cerca con el interruptor de ubicación",
+    href: "/app/nearby",
+    cta: "Ver la sección",
+  },
   {
     title: "Tu agua de cada día",
     body: "Registra los litros que bebes en Gym Zone. Tu meta sube sola los días de calor.",
@@ -45,13 +61,5 @@ export const UPDATES: UpdateItem[] = [
     alt: "Ajustes de brillo, color del texto y tipografía",
     href: "/app/settings/appearance",
     cta: "Personalizar",
-  },
-  {
-    title: "Comparte con tu propia foto",
-    body: "Tu resumen del mes o solo el del gym, con la foto que quieras de fondo y estilo Liquid Glass.",
-    image: "/updates/share.webp",
-    alt: "Tarjeta para compartir con estilo de vidrio",
-    href: "/app/progress",
-    cta: "Ir a Mi progreso",
   },
 ];

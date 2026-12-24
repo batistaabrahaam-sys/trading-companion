@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useAppStore } from "@/lib/store";
-import { useCollection, useToday } from "@/lib/store/hooks";
+import { useCollection, useShowTrading, useToday } from "@/lib/store/hooks";
 import { computeStats } from "@/lib/gym/progress";
 import { computeHistory, type MonthResult } from "./monthly";
 
@@ -18,12 +18,13 @@ export function useMonthlyProgress(): MonthResult[] | null {
   const tz = useAppStore((s) => s.settings.timezone);
   const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
   const settings = useAppStore((s) => s.settings.monthly);
+  const trading = useShowTrading();
   const today = useToday();
 
   return useMemo(() => {
     if (!today) return null;
     const gym = computeStats(workouts, gymGoals, today, weekStartsOn);
     const gymPins = new Map(gym.pinHistory.map((h) => [h.month, h.pin]));
-    return computeHistory({ tasks, goals, workouts, gymPins, books, recaps, sessions, tz, today, weekStartsOn, settings });
-  }, [tasks, goals, workouts, gymGoals, books, recaps, sessions, tz, weekStartsOn, settings, today]);
+    return computeHistory({ tasks, goals, workouts, gymPins, books, recaps, sessions, tz, today, weekStartsOn, settings: trading ? settings : { ...settings, areas: { ...settings.areas, journal: false } } });
+  }, [trading, tasks, goals, workouts, gymGoals, books, recaps, sessions, tz, weekStartsOn, settings, today]);
 }

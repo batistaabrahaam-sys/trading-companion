@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Bell, ChevronLeft, ChevronRight, Dumbbell, ListChecks, NotebookPen, Plus, StickyNote, Target, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/store";
-import { useCollection, useHydrated, useToday } from "@/lib/store/hooks";
+import { useCollection, useHydrated, useToday, useShowTrading } from "@/lib/store/hooks";
 import { buildCalendar, type DayItem, type DayItemKind } from "@/lib/calendar/day-items";
 import { addMonths, monthLabel, monthOf, monthStart } from "@/lib/progress/pins";
 import { addDaysKey, formatDayKey, weekdayOfKey } from "@/lib/time";
@@ -44,6 +44,7 @@ export function CalendarView() {
   const notes = useCollection("notes");
   const reminders = useCollection("reminders");
   const workouts = useCollection("gymWorkouts");
+  const trading = useShowTrading();
   const recaps = useCollection("recaps");
   const tz = useAppStore((s) => s.settings.timezone);
   const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
@@ -68,7 +69,7 @@ export function CalendarView() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Calendario" title="Tu calendario" description="Tareas, objetivos, recordatorios de notas, entrenamientos y trading de cada día." />
+      <PageHeader eyebrow="Calendario" title="Tu calendario" description={`Tareas, objetivos, recordatorios de notas${trading ? ", entrenamientos y trading" : " y entrenamientos"} de cada día.`} />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <GlassPanel className="p-3 sm:p-5">
@@ -138,7 +139,7 @@ export function CalendarView() {
             })}
           </div>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
-            {LEGEND.map((k) => (
+            {LEGEND.filter((k) => trading || k !== "recap").map((k) => (
               <span key={k} className="inline-flex items-center gap-1.5 text-[11px] text-muted">
                 <span className="size-2 rounded-full" style={{ background: `rgb(${KIND[k].color})` }} /> {KIND[k].label}
               </span>

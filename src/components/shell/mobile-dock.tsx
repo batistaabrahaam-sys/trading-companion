@@ -5,8 +5,10 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { MoreHorizontal, X } from "lucide-react";
-import { DOCK, NAV, NAV_TREE, isActive, isGroup, type NavItem } from "@/lib/nav";
+import { dock, navItems, navTree, isActive, isGroup, type NavItem } from "@/lib/nav";
 import { SOCIAL_DOCK, SOCIAL_EXTRA, SOCIAL_NAV, isSocialPath, socialActive } from "@/lib/social/nav";
+import { useShowTrading } from "@/lib/store/hooks";
+import { isTradingPath } from "@/lib/trading-mode";
 import { useSocialBadges } from "@/lib/social/badges";
 import { cn } from "@/lib/utils";
 
@@ -16,9 +18,13 @@ export function MobileDock() {
   const messages = useSocialBadges((s) => s.messages);
   // Inside Social Hub the dock switches to its sections; "Más" keeps a way back.
   const social = isSocialPath(pathname);
+  const trading = useShowTrading();
+  const DOCK = dock(trading);
+  const NAV = navItems(trading);
+  const NAV_TREE = navTree(trading);
   const active = social ? socialActive : isActive;
   const items = social ? SOCIAL_NAV.filter((n) => SOCIAL_DOCK.includes(n.href)) : NAV.filter((n) => DOCK.includes(n.href));
-  const rest = social ? [...SOCIAL_NAV, ...SOCIAL_EXTRA].filter((n) => !SOCIAL_DOCK.includes(n.href)) : NAV.filter((n) => !DOCK.includes(n.href));
+  const rest = social ? [...SOCIAL_NAV, ...SOCIAL_EXTRA].filter((n) => !SOCIAL_DOCK.includes(n.href) && (trading || !isTradingPath(n.href))) : NAV.filter((n) => !DOCK.includes(n.href));
   const moreActive = rest.some((n) => active(pathname, n.href));
   // "Más" sheet keeps the same grouping as the desktop sidebar
   const sections: { label: string; items: NavItem[] }[] = social

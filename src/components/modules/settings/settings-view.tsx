@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, Download, LogOut, Upload, Trash2, User, Bell, LayoutGrid, SlidersHorizontal, Database, Cloud, AppWindow, ChevronRight } from "lucide-react";
+import { LineChart, ArrowDown, ArrowUp, Download, LogOut, Upload, Trash2, User, Bell, LayoutGrid, SlidersHorizontal, Database, Cloud, AppWindow, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/store";
 import { useHydrated } from "@/lib/store/hooks";
@@ -21,6 +21,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { WIDGET_META } from "@/components/dashboard/dashboard";
 import { WhatsNewButton } from "@/components/onboarding/whats-new";
+import { TRADING_WIDGETS } from "@/lib/trading-mode";
 import { AppearanceLinkCard } from "./appearance-link";
 import { cn } from "@/lib/utils";
 import { COLLECTIONS } from "@/types/domain";
@@ -103,6 +104,12 @@ export function SettingsView() {
       <div className="grid gap-4 xl:grid-cols-2">
         <AppearanceLinkCard />
         <GlassPanel>
+          <PanelHeader title="Trading" icon={<LineChart />} />
+          <Row title="Mostrar opciones de trading" desc={settings.showTrading ? "Apágalo si no haces trading: se ocultan sesiones, reglas, recaps, días tradeados y todo lo relacionado." : "Oculto. Tus datos de trading siguen guardados y vuelven al activarlo."}>
+            <Switch checked={settings.showTrading} onCheckedChange={(v) => setSettings({ showTrading: v })} aria-label="Mostrar opciones de trading" />
+          </Row>
+        </GlassPanel>
+        <GlassPanel>
           <PanelHeader title="Perfil" icon={<User />} />
           <div className="space-y-4">
             <Field label="Nombre para el saludo">
@@ -133,7 +140,7 @@ export function SettingsView() {
 
         <GlassPanel>
           <PanelHeader title="Notificaciones" icon={<Bell />} />
-          <Row title="Notificaciones del sistema" desc="Sesiones y recordatorios mientras la app está abierta o en segundo plano">
+          <Row title="Notificaciones del sistema" desc={`${settings.showTrading ? "Sesiones y recordatorios" : "Recordatorios"} mientras la app está abierta o en segundo plano`}>
             <Switch checked={settings.notifications} onCheckedChange={toggleNotifications} aria-label="Notificaciones" />
           </Row>
           <Row title="Duración del bloque de foco" desc="Focus Mode">
@@ -150,7 +157,7 @@ export function SettingsView() {
         <GlassPanel>
           <PanelHeader title="Widgets del inicio" icon={<LayoutGrid />} subtitle="Visibilidad y orden en «Tu día»" />
           <ul className="divide-y divide-white/5">
-            {settings.widgets.map((w, i) => (
+            {settings.widgets.map((w, i) => (!settings.showTrading && TRADING_WIDGETS.includes(w.id) ? null : (
               <li key={w.id} className="flex items-center gap-2 py-2">
                 <Switch checked={w.visible} onCheckedChange={(v) => setSettings({ widgets: settings.widgets.map((x) => (x.id === w.id ? { ...x, visible: v } : x)) })} aria-label={`Mostrar ${WIDGET_META[w.id].label}`} />
                 <span className={cn("flex-1 text-sm", !w.visible && "text-muted")}>{WIDGET_META[w.id].label}</span>
@@ -161,13 +168,13 @@ export function SettingsView() {
                   <ArrowDown />
                 </Button>
               </li>
-            ))}
+            )))}
           </ul>
         </GlassPanel>
 
         <GlassPanel>
           <PanelHeader title="Widget Studio" icon={<AppWindow />} subtitle="Widgets para pantalla de inicio y escritorio" />
-          <p className="mb-3 text-sm text-muted">Sesión, tareas, foco, regla del día y notas fuera de la app: vista previa, personalización e instrucciones según tu dispositivo.</p>
+          <p className="mb-3 text-sm text-muted">{settings.showTrading ? "Sesión, tareas, foco, regla del día y notas" : "Tareas, foco y notas"} fuera de la app: vista previa, personalización e instrucciones según tu dispositivo.</p>
           <Button asChild size="sm" variant="primary">
             <Link href="/app/settings/widgets">
               Abrir Widget Studio <ChevronRight />

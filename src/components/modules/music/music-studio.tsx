@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea, Field } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { useCollection, useHydrated } from "@/lib/store/hooks";
+import { useCollection, useHydrated, useShowTrading } from "@/lib/store/hooks";
 import { useMusic, useMusicSlot } from "@/lib/music/player-store";
 import { searchMusic, MusicApiError } from "@/lib/music/api";
 import { clearHistory, createPlaylist, deletePlaylist, removeFavorite, removeFromPlaylist, removeHistory, renamePlaylist } from "@/lib/music/library";
@@ -42,6 +42,7 @@ function ago(iso: string) {
 }
 
 export function MusicStudio() {
+  const trading = useShowTrading();
   const hydrated = useHydrated();
   const status = useKnowledgeStatus();
   const [tab, setTab] = useState<Tab>("search");
@@ -61,7 +62,7 @@ export function MusicStudio() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Music Studio" title="Tu banda sonora para operar y entrenar" description="Busca en YouTube, guarda favoritas, crea playlists y sigue escuchando mientras navegas por la app." />
+      <PageHeader eyebrow="Music Studio" title={trading ? "Tu banda sonora para operar y entrenar" : "Tu banda sonora para enfocarte y entrenar"} description="Busca en YouTube, guarda favoritas, crea playlists y sigue escuchando mientras navegas por la app." />
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="order-2 min-w-0 space-y-5 xl:order-1">
@@ -112,6 +113,7 @@ function useSearchMemo() {
 let searchState: { loading: boolean; error: string | null } = { loading: false, error: null };
 
 function SearchPanel({ configured, onSearch }: { configured: boolean | null; onSearch: () => void }) {
+  const trading = useShowTrading();
   const m = useSearchMemo();
   const [query, setQuery] = useState(m.query);
   const [scope, setScope] = useState<Scope>(m.scope);
@@ -206,7 +208,7 @@ function SearchPanel({ configured, onSearch }: { configured: boolean | null; onS
           />
         </form>
         <div className="scrollbar-none -mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5">
-          {MOODS.map((m) => (
+          {MOODS.filter((m) => trading || !m.includes("trading")).map((m) => (
             <button
               key={m}
               type="button"

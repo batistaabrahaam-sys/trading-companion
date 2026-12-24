@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BarChart3, ChevronLeft, ChevronRight, Flame, Target, NotebookPen, CalendarCheck } from "lucide-react";
 import { useAppStore } from "@/lib/store";
-import { useCollection, useHydrated, useToday, isRecurring, isSuspended, isWeekly, occursOn, isDoneOn, weekApplies, weekCompletion } from "@/lib/store/hooks";
+import { useCollection, useHydrated, useToday, isRecurring, isSuspended, isWeekly, occursOn, isDoneOn, weekApplies, weekCompletion, useShowTrading } from "@/lib/store/hooks";
 import { addDaysKey, dayKey, formatDayKey, weekKeys, weekdayOfKey, WEEKDAYS_SHORT } from "@/lib/time";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,7 @@ export function ReviewView() {
   const tz = useAppStore((s) => s.settings.timezone);
   const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
   const tasks = useCollection("tasks");
+  const trading = useShowTrading();
   const recaps = useCollection("recaps");
   const goals = useCollection("goals");
   const sessions = useCollection("sessions");
@@ -115,11 +116,11 @@ export function ReviewView() {
         }
       />
 
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className={cn("mb-4 grid grid-cols-2 gap-3", trading ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
         <Stat icon={<CalendarCheck />} label="Constancia" value={`${Math.round(data.consistency * 100)}%`} hint={`${data.activeDays} de ${data.elapsed} días con actividad`} />
         <Stat icon={<Target />} label="Cumplimiento" value={data.completion == null ? "—" : `${Math.round(data.completion * 100)}%`} hint={data.sched ? `${data.done} de ${data.sched} tareas programadas` : "Sin tareas programadas"} />
         <Stat icon={<Flame />} label="Hábitos activos" value={String(data.habits.length + data.weekly.length)} hint={data.weekly.length ? `${data.weeklyDone} de ${data.weekly.length} semanales hechos` : "Tareas recurrentes"} />
-        <Stat icon={<NotebookPen />} label="Recaps" value={String(data.weekRecaps.length)} hint={data.avgMood ? `Ánimo medio ${data.avgMood.toFixed(1)}/5` : "Sin ánimo registrado"} />
+        {trading && <Stat icon={<NotebookPen />} label="Recaps" value={String(data.weekRecaps.length)} hint={data.avgMood ? `Ánimo medio ${data.avgMood.toFixed(1)}/5` : "Sin ánimo registrado"} />}
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
@@ -215,6 +216,7 @@ export function ReviewView() {
         </GlassPanel>
       </div>
 
+      {trading && (
       <GlassPanel className="mt-4">
         <PanelHeader title="Resumen semanal" icon={<NotebookPen />} subtitle="De tus recaps" />
         {!data.weekRecaps.length ? (
@@ -248,6 +250,7 @@ export function ReviewView() {
           </div>
         )}
       </GlassPanel>
+      )}
     </div>
   );
 }

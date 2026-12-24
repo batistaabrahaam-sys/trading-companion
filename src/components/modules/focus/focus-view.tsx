@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { Pause, Play, RotateCcw, X, ShieldCheck, Minus, Plus } from "lucide-react";
 import { useAppStore } from "@/lib/store";
-import { useCollection, useHydrated, useNow, useToday, tasksForDay, sortTasks, isDoneOn } from "@/lib/store/hooks";
+import { useCollection, useHydrated, useNow, useToday, tasksForDay, sortTasks, isDoneOn, useShowTrading } from "@/lib/store/hooks";
 import { dayKey, formatCountdown, sessionState } from "@/lib/time";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { CheckButton } from "@/components/ui/checkbox";
@@ -24,6 +24,7 @@ export function FocusView() {
   const tz = useAppStore((s) => s.settings.timezone);
   const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
   const tasks = useCollection("tasks");
+  const trading = useShowTrading();
   const rules = useCollection("rules");
   const sessions = useCollection("sessions");
   const toggleTask = useAppStore((s) => s.toggleTask);
@@ -138,6 +139,7 @@ export function FocusView() {
               {!next && !todayTasks.length && <li className="text-sm text-muted">Nada pendiente. Respira y observa.</li>}
             </ul>
           </motion.section>
+          {trading && (
           <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }} className="glass p-5">
             <h2 className="mb-3 flex items-center gap-2 font-display font-semibold">
               <ShieldCheck className="size-4 text-accent" /> Reglas importantes
@@ -160,6 +162,7 @@ export function FocusView() {
               </p>
             )}
           </motion.section>
+          )}
         </div>
       </div>
     </div>,

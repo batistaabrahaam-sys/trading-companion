@@ -67,6 +67,8 @@ export const defaultSettings = (): Settings => ({
   monthly: DEFAULT_MONTHLY,
   trading: DEFAULT_TRADING,
   water: DEFAULT_WATER,
+  showTrading: true,
+  shareLocation: false,
   seenUpdate: "",
   appearance: DEFAULT_APPEARANCE,
   updatedAt: new Date(0).toISOString(),
@@ -254,6 +256,8 @@ export const useAppStore = create<AppState>()(
               monthly: normalizeMonthly(next.monthly),
               trading: normalizeTrading(next.trading),
               water: normalizeWater(next.water),
+              showTrading: next.showTrading !== false,
+              shareLocation: next.shareLocation === true,
               appearance: normalizeAppearance(next.appearance),
             },
           };
@@ -380,6 +384,8 @@ export const useAppStore = create<AppState>()(
         settings.monthly = normalizeMonthly(settings.monthly);
         settings.trading = normalizeTrading(settings.trading);
         settings.water = normalizeWater(settings.water);
+        settings.showTrading = settings.showTrading !== false;
+        settings.shareLocation = settings.shareLocation === true;
         settings.appearance = normalizeAppearance(settings.appearance);
         settings.theme = normalizeTheme(settings.theme);
         return { ...current, ...p, settings, pending: { ...emptyPending(), ...(p.pending ?? {}) } };

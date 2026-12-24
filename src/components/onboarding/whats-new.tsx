@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 import * as D from "@radix-ui/react-dialog";
 import { ArrowLeft, ArrowRight, Sparkles, X } from "lucide-react";
 import { useAppStore } from "@/lib/store";
-import { useHydrated } from "@/lib/store/hooks";
+import { isTradingPath } from "@/lib/trading-mode";
+import { useHydrated, useShowTrading } from "@/lib/store/hooks";
 import { Button } from "@/components/ui/button";
 import { CURRENT_UPDATE, UPDATES } from "@/lib/updates";
 import { cn } from "@/lib/utils";
@@ -51,8 +52,10 @@ function WhatsNewCard({ open, onClose }: { open: boolean; onClose: () => void })
 
 function Slides({ onClose }: { onClose: () => void }) {
   const [i, setI] = useState(0);
-  const u = UPDATES[i];
-  const last = i === UPDATES.length - 1;
+  const trading = useShowTrading();
+  const list = UPDATES.filter((x) => trading || !isTradingPath(x.href));
+  const u = list[i];
+  const last = i === list.length - 1;
   return (
     <>
       <div className="flex items-center justify-between px-5 pt-4 pb-3">
@@ -66,7 +69,7 @@ function Slides({ onClose }: { onClose: () => void }) {
       <div className="scrollbar-thin overflow-y-auto px-5 pb-5">
         <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-white/15">
           {/* all mounted: moving between them never flashes an empty frame */}
-          {UPDATES.map((x, k) => (
+          {list.map((x, k) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img key={x.image} src={x.image} alt={k === i ? x.alt : ""} aria-hidden={k !== i} className={cn("absolute inset-0 size-full object-cover transition-opacity duration-300", k === i ? "opacity-100" : "opacity-0")} />
           ))}
@@ -80,7 +83,7 @@ function Slides({ onClose }: { onClose: () => void }) {
         </div>
         <div className="mt-3 flex items-center gap-2">
           <span className="text-xs text-fg/70 tabular-nums">
-            {i + 1} de {UPDATES.length}
+            {i + 1} de {list.length}
           </span>
           <div className="ml-auto flex gap-2">
             {i > 0 && (

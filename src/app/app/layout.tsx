@@ -4,6 +4,7 @@ import { MobileHeader } from "@/components/shell/mobile-header";
 import { BackgroundEngines } from "@/components/shell/engines";
 import { WelcomeTour } from "@/components/onboarding/welcome-tour";
 import { WhatsNewHost } from "@/components/onboarding/whats-new";
+import { TradingGate } from "@/components/shell/trading-gate";
 import { MusicHost } from "@/components/music/music-host";
 import { PageTransition, WallpaperLayer } from "@/components/shell/wallpaper-layer";
 
@@ -17,7 +18,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Sidebar />
         <main id="main" className="min-w-0 flex-1 pb-[calc(7rem+var(--music-h,0px))] lg:py-4 lg:pr-2 lg:pb-[calc(2.5rem+var(--music-h,0px))]">
           <MobileHeader />
-          <PageTransition>{children}</PageTransition>
+          <PageTransition>
+            <TradingGate>{children}</TradingGate>
+          </PageTransition>
         </main>
       </div>
       <MobileDock />

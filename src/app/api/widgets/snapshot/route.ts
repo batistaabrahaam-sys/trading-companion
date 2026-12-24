@@ -64,11 +64,13 @@ export async function GET(req: Request) {
       monthly: DEFAULT_MONTHLY,
       trading: DEFAULT_TRADING,
       water: DEFAULT_WATER,
+      showTrading: raw.showTrading !== false,
+      shareLocation: false,
       seenUpdate: "",
       appearance: DEFAULT_APPEARANCE,
       updatedAt: new Date(0).toISOString(),
     };
-    const snap = buildSnapshot({ settings, tasks, rules, notes, sessions, focus: null, now: new Date() });
+    const snap = buildSnapshot({ settings, tasks, rules: settings.showTrading ? rules : [], notes, sessions: settings.showTrading ? sessions : [], focus: null, now: new Date() });
     return Response.json(snap, { headers });
   } catch (e) {
     return Response.json({ error: e instanceof Error ? e.message : "Error al leer los datos." }, { status: 502, headers });

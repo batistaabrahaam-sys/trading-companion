@@ -4,7 +4,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { NAV_TREE, isGroup } from "@/lib/nav";
-import { useHydrated } from "@/lib/store/hooks";
+import { useHydrated, useShowTrading } from "@/lib/store/hooks";
 import { PageHeader } from "@/components/shell/page-header";
 import { SessionClocksWidget } from "@/components/dashboard/widgets/session-clocks";
 
@@ -13,9 +13,10 @@ const TOOLS = (NAV_TREE.filter(isGroup).find((g) => g.id === "tools")?.children 
 /** Secondary tools, out of the dashboard but one tap away. */
 export function ToolsView() {
   const hydrated = useHydrated();
+  const trading = useShowTrading();
   return (
     <div>
-      <PageHeader eyebrow="Herramientas" title="Herramientas" description="Todo lo que apoya tu sesión, sin saturar el inicio." />
+      <PageHeader eyebrow="Herramientas" title="Herramientas" description="Todo lo que apoya tu día, sin saturar el inicio." />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {TOOLS.map((t, i) => {
           const Icon = t.icon;
@@ -35,7 +36,7 @@ export function ToolsView() {
           );
         })}
       </div>
-      <div className="mt-4 max-w-xl">{hydrated && <SessionClocksWidget />}</div>
+      <div className="mt-4 max-w-xl">{hydrated && trading && <SessionClocksWidget />}</div>
     </div>
   );
 }

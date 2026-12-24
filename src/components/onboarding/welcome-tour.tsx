@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Sparkles, X } from "lucide-react";
 import { useAppStore } from "@/lib/store";
 import { useHydrated } from "@/lib/store/hooks";
+import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { CURRENT_UPDATE } from "@/lib/updates";
 import { cn } from "@/lib/utils";
@@ -15,23 +16,26 @@ interface Step {
   body: string;
   /** data-tour targets, first visible wins (desktop sidebar vs mobile dock) */
   targets: string[];
+  /** only for people who use the trading options */
+  trading?: boolean;
 }
 
-const STEPS: Step[] = [
+const ALL_STEPS: Step[] = [
   {
     title: "Bienvenido a Penguin Companion",
-    body: "Tu centro de control personal: sesiones, reglas, tareas, notas y rutinas en un solo lugar. No da señales ni datos de mercado; te ayuda a operar con disciplina.",
+    body: "Tu centro de control personal: tareas, hábitos, notas, gym, libros y trading en un solo lugar. No da señales ni datos de mercado.",
     targets: [],
   },
   {
     title: "Tu inicio",
-    body: "Saludo, el progreso de tu mes (con su pin) y la regla del día. Debajo verás la próxima sesión, tus tareas y la actividad reciente; «Organizar» lo personaliza.",
+    body: "Saludo y el progreso de tu mes, con su pin. Debajo verás tus tareas y la actividad reciente; «Organizar» lo personaliza.",
     targets: ["dashboard"],
   },
   {
     title: "Sesiones",
     body: "Define tus horarios de mercado (el cambio de horario se ajusta solo), recordatorios y el checklist pre-sesión.",
     targets: ["nav-sessions"],
+    trading: true,
   },
   {
     title: "Tareas y rutinas",
@@ -72,6 +76,9 @@ function Tour({ onFinish }: { onFinish: () => void }) {
   const [rect, setRect] = useState<Rect | null>(null);
   const [vp, setVp] = useState({ w: 0, h: 0 });
   const primary = useRef<HTMLButtonElement>(null);
+  const trading = useAppStore((s) => s.settings.showTrading);
+  const setSettings = useAppStore((s) => s.setSettings);
+  const STEPS = useMemo(() => ALL_STEPS.filter((s) => trading || !s.trading), [trading]);
   const step = STEPS[i];
   const last = i === STEPS.length - 1;
 
@@ -169,6 +176,15 @@ function Tour({ onFinish }: { onFinish: () => void }) {
           <p id="tour-body" className="mt-1.5 text-sm leading-relaxed text-fg/75">
             {step.body}
           </p>
+          {i === 0 && (
+            <label className="mt-4 flex items-center gap-3 rounded-xl border border-white/8 bg-white/[0.03] p-3 text-sm">
+              <span className="min-w-0 flex-1">
+                Hago trading
+                <span className="block text-xs text-muted">Si lo apagas, se ocultan esas opciones. Puedes cambiarlo en Configuración.</span>
+              </span>
+              <Switch checked={trading} onCheckedChange={(v) => setSettings({ showTrading: v })} aria-label="Hago trading" />
+            </label>
+          )}
           <div className="mt-5 flex items-center gap-2">
             <div className="flex gap-1.5" aria-hidden>
               {STEPS.map((_, k) => (

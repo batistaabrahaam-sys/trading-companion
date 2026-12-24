@@ -1,6 +1,7 @@
 import {
   Home,
   LineChart,
+  MapPin,
   CalendarRange,
   Clock3,
   CalendarCheck2,
@@ -24,6 +25,8 @@ import {
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
+
+import { isTradingPath } from "@/lib/trading-mode";
 
 export interface NavItem {
   href: string;
@@ -52,6 +55,7 @@ export const NAV_TREE: NavEntry[] = [
   { href: "/app", label: "Inicio", short: "Inicio", icon: Home, tour: "nav-home" },
   { href: "/app/progress", label: "Mi progreso", short: "Progreso", icon: Trophy, hint: "Progreso mensual, pines e historial" },
   { href: "/app/social", label: "Social Hub", short: "Social", icon: UsersRound, hint: "Feed, Moments, mensajes y comunidades" },
+  { href: "/app/nearby", label: "Personas cerca", short: "Cerca", icon: MapPin, hint: "En desarrollo: gente de tu zona con la app" },
   {
     id: "trading",
     label: "Mi trading",
@@ -88,11 +92,17 @@ export const NAV_TREE: NavEntry[] = [
   { href: "/app/settings", label: "Configuración", short: "Ajustes", icon: Settings2, tour: "nav-settings" },
 ];
 
+/** The same menu without trading: its pages go, and "Revisión semanal" (which is about habits) stays on its own. */
+const NAV_TREE_NO_TRADING: NavEntry[] = NAV_TREE.flatMap((e): NavEntry[] => {
+  if (isGroup(e)) return e.id === "trading" ? e.children.filter((c) => !isTradingPath(c.href)) : [e];
+  return isTradingPath(e.href) ? [] : [e];
+});
+export const navTree = (trading: boolean) => (trading ? NAV_TREE : NAV_TREE_NO_TRADING);
 /** Every page, flat. */
-export const NAV: NavItem[] = NAV_TREE.flatMap((e) => (isGroup(e) ? e.children : [e]));
+export const navItems = (trading: boolean): NavItem[] => navTree(trading).flatMap((e) => (isGroup(e) ? e.children : [e]));
 
 /** Mobile dock: 4 primary + "Más" */
-export const DOCK = ["/app", "/app/sessions", "/app/tasks", "/app/notes"];
+export const dock = (trading: boolean) => ["/app", trading ? "/app/sessions" : "/app/routines", "/app/tasks", "/app/notes"];
 
 export function isActive(pathname: string, href: string) {
   if (href === "/app") return pathname === "/app";

@@ -115,3 +115,17 @@ esqueletos, nunca datos distintos a los del cliente. Fechas/horas "ahora" sólo 
 
 ## 7. Etapas
 1 Planificación · 2 Diseño visual · 3 Funcionalidades · 4 Supabase · 5 IA · 6 PWA · 7 Pruebas
+
+## Modo sin trading
+
+`settings.showTrading` (Configuración, o el primer paso del recorrido) oculta todo lo de trading. No borra nada.
+
+- `src/lib/trading-mode.ts`: rutas, widgets y colecciones que se ocultan.
+- `useCollection` devuelve vacías `sessions`, `rules` y `recaps`, así que ningún widget ni resumen las muestra.
+- `navTree`, `navItems` y `dock` (`src/lib/nav.ts`) dan el menú de cada modo. «Revisión semanal» se queda: trata de hábitos.
+- `TradingGate` explica por qué no está una página de trading abierta desde un enlace antiguo.
+
+## Personas cerca (en desarrollo)
+
+`/app/nearby` sólo guarda la elección del usuario en `settings.shareLocation` (apagada por defecto). No pide,
+guarda ni envía la ubicación. Al desarrollarla: pedir permiso de nuevo, guardar sólo una zona aproximada y borrarla al apagar.

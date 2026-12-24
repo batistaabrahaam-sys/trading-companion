@@ -373,6 +373,10 @@ export interface Settings {
   trading: TradingLog;
   /** Gym Zone: water drunk per day and the daily goal */
   water: WaterLog;
+  /** false hides every trading page, widget and figure (see lib/trading-mode.ts) */
+  showTrading: boolean;
+  /** the user wants to appear in "Personas cerca" once it exists; no location is collected yet */
+  shareLocation: boolean;
   /** id of the last "Novedades" card the user closed (synced, so it shows once) */
   seenUpdate: string;
   /** Backgrounds, cards and colors */

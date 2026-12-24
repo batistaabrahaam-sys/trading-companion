@@ -5,10 +5,10 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronRight, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { NAV_TREE, isActive, isGroup, type NavGroup, type NavItem } from "@/lib/nav";
+import { navTree, isActive, isGroup, type NavGroup, type NavItem } from "@/lib/nav";
 import { Logo, LogoMark } from "@/components/brand";
 import { useAppStore } from "@/lib/store";
-import { useHydrated, useMediaQuery } from "@/lib/store/hooks";
+import { useHydrated, useMediaQuery, useShowTrading } from "@/lib/store/hooks";
 import { SyncBadge } from "./sync-badge";
 import { cn } from "@/lib/utils";
 
@@ -92,6 +92,7 @@ function Group({ group, pathname, compact }: { group: NavGroup; pathname: string
 }
 
 export function Sidebar() {
+  const trading = useShowTrading();
   const pathname = usePathname();
   const hydrated = useHydrated();
   const stored = useAppStore((s) => s.sidebarCollapsed);
@@ -112,7 +113,7 @@ export function Sidebar() {
       </Link>
       <nav className="scrollbar-none flex-1 overflow-x-hidden overflow-y-auto" aria-label="Principal">
         <ul className="space-y-1">
-          {NAV_TREE.map((e) =>
+          {navTree(trading).map((e) =>
             isGroup(e) ? (
               <Group key={e.id} group={e} pathname={pathname} compact={compact} />
             ) : (

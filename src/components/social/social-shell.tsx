@@ -1,5 +1,7 @@
 "use client";
 
+import { isTradingPath } from "@/lib/trading-mode";
+import { useShowTrading } from "@/lib/store/hooks";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -152,11 +154,12 @@ function useHrefs() {
 }
 
 function Rail({ pathname }: { pathname: string }) {
+  const trading = useShowTrading();
   const { me } = useSocial();
   const badges = useSocialBadges();
   const hrefOf = useHrefs();
   const items = [
-    ...SOCIAL_NAV,
+    ...SOCIAL_NAV.filter((n) => trading || !isTradingPath(n.href)),
     ...SOCIAL_EXTRA,
     ...(me.staff ? [SOCIAL_STAFF] : []),
   ];

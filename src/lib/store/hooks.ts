@@ -1,5 +1,6 @@
 "use client";
 
+import { TRADING_COLLECTIONS } from "@/lib/trading-mode";
 import { useMemo, useSyncExternalStore } from "react";
 import { useAppStore, alive } from "./index";
 import type { CollectionName, EntityCollections, ISODate } from "@/types/domain";
@@ -33,8 +34,13 @@ export function useHydrated() {
 
 export function useCollection<K extends CollectionName>(col: K): EntityCollections[K][] {
   const table = useAppStore((s) => s[col]) as Record<string, EntityCollections[K]>;
-  return useMemo(() => alive(table), [table]);
+  // with trading turned off, its records are treated as if there were none, everywhere at once
+  const off = useAppStore((s) => !s.settings.showTrading) && TRADING_COLLECTIONS.has(col);
+  return useMemo(() => (off ? [] : alive(table)), [table, off]);
 }
+
+/** Whether the user wants the trading options (Configuración). */
+export const useShowTrading = () => useAppStore((s) => s.settings.showTrading);
 
 interface Clock {
   subscribe: (cb: () => void) => () => void;
