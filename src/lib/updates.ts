@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2026-12-24";
+export const CURRENT_UPDATE = "2026-12-24b";
 
 export interface UpdateItem {
   title: string;
@@ -14,6 +14,14 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    title: "Conoce a tu pingüino",
+    body: "Una mascota en 3D que come lo que tú haces: tareas, entrenos y lectura. Si la cuidas crece y saca músculo. Si la descuidas, se pone triste y se enferma.",
+    image: "/updates/pet.webp",
+    alt: "Pingüino musculoso en 3D con sus barras de energía, humor y músculo",
+    href: "/app/pet",
+    cta: "Adoptar mi pingüino",
+  },
   {
     title: "¿No haces trading? Ocúltalo",
     body: "Un interruptor en Configuración quita sesiones, reglas, recaps y todo lo de trading. Lo demás se queda, y tus datos no se borran.",

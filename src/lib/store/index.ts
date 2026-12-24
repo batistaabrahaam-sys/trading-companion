@@ -15,6 +15,7 @@ import {
 } from "@/types/domain";
 import { browserTimezone, dayKey } from "@/lib/time";
 import { counterPatch, countOn, isCounter, isDoneOn, isRecurring, isWeekly, targetOf, weekCheckDay, withCompletion } from "./task-logic";
+import { DEFAULT_PET, normalizePet } from "@/lib/pet/life";
 import { DEFAULT_WATER, normalizeWater, patchWater } from "@/lib/gym/water";
 import { DEFAULT_APPEARANCE, DEFAULT_MONTHLY, DEFAULT_TRADING, normalizeAppearance, normalizeMonthly, normalizeTheme, normalizeTrading } from "@/lib/appearance";
 import { defaultWidgetStudio, normalizeWidgetStudio } from "@/lib/widgets/config";
@@ -35,6 +36,7 @@ export function uid(): string {
 export const nowISO = () => new Date().toISOString();
 
 export const DEFAULT_WIDGETS: WidgetId[] = [
+  "pet",
   "next-session",
   "tasks",
   "activity",
@@ -48,7 +50,7 @@ export const DEFAULT_WIDGETS: WidgetId[] = [
 ];
 
 /** Clean dashboard: only these show by default; the rest live in their own pages and can be re-enabled. */
-export const DEFAULT_VISIBLE_WIDGETS: WidgetId[] = ["next-session", "tasks", "activity"];
+export const DEFAULT_VISIBLE_WIDGETS: WidgetId[] = ["pet", "next-session", "tasks", "activity"];
 export const defaultWidgetLayout = () => DEFAULT_WIDGETS.map((id) => ({ id, visible: DEFAULT_VISIBLE_WIDGETS.includes(id) }));
 
 export const defaultSettings = (): Settings => ({
@@ -67,6 +69,7 @@ export const defaultSettings = (): Settings => ({
   monthly: DEFAULT_MONTHLY,
   trading: DEFAULT_TRADING,
   water: DEFAULT_WATER,
+  pet: DEFAULT_PET,
   showTrading: true,
   shareLocation: false,
   seenUpdate: "",
@@ -116,6 +119,8 @@ export interface AppState extends Tables {
   setTaskState: (id: ID, day: ISODate, state: TaskState) => void;
   /** Marks or unmarks a calendar day as traded. */
   toggleTradedDay: (day: ISODate) => void;
+  /** Adds (or takes away) pages read on a day; they feed the mascot. */
+  addPages: (day: ISODate, pages: number) => void;
   /** Adds water to a day or changes its temperature or the base goal. */
   patchWater: (day: ISODate, patch: Parameters<typeof patchWater>[2]) => void;
   toggleSessionItem: (sessionId: ID, itemId: ID, day: ISODate) => void;
@@ -221,6 +226,7 @@ export const useAppStore = create<AppState>()(
             ...s.settings,
             ...patch,
             ...(patch.appearance ? { appearance: normalizeAppearance(patch.appearance) } : {}),
+            ...(patch.pet ? { pet: normalizePet(patch.pet) } : {}),
             ...(patch.water ? { water: normalizeWater(patch.water) } : {}),
             ...(patch.trading ? { trading: normalizeTrading(patch.trading) } : {}),
             ...(patch.widgetStudio ? { widgetStudio: normalizeWidgetStudio(patch.widgetStudio) } : {}),
@@ -256,6 +262,7 @@ export const useAppStore = create<AppState>()(
               monthly: normalizeMonthly(next.monthly),
               trading: normalizeTrading(next.trading),
               water: normalizeWater(next.water),
+              pet: normalizePet(next.pet),
               showTrading: next.showTrading !== false,
               shareLocation: next.shareLocation === true,
               appearance: normalizeAppearance(next.appearance),
@@ -325,6 +332,11 @@ export const useAppStore = create<AppState>()(
         get().update("tasks", id, counterPatch(task, day, countOn(task, day, ws) + delta, nowISO(), ws));
       },
 
+      addPages: (day, n) => {
+        const { pet } = get().settings;
+        const pages = { ...pet.pages, [day]: Math.max(0, (pet.pages[day] ?? 0) + n) };
+        get().setSettings({ pet: { ...pet, pages } });
+      },
       patchWater: (day, patch) => get().setSettings({ water: patchWater(get().settings.water, day, patch) }),
 
       toggleTradedDay: (day) => {
@@ -378,12 +390,13 @@ export const useAppStore = create<AppState>()(
         // keep widget list in sync with known widgets
         const known = new Set(DEFAULT_WIDGETS);
         const existing = settings.widgets.filter((w) => known.has(w.id));
-        for (const id of DEFAULT_WIDGETS) if (!existing.find((w) => w.id === id)) existing.push({ id, visible: DEFAULT_VISIBLE_WIDGETS.includes(id) });
+        for (const id of DEFAULT_WIDGETS) if (!existing.find((w) => w.id === id)) existing.splice(DEFAULT_WIDGETS.indexOf(id), 0, { id, visible: DEFAULT_VISIBLE_WIDGETS.includes(id) });
         settings.widgets = existing;
         settings.widgetStudio = normalizeWidgetStudio(settings.widgetStudio);
         settings.monthly = normalizeMonthly(settings.monthly);
         settings.trading = normalizeTrading(settings.trading);
         settings.water = normalizeWater(settings.water);
+        settings.pet = normalizePet(settings.pet);
         settings.showTrading = settings.showTrading !== false;
         settings.shareLocation = settings.shareLocation === true;
         settings.appearance = normalizeAppearance(settings.appearance);

@@ -109,6 +109,9 @@ export function savePosition(bookId: string, pos: Position) {
   };
   if (b.status === "pending") patch.status = "reading";
   const changed = (Object.keys(patch) as (keyof Book)[]).some((k) => b[k] !== patch[k]);
+  // new pages feed the mascot; a long jump is someone looking for a place, not reading
+  const fresh = pos.page - b.furthestPage;
+  if (b.format === "pdf" && fresh > 0 && fresh <= 5) store().addPages(dayKey(new Date(), store().settings.timezone), fresh);
   if (changed) updateBook(bookId, patch);
 }
 

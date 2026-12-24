@@ -129,3 +129,14 @@ esqueletos, nunca datos distintos a los del cliente. Fechas/horas "ahora" sólo 
 
 `/app/nearby` sólo guarda la elección del usuario en `settings.shareLocation` (apagada por defecto). No pide,
 guarda ni envía la ubicación. Al desarrollarla: pedir permiso de nuevo, guardar sólo una zona aproximada y borrarla al apagar.
+
+## Mascota (Mi pingüino)
+
+- `src/lib/pet/life.ts`: reglas. El estado no se guarda: se recalcula día a día desde la adopción (`settings.pet.since`)
+  con tareas, entrenos, días tradeados y páginas. Por eso es igual en todos los dispositivos. Con trading oculto, ese
+  alimento no existe.
+- `settings.pet.pages`: páginas por día. Las suma el lector de PDF (avances de hasta 5 páginas) o el usuario a mano.
+  Los EPUB cuentan por tiempo de lectura.
+- `src/lib/pet/scene.ts`: escena de three.js. Se carga con `dynamic(..., { ssr: false })` para no entrar en el Worker, y
+  sólo dibuja cuando está en pantalla. Sin WebGL se muestra `public/models/pet/photo.webp`.
+- `public/models/pet/*.bin`: un cuerpo por nivel. Se generan con `node scripts/build-pet.mjs`; el diseño es propio.

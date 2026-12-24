@@ -340,6 +340,7 @@ export type ThemeName = "carbon" | "midnight" | "graphite" | "ocean" | "forest" 
 export type ThemeMode = "dark" | "gray" | "light";
 
 export type WidgetId =
+  | "pet"
   | "next-session"
   | "session-clocks"
   | "tasks"
@@ -373,6 +374,8 @@ export interface Settings {
   trading: TradingLog;
   /** Gym Zone: water drunk per day and the daily goal */
   water: WaterLog;
+  /** Mascot: name, adoption day and pages read (its state is computed, see lib/pet/life.ts) */
+  pet: PetSettings;
   /** false hides every trading page, widget and figure (see lib/trading-mode.ts) */
   showTrading: boolean;
   /** the user wants to appear in "Personas cerca" once it exists; no location is collected yet */
@@ -389,6 +392,16 @@ export interface TradingLog {
   days: ISODate[];
   /** days the user wants to trade per month; null = no goal yet */
   goal: number | null;
+}
+
+export interface PetSettings {
+  name: string;
+  /** adoption day; null = not adopted yet */
+  since: ISODate | null;
+  /** orange beak and feet instead of grey */
+  orange: boolean;
+  /** pages read per day, counted by the reader or typed by hand */
+  pages: Record<ISODate, number>;
 }
 
 export interface WaterLog {

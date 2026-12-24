@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/ui/panel";
 import { WidgetEditContext } from "./edit-context";
 import { DashboardHero, DashboardTopbar, MonthPanel, RulePanel } from "./hero";
+import { PetWidget } from "@/components/pet/pet-widget";
 import { ActivityWidget } from "./widgets/activity";
 import { NextSessionWidget } from "./widgets/next-session";
 import { SessionClocksWidget } from "./widgets/session-clocks";
@@ -35,6 +36,7 @@ import { CompanionWidget } from "./widgets/companion";
 import { HabitsWidget } from "./widgets/habits";
 
 export const WIDGET_META: Record<WidgetId, { label: string; render: () => React.ReactNode }> = {
+  pet: { label: "Mi pingüino", render: () => <PetWidget /> },
   "next-session": { label: "Próxima sesión", render: () => <NextSessionWidget /> },
   "session-clocks": { label: "Relojes de sesiones", render: () => <SessionClocksWidget /> },
   tasks: { label: "Prioridades de hoy", render: () => <TasksWidget /> },
