@@ -140,3 +140,17 @@ guarda ni envía la ubicación. Al desarrollarla: pedir permiso de nuevo, guarda
 - `src/lib/pet/scene.ts`: escena de three.js. Se carga con `dynamic(..., { ssr: false })` para no entrar en el Worker, y
   sólo dibuja cuando está en pantalla. Sin WebGL se muestra `public/models/pet/photo.webp`.
 - `public/models/pet/*.bin`: un cuerpo por nivel. Se generan con `node scripts/build-pet.mjs`; el diseño es propio.
+
+## Rankings
+
+- `supabase/migrations/0019_rankings.sql`: `ranking_members` (quién participa, con apodo) y `ranking_entries` (una fila por
+  persona, tabla y periodo). Nadie lee las entradas directamente: `ranking_board` devuelve sólo apodo, cifras y puesto.
+- El puntaje se calcula en la base (`ranking_submit`), que además valida rangos y sólo acepta el periodo en curso.
+- `src/lib/ranking/compute.ts`: cifras a partir de lo registrado. `liftOf` reconoce los seis ejercicios por su nombre.
+- `src/lib/ranking/engine.tsx`: las envía cuando cambian, y sólo si la persona participa y ya sincronizó.
+- Las cifras las anota cada usuario: no hay forma de verificarlas, y la pantalla lo dice.
+- `settings.trading.results`: TP, SL o BE y profit en dólares de cada día.
+
+## Discord
+
+El bot vive en la app (`discord/`, `/api/discord`) y las tareas programadas en `worker.mjs`. Ver `docs/DISCORD.md`.

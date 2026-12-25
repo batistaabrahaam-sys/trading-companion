@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "discord:setup": "node discord/setup.mjs",
+    "discord:test": "node --test discord/bot.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",

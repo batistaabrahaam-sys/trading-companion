@@ -2,9 +2,11 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2026-12-24b";
+export const CURRENT_UPDATE = "2026-12-25";
 
 export interface UpdateItem {
+  /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
+  release?: string;
   title: string;
   body: string;
   image: string;
@@ -14,6 +16,24 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    release: "2026-12-25",
+    title: "Compite en Gym Zone",
+    body: "Penguin Cup para quien más peso levanta, Penguin Athlete para el mejor cardio de la semana, y rankings de consistencia y nivel. Solo apareces si te apuntas.",
+    image: "/updates/ranking.webp",
+    alt: "Ranking Penguin Cup con los pesos de cada participante",
+    href: "/app/gym",
+    cta: "Ir a Gym Zone",
+  },
+  {
+    release: "2026-12-25",
+    title: "TP, SL y profit de cada día",
+    body: "Anota cómo terminó tu día de trading. Verás tu profit del mes y tu mejor racha, y podrás entrar al ranking de trading.",
+    image: "/updates/results.webp",
+    alt: "Calendario de días tradeados con ganancias y pérdidas",
+    href: "/app/trading",
+    cta: "Anotar mis resultados",
+  },
   {
     title: "Conoce a tu pingüino",
     body: "Una mascota en 3D que come lo que tú haces: tareas, entrenos y lectura. Si la cuidas crece y saca músculo. Si la descuidas, se pone triste y se enferma.",

@@ -25,9 +25,9 @@ const cal = (muscle: MuscleGroup, names: string[]): CatalogExercise[] => names.m
 
 /** Suggested exercises. The user can always type any other name. */
 export const CATALOG: CatalogExercise[] = [
-  ...gym("chest", ["Press de banca", "Press inclinado con mancuernas", "Aperturas con mancuernas", "Cruce de poleas", "Press en máquina"]),
+  ...gym("chest", ["Press de banca", "Press inclinado con barra", "Press inclinado con mancuernas", "Aperturas con mancuernas", "Cruce de poleas", "Press en máquina"]),
   ...cal("chest", ["Flexiones", "Flexiones diamante", "Flexiones declinadas", "Fondos en paralelas"]),
-  ...gym("back", ["Jalón al pecho", "Remo con barra", "Remo con mancuerna", "Remo en polea baja", "Peso muerto rumano", "Pullover en polea"]),
+  ...gym("back", ["Jalón al pecho", "Remo con barra", "Remo con mancuerna", "Remo en polea baja", "Peso muerto", "Peso muerto rumano", "Pullover en polea"]),
   ...cal("back", ["Dominadas", "Dominadas supinas (chin-ups)", "Remo australiano", "Superman"]),
   ...gym("shoulders", ["Press militar", "Press Arnold", "Elevaciones laterales", "Pájaros (deltoide posterior)", "Face pull"]),
   ...cal("shoulders", ["Flexiones pike", "Pino asistido en pared"]),
@@ -35,7 +35,7 @@ export const CATALOG: CatalogExercise[] = [
   ...cal("biceps", ["Dominadas supinas lentas"]),
   ...gym("triceps", ["Extensión en polea", "Press francés", "Extensión por encima de la cabeza", "Patada de tríceps", "Press cerrado"]),
   ...cal("triceps", ["Fondos en banco", "Flexiones cerradas"]),
-  ...gym("legs", ["Sentadilla", "Prensa de piernas", "Zancadas", "Extensión de cuádriceps", "Curl femoral", "Hip thrust", "Elevación de gemelos"]),
+  ...gym("legs", ["Sentadilla con barra", "Sentadilla", "Prensa de piernas", "Zancadas", "Extensión de cuádriceps", "Curl femoral", "Hip thrust", "Elevación de gemelos"]),
   ...cal("legs", ["Sentadilla con peso corporal", "Sentadilla búlgara", "Sentadilla pistol asistida", "Puente de glúteo", "Saltos al cajón"]),
   ...gym("abs", ["Crunch en polea", "Rueda abdominal", "Press Pallof"]),
   ...cal("abs", ["Plancha", "Plancha lateral", "Elevaciones de piernas colgado", "L-sit", "Hollow hold", "Crunch"]),

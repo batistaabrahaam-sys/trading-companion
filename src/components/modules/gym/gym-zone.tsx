@@ -23,18 +23,20 @@ import { WorkoutEditor, type EditorSeed } from "./workout-editor";
 import { GoalDialog } from "./goal-dialog";
 import { ShareProgressButton } from "@/components/modules/progress/share-dialog";
 import { useMonthlyProgress } from "@/lib/progress/use-monthly";
+import { RankingPanel } from "@/components/ranking/ranking-panel";
 import { WaterCard } from "./water-card";
 import { TargetDialog } from "./target-dialog";
 import { gymMonthTarget } from "@/lib/appearance";
 import { Celebration, type CelebrationData } from "./celebration";
 import { WorkoutsTab, MusclesTab, StatsTab, RanksTab, ProfileTab, EXPERIENCE_LABEL, TRAINING_LABEL } from "./gym-tabs";
 
-type Tab = "panel" | "workouts" | "muscles" | "stats" | "ranks" | "profile";
+type Tab = "panel" | "workouts" | "muscles" | "stats" | "ranks" | "ranking" | "profile";
 const TABS: { value: Tab; label: string }[] = [
   { value: "panel", label: "Panel" },
   { value: "workouts", label: "Entrenos" },
   { value: "muscles", label: "Músculos" },
   { value: "stats", label: "Estadísticas" },
+  { value: "ranking", label: "Ranking" },
   { value: "ranks", label: "Pines y logros" },
   { value: "profile", label: "Perfil" },
 ];
@@ -138,6 +140,7 @@ export function GymZone() {
         {tab === "workouts" && <WorkoutsTab workouts={workouts} onLog={open} />}
         {tab === "muscles" && <MusclesTab stats={stats} workouts={workouts} />}
         {tab === "stats" && <StatsTab stats={stats} />}
+        {tab === "ranking" && <RankingPanel area="gym" />}
         {tab === "ranks" && <RanksTab stats={stats} />}
         {tab === "profile" && profile && <ProfileTab profile={profile} />}
       </motion.div>

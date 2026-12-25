@@ -12,6 +12,7 @@ import {
   type Task,
   type TaskState,
   type WidgetId,
+  type TradeResult,
 } from "@/types/domain";
 import { browserTimezone, dayKey } from "@/lib/time";
 import { counterPatch, countOn, isCounter, isDoneOn, isRecurring, isWeekly, targetOf, weekCheckDay, withCompletion } from "./task-logic";
@@ -119,6 +120,8 @@ export interface AppState extends Tables {
   setTaskState: (id: ID, day: ISODate, state: TaskState) => void;
   /** Marks or unmarks a calendar day as traded. */
   toggleTradedDay: (day: ISODate) => void;
+  /** Marks the day as traded and saves how it ended. */
+  setTradeResult: (day: ISODate, result: TradeResult) => void;
   /** Adds (or takes away) pages read on a day; they feed the mascot. */
   addPages: (day: ISODate, pages: number) => void;
   /** Adds water to a day or changes its temperature or the base goal. */
@@ -343,6 +346,11 @@ export const useAppStore = create<AppState>()(
         const { trading } = get().settings;
         const days = trading.days.includes(day) ? trading.days.filter((d) => d !== day) : [...trading.days, day];
         get().setSettings({ trading: { ...trading, days } });
+      },
+
+      setTradeResult: (day, result) => {
+        const { trading } = get().settings;
+        get().setSettings({ trading: { ...trading, days: [...trading.days, day], results: { ...trading.results, [day]: result } } });
       },
 
       toggleSessionItem: (sessionId, itemId, day) => {

@@ -22,6 +22,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { WIDGET_META } from "@/components/dashboard/dashboard";
 import { WhatsNewButton } from "@/components/onboarding/whats-new";
 import { TRADING_WIDGETS } from "@/lib/trading-mode";
+import { TeamPromptsCard } from "@/components/modules/prompts/team-card";
 import { AppearanceLinkCard } from "./appearance-link";
 import { cn } from "@/lib/utils";
 import { COLLECTIONS } from "@/types/domain";
@@ -103,6 +104,7 @@ export function SettingsView() {
       <PageHeader eyebrow="Configuración" title="Preferencias" description="Personaliza tu centro de control." actions={<WhatsNewButton />} />
       <div className="grid gap-4 xl:grid-cols-2">
         <AppearanceLinkCard />
+        <TeamPromptsCard />
         <GlassPanel>
           <PanelHeader title="Trading" icon={<LineChart />} />
           <Row title="Mostrar opciones de trading" desc={settings.showTrading ? "Apágalo si no haces trading: se ocultan sesiones, reglas, recaps, días tradeados y todo lo relacionado." : "Oculto. Tus datos de trading siguen guardados y vuelven al activarlo."}>

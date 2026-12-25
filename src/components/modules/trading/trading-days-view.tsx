@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarRange, Check, ChevronLeft, ChevronRight, Minus, Plus, Target } from "lucide-react";
+import { CalendarRange, Check, ChevronLeft, ChevronRight, LineChart, Minus, Plus, Target } from "lucide-react";
 import { useAppStore } from "@/lib/store";
 import { useHydrated, useToday } from "@/lib/store/hooks";
 import { addMonths, monthEnd, monthLabel, monthOf, monthStart } from "@/lib/progress/pins";
@@ -10,19 +10,27 @@ import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { GlassPanel, PageSkeleton, PanelHeader } from "@/components/ui/panel";
 import { ProgressRing } from "@/components/ui/progress-ring";
+import { Segmented } from "@/components/ui/segmented";
+import { RankingPanel, money } from "@/components/ranking/ranking-panel";
+import { tradingOf } from "@/lib/ranking/compute";
+import { TradeDayDialog } from "./day-dialog";
 import { cn } from "@/lib/utils";
 
 const DEFAULT_GOAL = 15;
+const OUTCOME = { tp: "TP", sl: "SL", be: "break even" } as const;
+/** fits in a calendar cell */
+const short = (n: number) => `${n < 0 ? "−" : "+"}${Math.abs(n) >= 10_000 ? `${Math.round(Math.abs(n) / 1000)}k` : Math.round(Math.abs(n))}`;
 const days = (n: number) => `${n} ${n === 1 ? "día" : "días"}`;
 
 /** Counter of days traded, with a monthly goal the user sets. Days are marked by hand. */
 export function TradingDaysView() {
   const hydrated = useHydrated();
   const today = useToday();
-  const { days: traded, goal } = useAppStore((s) => s.settings.trading);
+  const { days: traded, goal, results } = useAppStore((s) => s.settings.trading);
   const ws = useAppStore((s) => s.settings.weekStartsOn);
-  const toggle = useAppStore((s) => s.toggleTradedDay);
   const setSettings = useAppStore((s) => s.setSettings);
+  const [tab, setTab] = useState<"days" | "ranking">("days");
+  const [editing, setEditing] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
 
   if (!hydrated || !today) return <PageSkeleton />;
@@ -31,7 +39,7 @@ export function TradingDaysView() {
   const month = picked ?? current;
   const set = new Set(traded);
   const count = traded.filter((d) => monthOf(d) === month).length;
-  const setGoal = (g: number | null) => setSettings({ trading: { days: traded, goal: g == null ? null : Math.min(31, Math.max(1, g)) } });
+  const setGoal = (g: number | null) => setSettings({ trading: { days: traded, results, goal: g == null ? null : Math.min(31, Math.max(1, g)) } });
 
   const first = monthStart(month);
   const last = monthEnd(month);
@@ -41,6 +49,7 @@ export function TradingDaysView() {
   const inWeek = traded.filter((d) => d >= week[0] && d <= week[6]).length;
   const inYear = traded.filter((d) => d.slice(0, 4) === today.slice(0, 4)).length;
   const didToday = set.has(today);
+  const m = tradingOf({ days: traded, goal, results }, month);
   const left = goal == null ? 0 : Math.max(0, goal - count);
   // weekdays still available this month, counting today if it is not marked yet
   const weekdaysLeft = month === current ? grid.filter((d) => d >= today && !set.has(d) && weekdayOfKey(d) >= 1 && weekdayOfKey(d) <= 5).length : 0;
@@ -61,14 +70,25 @@ export function TradingDaysView() {
       <PageHeader
         eyebrow="Mi trading"
         title="Días tradeados"
-        description="Marca los días que operas y síguelos contra tu objetivo mensual."
+        description="Marca los días que operas, anota si salió TP o SL y sigue tu mes."
         actions={
-          <Button variant={didToday ? "glass" : "primary"} aria-pressed={didToday} data-testid="traded-today" onClick={() => toggle(today)}>
-            <Check /> {didToday ? "Hoy operé" : "Marcar hoy"}
+          <Button variant={didToday ? "glass" : "primary"} aria-pressed={didToday} data-testid="traded-today" onClick={() => setEditing(today)}>
+            <Check /> {didToday ? "Editar hoy" : "Marcar hoy"}
           </Button>
         }
       />
-      <div className="grid gap-4 xl:grid-cols-[1fr_1.3fr]">
+      <Segmented<"days" | "ranking">
+        className="mb-4"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "days", label: <span className="whitespace-nowrap">Mis días</span> },
+          { value: "ranking", label: "Ranking" },
+        ]}
+      />
+      <TradeDayDialog day={editing} onClose={() => setEditing(null)} />
+      {tab === "ranking" && <RankingPanel area="trading" />}
+      <div className={cn("grid gap-4 xl:grid-cols-[1fr_1.3fr]", tab !== "days" && "hidden")}>
         <div className="space-y-4">
           <GlassPanel>
             <div className="flex flex-wrap items-center gap-5">
@@ -114,6 +134,27 @@ export function TradingDaysView() {
             )}
           </GlassPanel>
 
+          <GlassPanel data-testid="trading-month">
+            <PanelHeader title="Resultados del mes" icon={<LineChart />} />
+            {m.wins + m.losses === 0 && !m.profit ? (
+              <p className="text-sm text-muted">Toca un día del calendario y anota si salió TP o SL y cuánto ganaste o perdiste.</p>
+            ) : (
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-5">
+                {[
+                  ["Profit", money(m.profit), m.profit > 0 ? "text-emerald" : m.profit < 0 ? "text-danger" : ""],
+                  ["TP y SL", `${m.wins} y ${m.losses}`, ""],
+                  ["Mejor racha de victorias", m.winStreak, ""],
+                  ["Días tradeados seguidos", m.streak, ""],
+                ].map(([label, n, tone]) => (
+                  <div key={label} className="flex flex-col-reverse justify-end">
+                    <dt className="text-xs text-muted">{label}</dt>
+                    <dd className={cn("font-display text-2xl font-semibold tabular-nums", tone)}>{n}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </GlassPanel>
+
           <GlassPanel>
             <dl className="grid grid-cols-3 gap-3 text-center">
               {[
@@ -134,7 +175,7 @@ export function TradingDaysView() {
           <PanelHeader
             title={<span className="capitalize">{monthLabel(month, { year: true })}</span>}
             icon={<CalendarRange />}
-            subtitle="Toca un día para marcarlo o quitarlo"
+            subtitle="Toca un día para anotar cómo te fue"
             action={
               <>
                 <Button size="icon-sm" variant="ghost" aria-label="Mes anterior" onClick={() => setPicked(addMonths(month, -1))}>
@@ -156,23 +197,27 @@ export function TradingDaysView() {
             ))}
             {grid.map((d, i) => {
               const on = set.has(d);
+              const r = results[d];
+              const good = r?.outcome === "tp" || (!r?.outcome && (r?.profit ?? 0) > 0);
+              const lost = r?.outcome === "sl" || (!r?.outcome && (r?.profit ?? 0) < 0);
               return (
                 <button
                   key={d}
                   type="button"
                   disabled={d > today}
                   aria-pressed={on}
-                  aria-label={`${formatDayKey(d, { weekday: "long", day: "numeric", month: "long" })}${on ? ", operé" : ""}`}
-                  onClick={() => toggle(d)}
+                  aria-label={`${formatDayKey(d, { weekday: "long", day: "numeric", month: "long" })}${on ? `, operé${r?.outcome ? `, ${OUTCOME[r.outcome]}` : ""}${r?.profit ? `, ${money(r.profit)}` : ""}` : ""}`}
+                  onClick={() => setEditing(d)}
                   style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}
                   className={cn(
-                    "grid h-11 place-items-center rounded-xl border text-sm tabular-nums transition-colors sm:h-14",
-                    on ? "border-accent bg-accent font-semibold text-black" : "border-white/8 bg-white/[0.03] hover:border-accent/50",
+                    "flex h-12 min-w-0 flex-col items-center justify-center rounded-xl border text-sm tabular-nums transition-colors sm:h-14",
+                    on ? cn("font-semibold text-black", good ? "border-emerald bg-emerald" : lost ? "border-danger bg-danger" : "border-accent bg-accent") : "border-white/8 bg-white/[0.03] hover:border-accent/50",
                     d === today && !on && "border-accent/60 text-accent",
                     d > today && "opacity-35",
                   )}
                 >
                   {Number(d.slice(8))}
+                  {r?.profit ? <span className="max-w-full truncate px-0.5 text-[9px] leading-tight font-medium sm:text-[11px]">{short(r.profit)}</span> : null}
                 </button>
               );
             })}

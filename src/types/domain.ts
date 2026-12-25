@@ -387,11 +387,21 @@ export interface Settings {
   updatedAt: ISODateTime;
 }
 
+/** take profit, stop loss or break even */
+export type TradeOutcome = "tp" | "sl" | "be";
+export interface TradeResult {
+  outcome: TradeOutcome | null;
+  /** dollars, negative for a loss */
+  profit: number | null;
+}
+
 export interface TradingLog {
   /** calendar days the user marked as traded */
   days: ISODate[];
   /** days the user wants to trade per month; null = no goal yet */
   goal: number | null;
+  /** how each traded day ended; days without a note are absent */
+  results: Record<ISODate, TradeResult>;
 }
 
 export interface PetSettings {

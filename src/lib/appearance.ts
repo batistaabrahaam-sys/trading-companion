@@ -59,12 +59,19 @@ export const FONTS: { id: FontName; label: string; css: string }[] = [
   { id: "mono", label: "JetBrains Mono", css: "var(--font-mono-face)" },
 ];
 
-export const DEFAULT_TRADING: TradingLog = { days: [], goal: null };
+export const DEFAULT_TRADING: TradingLog = { days: [], goal: null, results: {} };
 
 export function normalizeTrading(t: Partial<TradingLog> | undefined | null): TradingLog {
   const days = Array.isArray(t?.days) ? t.days.filter((d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)) : [];
   const goal = typeof t?.goal === "number" && Number.isFinite(t.goal) ? Math.round(Math.min(31, Math.max(1, t.goal))) : null;
-  return { days: [...new Set(days)].sort(), goal };
+  const results: TradingLog["results"] = {};
+  for (const d of new Set(days)) {
+    const r = t?.results?.[d];
+    const outcome = r?.outcome === "tp" || r?.outcome === "sl" || r?.outcome === "be" ? r.outcome : null;
+    const profit = typeof r?.profit === "number" && Number.isFinite(r.profit) && Math.abs(r.profit) <= 10_000_000 ? Math.round(r.profit * 100) / 100 : null;
+    if (outcome || profit != null) results[d] = { outcome, profit };
+  }
+  return { days: [...new Set(days)].sort(), goal, results };
 }
 
 /** Tones of the Oscuro mode. */
