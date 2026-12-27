@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2026-12-25";
+export const CURRENT_UPDATE = "2026-12-27";
 
 export interface UpdateItem {
   /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
@@ -16,6 +16,15 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    release: "2026-12-27",
+    title: "Avisos con la app cerrada",
+    body: "Tus recordatorios, sesiones y mensajes te llegan aunque no tengas la app abierta. En iPhone, añádela primero a tu pantalla de inicio.",
+    image: "/updates/push.webp",
+    alt: "Notificación de un recordatorio en la pantalla bloqueada de un teléfono",
+    href: "/app/settings",
+    cta: "Activar notificaciones",
+  },
   {
     release: "2026-12-25",
     title: "Compite en Gym Zone",

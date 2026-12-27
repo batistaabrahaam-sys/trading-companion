@@ -62,13 +62,34 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
+/* Notices from the server (supabase/functions/push). They arrive with the app closed. */
+self.addEventListener("push", (event) => {
+  let d = {};
+  try {
+    d = event.data ? event.data.json() : {};
+  } catch {
+    /* not ours */
+  }
+  event.waitUntil(
+    self.registration.showNotification(d.title || "Penguin Companion", {
+      body: d.body || "",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      tag: d.tag || undefined,
+      renotify: Boolean(d.tag),
+      data: { url: d.url || "/app" },
+    }),
+  );
+});
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const target = event.notification.data && event.notification.data.url;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       const open = list.find((c) => c.url.includes("/app"));
-      if (open) return open.focus();
-      return self.clients.openWindow("/app");
+      if (!open) return self.clients.openWindow(target || "/app");
+      return open.focus().then((c) => (target && c ? c.navigate(target).catch(() => {}) : undefined));
     }),
   );
 });

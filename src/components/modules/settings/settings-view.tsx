@@ -11,6 +11,8 @@ import { useSyncStatus } from "@/lib/sync/status";
 import { getSupabase } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { listTimezones, browserTimezone } from "@/lib/time";
+import { PushStatusNote } from "./push-status";
+import { checkPush, disablePush, usePush } from "@/lib/notifications/push";
 import { requestNotificationPermission, notify } from "@/lib/notifications/engine";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
@@ -49,6 +51,10 @@ export function SettingsView() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
+  const cloud = useSyncStatus((s) => s.mode === "cloud");
+  // the choice is shared by all devices, but each one needs its own permission
+  const push = usePush((s) => s.status);
+  const needsPermission = push !== "unknown" && (typeof Notification === "undefined" || Notification.permission !== "granted");
   if (!hydrated) return <PageSkeleton />;
 
   const move = (i: number, dir: -1 | 1) => {
@@ -89,11 +95,14 @@ export function SettingsView() {
     const p = await requestNotificationPermission();
     if (p === "granted") {
       setSettings({ notifications: true });
-      void notify("Notificaciones activadas", "Te avisaremos de sesiones y recordatorios.");
-    } else toast.error(p === "unsupported" ? "Este navegador no soporta notificaciones." : "Permiso denegado en el navegador.");
+      void notify("Notificaciones activadas", "Te avisaremos aunque la app esté cerrada.");
+    } else if (p === "denied") toast.error("Las notificaciones están bloqueadas. Actívalas en los ajustes de tu navegador o teléfono.");
+    else if (checkPush() === "install") toast.error("En iPhone, primero añade la app a tu pantalla de inicio.");
+    else toast.error("Este navegador no soporta notificaciones.");
   };
 
   const signOut = async () => {
+    await disablePush();
     await getSupabase()?.auth.signOut();
     router.replace("/login");
     router.refresh();
@@ -142,9 +151,14 @@ export function SettingsView() {
 
         <GlassPanel>
           <PanelHeader title="Notificaciones" icon={<Bell />} />
-          <Row title="Notificaciones del sistema" desc={`${settings.showTrading ? "Sesiones y recordatorios" : "Recordatorios"} mientras la app está abierta o en segundo plano`}>
-            <Switch checked={settings.notifications} onCheckedChange={toggleNotifications} aria-label="Notificaciones" />
+          <Row title="Notificaciones del sistema" desc={
+              cloud
+                ? `${settings.showTrading ? "Sesiones, recordatorios" : "Recordatorios"} y mensajes, aunque la app esté cerrada`
+                : `${settings.showTrading ? "Sesiones y recordatorios" : "Recordatorios"} mientras la app está abierta. Inicia sesión para recibirlos con la app cerrada`
+            }>
+            <Switch checked={settings.notifications && !needsPermission} onCheckedChange={toggleNotifications} aria-label="Notificaciones" />
           </Row>
+          <PushStatusNote />
           <Row title="Duración del bloque de foco" desc="Focus Mode">
             <Select value={settings.focusMinutes} onChange={(e) => setSettings({ focusMinutes: Number(e.target.value) })} className="w-28">
               {[15, 25, 30, 45, 50, 60, 90].map((m) => (

@@ -154,3 +154,15 @@ guarda ni envía la ubicación. Al desarrollarla: pedir permiso de nuevo, guarda
 ## Discord
 
 El bot vive en la app (`discord/`, `/api/discord`) y las tareas programadas en `worker.mjs`. Ver `docs/DISCORD.md`.
+
+## Notificaciones push
+
+Llegan con la app cerrada porque las envía el servidor, no el navegador.
+
+- `supabase/migrations/0021_push_schedule.sql`: `pg_cron` llama cada minuto a la Edge Function `push`.
+- `push_int.due` (0020) calcula qué toca: recordatorios, sesiones, notas, actividad y mensajes de Social Hub. Las horas se
+  resuelven en la zona del usuario o del mercado. `push_claim` lo entrega una sola vez.
+- `supabase/functions/push`: cifra y firma cada aviso (`webpush.ts`, sin librerías). Las claves se crean en la base la
+  primera vez y sólo esa función las lee.
+- `src/lib/notifications/push.ts` suscribe cada dispositivo; `public/sw.js` muestra el aviso.
+- iPhone y iPad: sólo con la app añadida a la pantalla de inicio (iOS 16.4 o posterior).

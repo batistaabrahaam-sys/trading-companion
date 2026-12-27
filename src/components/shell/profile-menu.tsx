@@ -1,5 +1,6 @@
 "use client";
 
+import { disablePush } from "@/lib/notifications/push";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -86,6 +87,7 @@ export function ProfileMenu({ className }: { className?: string }) {
                 className={item}
                 onClick={async () => {
                   setOpen(false);
+                  await disablePush();
                   await getSupabase()?.auth.signOut();
                   router.replace("/login");
                   router.refresh();
