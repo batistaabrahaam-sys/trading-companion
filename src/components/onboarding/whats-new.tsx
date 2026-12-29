@@ -41,7 +41,7 @@ function WhatsNewCard({ open, onClose }: { open: boolean; onClose: () => void })
         <D.Overlay className="fixed inset-0 z-50 bg-black/30 light:bg-slate-900/15 data-[state=closed]:animate-[overlay-out_.16s_ease-in_forwards] data-[state=open]:animate-[overlay-in_.2s_ease-out]" />
         <D.Content
           data-testid="whats-new"
-          className="glass whats-new-glass fixed bottom-3 left-1/2 z-50 flex max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-md -translate-x-1/2 flex-col overflow-hidden p-0 outline-none sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2 data-[state=open]:animate-[dialog-in_.28s_cubic-bezier(.2,.8,.2,1)] data-[state=closed]:animate-[dialog-out_.16s_ease-in_forwards]"
+          className="glass whats-new-glass dialog-safe fixed left-1/2 z-50 flex w-[calc(100vw-1.5rem)] max-w-md -translate-x-1/2 flex-col overflow-hidden p-0 outline-none sm:top-1/2 sm:-translate-y-1/2 data-[state=open]:animate-[dialog-in_.28s_cubic-bezier(.2,.8,.2,1)] data-[state=closed]:animate-[dialog-out_.16s_ease-in_forwards]"
         >
           <Slides onClose={onClose} />
         </D.Content>

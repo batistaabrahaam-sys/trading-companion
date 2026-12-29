@@ -98,6 +98,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       <Toaster
         theme={mode === "light" ? "light" : "dark"}
         position="top-center"
+        mobileOffset={{ top: "max(16px, env(safe-area-inset-top))" }}
         toastOptions={{
           classNames: {
             toast: "!glass !glass-floating !rounded-2xl !text-fg !border-white/10",

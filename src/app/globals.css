@@ -554,6 +554,33 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   filter: none;
 }
 
+/* iPhone draws these fields with a width of its own, wider than their box, and they ended up on top of each other */
+input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) {
+  min-width: 0;
+  max-width: 100%;
+}
+@supports (-webkit-touch-callout: none) {
+  input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input::-webkit-date-and-time-value { text-align: left; }
+}
+
+/* Dialogs stay clear of the phone's status bar and home indicator: iOS blurs whatever is under them */
+.dialog-safe {
+  --dialog-top: max(0.75rem, env(safe-area-inset-top));
+  --dialog-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  bottom: var(--dialog-bottom);
+  max-height: calc(100dvh - var(--dialog-top) - var(--dialog-bottom) - 0.25rem);
+}
+@media (min-width: 640px) {
+  .dialog-safe {
+    bottom: auto;
+    max-height: calc(100dvh - 2 * max(var(--dialog-top), var(--dialog-bottom)) - 0.5rem);
+  }
+}
+
 @keyframes pulse-dot {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.45; transform: scale(0.85); }

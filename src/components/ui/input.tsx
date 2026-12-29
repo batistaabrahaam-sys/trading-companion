@@ -51,9 +51,9 @@ export function Field({ label, hint, children, className, group }: { label: stri
   );
   if (group)
     return (
-      <div role="group" aria-label={label} className={cn("flex flex-col gap-1.5", className)}>
+      <div role="group" aria-label={label} className={cn("flex min-w-0 flex-col gap-1.5", className)}>
         {body}
       </div>
     );
-  return <label className={cn("flex flex-col gap-1.5", className)}>{body}</label>;
+  return <label className={cn("flex min-w-0 flex-col gap-1.5", className)}>{body}</label>;
 }

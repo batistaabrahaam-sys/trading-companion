@@ -11,7 +11,7 @@ import { plain } from "./content.mjs";
 
 const WRITERS = ["Prompts", "Dirección"];
 const STATUS = ["En proceso", "Publicado"];
-/** work left half done by a run that stopped is offered again */
+/** work left half done by a run that stopped (its last word was "Empiezo...") is offered again */
 const STALE_MS = 5 * 60 * 60_000;
 const when = (id) => Number((BigInt(id) >> 22n) + 1420070400000n);
 
@@ -44,7 +44,7 @@ export async function pending(api, guild, now = Date.now()) {
     const last = messages.at(-1);
     if (!last) continue;
     // the bot spoke last: it is done, waiting for an answer, or working. Anything written after it is new work
-    if (last.author.id === me.id && !(tags.includes("En proceso") && now - when(last.id) > STALE_MS)) continue;
+    if (last.author.id === me.id && !(tags.includes("En proceso") && last.content?.startsWith("Empiezo") && now - when(last.id) > STALE_MS)) continue;
     out.push({
       id: t.id,
       title: t.name,
