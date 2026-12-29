@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2026-12-29b";
+export const CURRENT_UPDATE = "2026-12-29c";
 
 export interface UpdateItem {
   /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
@@ -16,6 +16,15 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    release: "2026-12-29c",
+    title: "Ajusta tu foto de perfil",
+    body: "Al elegir una foto puedes moverla y cambiarle el tamaño antes de guardarla. También funciona con las portadas, y con la foto que ya tienes.",
+    image: "/updates/photo.webp",
+    alt: "Ventana para mover y ampliar una foto de perfil dentro de un círculo",
+    href: "/app/social/profile",
+    cta: "Ir a mi perfil",
+  },
   {
     release: "2026-12-29b",
     title: "Tu tipo de usuario",

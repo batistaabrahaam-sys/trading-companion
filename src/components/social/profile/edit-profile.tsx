@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Camera, ImagePlus, Loader2, Trash2 } from "lucide-react";
+import { Camera, Crop, ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import { ACCEPT, MediaError, useSignedUrl } from "@/lib/social/media";
 import { useUpdateProfile, usernameAvailable } from "@/lib/social/profile";
 import { TopicPicker } from "../feed/topic-picker";
 import { Avatar } from "../avatar";
+import { PhotoCropper, type PhotoShape } from "../photo-cropper";
 
 const USERNAME = /^[a-z0-9_]{3,20}$/;
 
@@ -47,6 +48,12 @@ export function EditProfileDialog({
   const [interests, setInterests] = useState(profile.interests);
   const [avatar, setAvatar] = useState<File | null | undefined>(undefined);
   const [banner, setBanner] = useState<File | null | undefined>(undefined);
+  /** picture being moved and resized */
+  const [crop, setCrop] = useState<{ file: Blob; shape: PhotoShape } | null>(
+    null,
+  );
+  /** the photos as they were chosen, to adjust them again without losing what was cut */
+  const originals = useRef<Partial<Record<PhotoShape, Blob>>>({});
   const [taken, setTaken] = useState(false);
   const avatarInput = useRef<HTMLInputElement>(null);
   const bannerInput = useRef<HTMLInputElement>(null);
@@ -54,6 +61,10 @@ export function EditProfileDialog({
   const bannerPreview = useObjectUrl(banner);
   const currentBanner = useSignedUrl(
     banner === undefined ? profile.banner_path : null,
+  );
+
+  const currentAvatar = useSignedUrl(
+    avatar === undefined ? profile.avatar_path : null,
   );
 
   const uname = username.trim().toLowerCase();
@@ -81,6 +92,7 @@ export function EditProfileDialog({
     setInterests(profile.interests);
     setAvatar(undefined);
     setBanner(undefined);
+    originals.current = {};
     setTaken(false);
   }
 
@@ -114,11 +126,30 @@ export function EditProfileDialog({
   }
 
   const pickFile =
-    (set: (f: File) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
-      const f = e.target.files?.[0];
-      if (f) set(f);
+    (shape: PhotoShape) => (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
       e.target.value = "";
+      if (file) setCrop({ file, shape });
     };
+  /** Opens the photo again: the one just chosen, or the one the profile already has. */
+  async function adjust(shape: PhotoShape) {
+    const url = shape === "avatar" ? currentAvatar : currentBanner;
+    try {
+      const file =
+        originals.current[shape] ??
+        (url ? await fetch(url).then((r) => (r.ok ? r.blob() : null)) : null);
+      if (!file) throw new Error();
+      setCrop({ file, shape });
+    } catch {
+      toast.error("No se pudo abrir la foto. Inténtalo de nuevo.");
+    }
+  }
+  function applyCrop(file: File) {
+    if (!crop) return;
+    originals.current[crop.shape] = crop.file;
+    (crop.shape === "avatar" ? setAvatar : setBanner)(file);
+    setCrop(null);
+  }
   const avatarShown =
     avatar === null ? { ...profile, avatar_path: null } : profile;
 
@@ -149,7 +180,7 @@ export function EditProfileDialog({
             type="file"
             hidden
             accept={ACCEPT.image}
-            onChange={pickFile(setAvatar)}
+            onChange={pickFile("avatar")}
             data-testid="avatar-file"
           />
           <input
@@ -157,7 +188,7 @@ export function EditProfileDialog({
             type="file"
             hidden
             accept={ACCEPT.image}
-            onChange={pickFile(setBanner)}
+            onChange={pickFile("cover")}
             data-testid="banner-file"
           />
           <div className="relative">
@@ -178,12 +209,25 @@ export function EditProfileDialog({
               >
                 <ImagePlus /> Portada
               </Button>
+              {(bannerPreview || currentBanner) && (
+                <Button
+                  size="icon-sm"
+                  variant="glass"
+                  aria-label="Ajustar portada"
+                  onClick={() => void adjust("cover")}
+                >
+                  <Crop />
+                </Button>
+              )}
               {(banner || (banner === undefined && profile.banner_path)) && (
                 <Button
                   size="icon-sm"
                   variant="glass"
                   aria-label="Quitar portada"
-                  onClick={() => setBanner(null)}
+                  onClick={() => {
+                    delete originals.current.cover;
+                    setBanner(null);
+                  }}
                 >
                   <Trash2 />
                 </Button>
@@ -210,11 +254,23 @@ export function EditProfileDialog({
                   <Camera className="size-5" />
                 </span>
               </button>
+              {(avatarPreview || currentAvatar) && (
+                <Button
+                  size="sm"
+                  variant="glass"
+                  onClick={() => void adjust("avatar")}
+                >
+                  <Crop /> Ajustar
+                </Button>
+              )}
               {(avatar || (avatar === undefined && profile.avatar_path)) && (
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => setAvatar(null)}
+                  onClick={() => {
+                    delete originals.current.avatar;
+                    setAvatar(null);
+                  }}
                 >
                   Quitar foto
                 </Button>
@@ -299,6 +355,12 @@ export function EditProfileDialog({
             </Button>
           </div>
         </form>
+        <PhotoCropper
+          file={crop?.file ?? null}
+          shape={crop?.shape ?? "avatar"}
+          onDone={applyCrop}
+          onCancel={() => setCrop(null)}
+        />
       </DialogContent>
     </Dialog>
   );

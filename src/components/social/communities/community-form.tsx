@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoCropper } from "../photo-cropper";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -84,6 +85,8 @@ function Form({
   // undefined: keep, null: remove, File: replace
   const [cover, setCover] = useState<File | null | undefined>(undefined);
   const [preview, setPreview] = useState<string | null>(null);
+  /** cover being moved and resized */
+  const [crop, setCrop] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
 
   const effSlug = slugTouched ? slug : communitySlug(name);
@@ -96,8 +99,8 @@ function Form({
     description.length <= 500 &&
     cleanRules.every((r) => r.length <= 200);
 
-  function pickCover(f: File | undefined) {
-    if (!f) return;
+  function pickCover(f: File) {
+    setCrop(null);
     if (preview) URL.revokeObjectURL(preview);
     setCover(f);
     setPreview(URL.createObjectURL(f));
@@ -162,6 +165,12 @@ function Form({
       }}
       data-testid="community-form"
     >
+      <PhotoCropper
+        file={crop}
+        shape="cover"
+        onDone={pickCover}
+        onCancel={() => setCrop(null)}
+      />
       <div className="relative">
         {coverShown ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -185,7 +194,10 @@ function Form({
               type="file"
               accept={ACCEPT.image}
               className="sr-only"
-              onChange={(e) => pickCover(e.target.files?.[0])}
+              onChange={(e) => {
+                setCrop(e.target.files?.[0] ?? null);
+                e.target.value = "";
+              }}
               data-testid="community-cover-input"
             />
           </label>
