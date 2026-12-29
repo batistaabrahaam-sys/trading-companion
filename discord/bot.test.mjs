@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { BITS, setup } from "./setup.mjs";
 import { handle, listPrompts, nextOpen, postRelease, scheduled, verify } from "./bot.mjs";
-import { APP_URL, AUTOMOD, CATEGORIES, COMMANDS, WELCOME_SCREEN, messages } from "./content.mjs";
+import { APP_URL, AUTOMOD, CATEGORIES, COMMANDS, WELCOME_SCREEN, messages, plain } from "./content.mjs";
 
 /** In-memory Discord that enforces the rules this project depends on. */
 function fake() {
@@ -72,7 +72,7 @@ test("visitors only see the information channels and only the team sees staff ch
   const { roles } = await setup(d.api, "1", quiet);
   const V = BITS.VIEW_CHANNEL;
   for (const cat of CATEGORIES) for (const c of cat.channels) {
-    const o = d.s.channels.find((x) => x.name === c.name && x.type !== 4).permission_overwrites;
+    const o = d.s.channels.find((x) => plain(x.name) === c.name && x.type !== 4).permission_overwrites;
     const of = (id) => o.find((x) => x.id === id);
     const everyoneSees = (BigInt(of("1").deny) & V) === 0n;
     assert.equal(everyoneSees, c.access === "public", c.name);
@@ -164,7 +164,7 @@ test("a release is announced once", async () => {
   const items = [{ title: "A", body: "a", href: "/app/gym", image: "/updates/a.webp" }, { title: "B", body: "b", href: "/app", image: "/updates/b.webp" }];
   const post = (v, l = items) => postRelease(v, l, { GUILD_ID: "1" }, d.api);
   assert.deepEqual([await post("1"), await post("1"), await post("2"), await post("3", [])], ["posted", "already", "posted", "nothing"]);
-  const ch = d.s.channels.find((c) => c.name === "actualizaciones");
+  const ch = d.s.channels.find((c) => plain(c.name) === "actualizaciones");
   assert.equal(d.s.msgs[ch.id].length, 2);
   assert.equal(d.s.msgs[ch.id][0].embeds[0].image.url, `${APP_URL}/updates/a.webp`);
 });
@@ -172,7 +172,7 @@ test("a release is announced once", async () => {
 test("prompts carry their tags, newest first, and survive a deleted message", async () => {
   const d = fake();
   await setup(d.api, "1", quiet);
-  const ch = d.s.channels.find((c) => c.name === "prompts");
+  const ch = d.s.channels.find((c) => plain(c.name) === "prompts");
   ch.available_tags = [{ id: "71", name: "Urgente" }, { id: "72", name: "Para después" }];
   const api = async (method, path, body) => {
     if (path === "/guilds/1/threads/active") return { threads: [{ id: "900", parent_id: ch.id, name: "Ranking", applied_tags: ["71"] }, { id: "901", parent_id: "5", name: "Otro canal" }] };

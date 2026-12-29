@@ -14,6 +14,10 @@ export const ROLES = [
   { key: "avisos", name: "Avisos de producto", color: 0, permissions: [] },
 ];
 
+/** How a channel's name is written in Discord, and the plain name back from it: the code always looks channels up by the plain one. */
+export const label = (c) => `${c.emoji}•${c.name}`;
+export const plain = (name) => name.slice(name.indexOf("•") + 1);
+
 /**
  * access: "public" everyone reads, nobody writes · "members" members read and write
  *         "readonly" members read · "forum-only" members open threads only through the bot · "staff" team only
@@ -22,67 +26,67 @@ export const CATEGORIES = [
   {
     name: "Información",
     channels: [
-      { key: "bienvenida", name: "bienvenida", access: "public", topic: "Qué es Penguin Companion y cómo empezar." },
-      { key: "reglas", name: "reglas-y-acceso", access: "public", topic: "Lee las reglas y acéptalas para entrar." },
-      { key: "novedades", name: "actualizaciones", type: "news", access: "public", topic: "Cada versión nueva de la app se publica aquí sola." },
-      { key: "guia", name: "guía-de-la-app", access: "public", topic: "Para qué sirve cada sección de la app." },
-      { key: "faq", name: "preguntas-frecuentes", access: "public", topic: "Respuestas cortas a lo que más se pregunta." },
+      { key: "bienvenida", emoji: "👋", name: "bienvenida", access: "public", topic: "Qué es Penguin Companion y cómo empezar." },
+      { key: "reglas", emoji: "📜", name: "reglas-y-acceso", access: "public", topic: "Lee las reglas y acéptalas para entrar." },
+      { key: "novedades", emoji: "📣", name: "actualizaciones", type: "news", access: "public", topic: "Cada versión nueva de la app se publica aquí sola." },
+      { key: "guia", emoji: "🧭", name: "guía-de-la-app", access: "public", topic: "Para qué sirve cada sección de la app." },
+      { key: "faq", emoji: "❓", name: "preguntas-frecuentes", access: "public", topic: "Respuestas cortas a lo que más se pregunta." },
     ],
   },
   {
     name: "Soporte y producto",
     channels: [
-      { key: "perfil", name: "tu-perfil", access: "readonly", topic: "Elige tus sesiones y los avisos que quieres recibir." },
-      { key: "soporte", name: "soporte-técnico", access: "forum-only", topic: "Abre un caso privado con el equipo." },
-      { key: "ideas", name: "sugerencias", type: "forum", access: "members", topic: "Propón una mejora. Una idea por publicación.", tags: ["Trading", "Rutina", "Gym", "Mascota", "Diseño", "En revisión", "Aprobada", "Publicada"] },
-      { key: "errores", name: "reportar-errores", type: "forum", access: "members", topic: "Di qué hiciste, qué esperabas y qué pasó. Incluye tu dispositivo y una captura.", tags: ["iPhone", "Android", "PC", "En revisión", "Resuelto"] },
+      { key: "perfil", emoji: "👤", name: "tu-perfil", access: "readonly", topic: "Elige tus sesiones y los avisos que quieres recibir." },
+      { key: "soporte", emoji: "🎫", name: "soporte-técnico", access: "forum-only", topic: "Abre un caso privado con el equipo." },
+      { key: "ideas", emoji: "💡", name: "sugerencias", type: "forum", access: "members", topic: "Propón una mejora. Una idea por publicación.", tags: ["Trading", "Rutina", "Gym", "Mascota", "Diseño", "En revisión", "Aprobada", "Publicada"] },
+      { key: "errores", emoji: "🐛", name: "reportar-errores", type: "forum", access: "members", topic: "Di qué hiciste, qué esperabas y qué pasó. Incluye tu dispositivo y una captura.", tags: ["iPhone", "Android", "PC", "En revisión", "Resuelto"] },
     ],
   },
   {
     name: "Trading",
     channels: [
-      { key: "plan", name: "plan-del-día", access: "members", topic: "Tu plan antes de operar. El bot abre el hilo de cada día a las 8:30 de Nueva York." },
-      { key: "londres", name: "sesión-londres", access: "members", topic: "Conversación durante la sesión de Londres. Sin señales." },
-      { key: "ny", name: "sesión-nueva-york", access: "members", topic: "Conversación durante la sesión de Nueva York. Sin señales." },
-      { key: "recaps", name: "recaps", access: "members", topic: "Qué hiciste bien, qué mejorarías y qué aprendiste.", slow: 60 },
-      { key: "estudio", name: "biblioteca-de-estudio", type: "forum", access: "members", topic: "Apuntes, libros y vídeos con tu resumen.", tags: ["Estructura", "Psicología", "Riesgo", "Libro", "Vídeo"] },
+      { key: "plan", emoji: "📝", name: "plan-del-día", access: "members", topic: "Tu plan antes de operar. El bot abre el hilo de cada día a las 8:30 de Nueva York." },
+      { key: "londres", emoji: "💂", name: "sesión-londres", access: "members", topic: "Conversación durante la sesión de Londres. Sin señales." },
+      { key: "ny", emoji: "🗽", name: "sesión-nueva-york", access: "members", topic: "Conversación durante la sesión de Nueva York. Sin señales." },
+      { key: "recaps", emoji: "📊", name: "recaps", access: "members", topic: "Qué hiciste bien, qué mejorarías y qué aprendiste.", slow: 60 },
+      { key: "estudio", emoji: "📚", name: "biblioteca-de-estudio", type: "forum", access: "members", topic: "Apuntes, libros y vídeos con tu resumen.", tags: ["Estructura", "Psicología", "Riesgo", "Libro", "Vídeo"] },
     ],
   },
   {
     name: "Rutina",
     channels: [
-      { key: "habitos", name: "hábitos", access: "members", topic: "Tus hábitos y tu racha de la semana." },
-      { key: "gym", name: "gym", access: "members", topic: "Entrenos, dudas de técnica y constancia." },
+      { key: "habitos", emoji: "✅", name: "hábitos", access: "members", topic: "Tus hábitos y tu racha de la semana." },
+      { key: "gym", emoji: "💪", name: "gym", access: "members", topic: "Entrenos, dudas de técnica y constancia." },
     ],
   },
   {
     name: "Comunidad",
     channels: [
-      { key: "general", name: "general", access: "members", topic: "Conversación abierta y con respeto." },
-      { key: "presentaciones", name: "presentaciones", access: "members", topic: "Quién eres, qué mercado sigues y qué quieres mejorar.", slow: 300 },
-      { key: "logros", name: "logros", access: "members", topic: "Pines, rachas y metas cumplidas. Sin capturas de ganancias." },
+      { key: "general", emoji: "💬", name: "general", access: "members", topic: "Conversación abierta y con respeto." },
+      { key: "presentaciones", emoji: "🤝", name: "presentaciones", access: "members", topic: "Quién eres, qué mercado sigues y qué quieres mejorar.", slow: 300 },
+      { key: "logros", emoji: "🏆", name: "logros", access: "members", topic: "Pines, rachas y metas cumplidas. Sin capturas de ganancias." },
     ],
   },
   {
     name: "Salas de voz",
     channels: [
-      { key: "vGeneral", name: "Sala general", type: "voice", access: "members" },
-      { key: "vEstudio", name: "Sala de estudio", type: "voice", access: "members" },
-      { key: "vSesion", name: "Sesión en vivo", type: "voice", access: "members" },
-      { key: "vFocus", name: "Focus en silencio", type: "voice", access: "members", mute: true },
+      { key: "vGeneral", emoji: "🔊", name: "Sala general", type: "voice", access: "members" },
+      { key: "vEstudio", emoji: "📖", name: "Sala de estudio", type: "voice", access: "members" },
+      { key: "vSesion", emoji: "📈", name: "Sesión en vivo", type: "voice", access: "members" },
+      { key: "vFocus", emoji: "🎧", name: "Focus en silencio", type: "voice", access: "members", mute: true },
     ],
   },
   {
     name: "Equipo",
     channels: [
       {
-        key: "prompts", name: "prompts", type: "forum", access: "staff",
+        key: "prompts", emoji: "🚀", name: "prompts", type: "forum", access: "staff",
         topic: "Un cambio de la app por publicación. Ponle prioridad con las etiquetas: aparece solo en la app, en Prompts del equipo.",
         tags: ["Urgente", "Para después", "En proceso", "Publicado", "App", "Gym", "Trading", "Discord", "Error"],
       },
-      { key: "equipo", name: "equipo", access: "staff", topic: "Coordinación interna." },
-      { key: "registro", name: "registro-de-moderación", access: "staff", topic: "Avisos automáticos de moderación y de Discord." },
-      { key: "contenido", name: "contenido", access: "staff", topic: "Posts, reels y anuncios en preparación." },
+      { key: "equipo", emoji: "🐧", name: "equipo", access: "staff", topic: "Coordinación interna." },
+      { key: "registro", emoji: "🚨", name: "registro-de-moderación", access: "staff", topic: "Avisos automáticos de moderación y de Discord." },
+      { key: "contenido", emoji: "🎬", name: "contenido", access: "staff", topic: "Posts, reels y anuncios en preparación." },
     ],
   },
 ];

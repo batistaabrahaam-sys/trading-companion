@@ -5,7 +5,7 @@
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { discord } from "./discord.mjs";
-import { AUTOMOD, CATEGORIES, COMMANDS, ROLES, WELCOME_SCREEN, messages } from "./content.mjs";
+import { AUTOMOD, CATEGORIES, COMMANDS, ROLES, WELCOME_SCREEN, label, messages, plain } from "./content.mjs";
 
 export const BITS = {
   KICK_MEMBERS: 1n << 1n, ADMINISTRATOR: 1n << 3n, ADD_REACTIONS: 1n << 6n, VIEW_AUDIT_LOG: 1n << 7n, VIEW_CHANNEL: 1n << 10n, SEND_MESSAGES: 1n << 11n,
@@ -63,13 +63,13 @@ export async function setup(api, guild, { log = console.log, icon } = {}) {
     const type = TYPE[c.type];
     ids[c.key] = await ensure(
       {
-        name: c.name, type, parent_id: c.parent_id, position: c.position,
+        name: label(c), type, parent_id: c.parent_id, position: c.position,
         permission_overwrites: overwrites(c.access, { guild, me: me.id, roles, mute: c.mute }),
         ...(c.topic ? { topic: c.topic } : {}),
         ...(c.slow ? { rate_limit_per_user: c.slow } : {}),
-        ...(c.tags && !live.some((x) => x.name === c.name && x.type === type) ? { available_tags: c.tags.map((name) => ({ name })) } : {}),
+        ...(c.tags && !live.some((x) => plain(x.name) === c.name && x.type === type) ? { available_tags: c.tags.map((name) => ({ name })) } : {}),
       },
-      (x) => x.name === c.name && x.type === type,
+      (x) => plain(x.name) === c.name && x.type === type,
     );
   };
   const needsCommunity = (c) => c.type === "news" || c.type === "forum";

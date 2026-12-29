@@ -2,7 +2,7 @@
  * The bot. It lives inside the app: Discord calls /api/discord for every command and button, and Cloudflare calls
  * /api/discord/cron every half hour, so nothing else has to stay running.
  */
-import { APP_URL, BLUE, CHECKLIST, SECTIONS } from "./content.mjs";
+import { APP_URL, BLUE, CHECKLIST, SECTIONS, plain } from "./content.mjs";
 
 const EPHEMERAL = 64;
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
@@ -69,7 +69,7 @@ function later(i, api, ctx, work) {
 }
 
 async function channelByName(api, guild, name) {
-  const found = (await api("GET", `/guilds/${guild}/channels`)).find((c) => c.name === name);
+  const found = (await api("GET", `/guilds/${guild}/channels`)).find((c) => plain(c.name) === name);
   if (!found) throw new Error(`channel ${name} not found`);
   return found;
 }
