@@ -83,7 +83,7 @@ export const CATEGORIES = [
     channels: [
       {
         key: "prompts", emoji: "🚀", name: "prompts", type: "forum", access: "prompts",
-        topic: "Un cambio de la app por publicación. Claude lo revisa cada tres horas, lo hace y lo publica en la app. Etiqueta «Urgente» para que vaya primero y «Para después» para que espere.",
+        topic: "Un cambio de la app por publicación. Claude lo revisa cada hora, lo hace y lo publica en la app. Etiqueta «Urgente» para que vaya primero y «Para después» para que espere.",
         tags: ["Urgente", "Para después", "En proceso", "Publicado", "App", "Gym", "Trading", "Discord", "Error"],
       },
       { key: "equipo", emoji: "🐧", name: "equipo", access: "staff", topic: "Coordinación interna." },

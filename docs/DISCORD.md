@@ -27,7 +27,7 @@ El token da control total del bot: no lo compartas ni lo subas al repositorio.
   la anuncia una sola vez, en media hora como máximo.
 - **Prompts:** publica en el foro `prompts` y ponle etiqueta (Urgente, Para después...). La app lo muestra al momento.
 - **Quién publica prompts:** solo quien tiene el rol **Prompts** ve el foro, y ese rol no abre nada más (Dirección lo ve todo).
-  Una tarea programada los hace y los publica en la app. `discord/queue.mjs` le da la cola: solo escucha a esos roles.
+  Una tarea programada mira el foro cada hora y avisa a la sesión principal de Claude, que los hace y los publica. `discord/queue.mjs` le da la cola: solo escucha a esos roles.
 - **Equipo:** ven los prompts las cuentas que estén en la tabla `app_team`.
 
 `npm run discord:test` prueba todo contra un Discord simulado.
