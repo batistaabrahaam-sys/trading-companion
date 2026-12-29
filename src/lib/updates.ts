@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2026-12-29";
+export const CURRENT_UPDATE = "2026-12-29b";
 
 export interface UpdateItem {
   /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
@@ -16,6 +16,15 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    release: "2026-12-29b",
+    title: "Tu tipo de usuario",
+    body: "Cada perfil muestra ahora una insignia: Usuario Penguin, Moderador, Co-Founder o Founder. En iPhone, las ventanas ya no quedan tapadas por la barra de la hora.",
+    image: "/updates/roles.webp",
+    alt: "Las cuatro insignias de tipo de usuario de Penguin Companion",
+    href: "/app/settings",
+    cta: "Ver mi insignia",
+  },
   {
     release: "2026-12-29",
     title: "Tus datos y hábitos, más fiables",

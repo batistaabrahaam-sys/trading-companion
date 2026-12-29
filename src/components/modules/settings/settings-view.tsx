@@ -24,6 +24,9 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { WIDGET_META } from "@/components/dashboard/dashboard";
 import { WhatsNewButton } from "@/components/onboarding/whats-new";
 import { TRADING_WIDGETS } from "@/lib/trading-mode";
+import { AdminCard } from "@/components/modules/admin/admin-link";
+import { RoleBadge } from "@/components/role-badge";
+import { useMyRole } from "@/lib/roles";
 import { TeamPromptsCard } from "@/components/modules/prompts/team-card";
 import { AppearanceLinkCard } from "./appearance-link";
 import { cn } from "@/lib/utils";
@@ -51,6 +54,7 @@ export function SettingsView() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
+  const role = useMyRole();
   const cloud = useSyncStatus((s) => s.mode === "cloud");
   // the choice is shared by all devices, but each one needs its own permission
   const push = usePush((s) => s.status);
@@ -114,6 +118,7 @@ export function SettingsView() {
       <div className="grid gap-4 xl:grid-cols-2">
         <AppearanceLinkCard />
         <TeamPromptsCard />
+        <AdminCard />
         <GlassPanel>
           <PanelHeader title="Trading" icon={<LineChart />} />
           <Row title="Mostrar opciones de trading" desc={settings.showTrading ? "Apágalo si no haces trading: se ocultan sesiones, reglas, recaps, días tradeados y todo lo relacionado." : "Oculto. Tus datos de trading siguen guardados y vuelven al activarlo."}>
@@ -123,6 +128,15 @@ export function SettingsView() {
         <GlassPanel>
           <PanelHeader title="Perfil" icon={<User />} />
           <div className="space-y-4">
+            {role && (
+              <div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm">Tipo de usuario</span>
+                  <RoleBadge role={role} />
+                </div>
+                <p className="mt-1.5 text-[11px] text-muted">El equipo fundador ve tu nombre, cuándo usaste la app y cuánto usas cada sección. Nunca lo que escribes, tu correo, tus pesos ni tus ganancias.</p>
+              </div>
+            )}
             <Field label="Nombre para el saludo">
               <Input value={settings.displayName} onChange={(e) => setSettings({ displayName: e.target.value.slice(0, 40) })} placeholder="Tu nombre" />
             </Field>

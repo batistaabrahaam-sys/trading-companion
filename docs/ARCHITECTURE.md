@@ -173,3 +173,10 @@ Llegan con la app cerrada porque las envía el servidor, no el navegador.
 ampliar con dos dedos), en una medida exacta para que el navegador no la estire. El límite es el lienzo máximo de iOS.
 `scripts/pdfjs-assets.mjs` copia antes de compilar las fuentes, los mapas de caracteres y los decodificadores de pdf.js a
 `public/pdfjs`, que no se guarda en git.
+
+## Tipos de usuario y panel de administrador
+
+`app_roles` (0022) guarda Moderador, Co-Founder y Founder; sin fila, Usuario Penguin. Se lee para la insignia y solo cambia
+con `app_set_role`, que exige ser Founder y deja registro en `admin_int.role_log`. El primer Founder se añade con SQL.
+`/app/admin` usa `app_people`, que comprueba el tipo en la base y devuelve cantidades de los últimos 7 días, nunca
+contenido, correos, pesos ni ganancias. Moderador es solo una insignia; moderar Social Hub depende de `social_staff`.

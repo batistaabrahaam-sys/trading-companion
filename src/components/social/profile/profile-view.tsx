@@ -1,5 +1,6 @@
 "use client";
 
+import { RoleOf } from "@/components/role-badge";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -245,6 +246,7 @@ function Profile({ p }: { p: SocialProfile }) {
             >
               {p.display_name}
             </h1>
+            <RoleOf id={p.id} className="my-1" />
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
               @{p.username}
               {r?.followsMe ? (
