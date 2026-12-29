@@ -1,6 +1,6 @@
 import type { Book, DailyGoal, GymWorkout, ISODate, MonthlySettings, ProgressArea, Recap, Task, TradingSession } from "@/types/domain";
 import { dayKey, weekdayOfKey } from "@/lib/time";
-import { isDoneOn, isRecurring, isSuspended, occursOn } from "@/lib/store/task-logic";
+import { createdDay, isDoneOn, isRecurring, isSuspended, occursOn } from "@/lib/store/task-logic";
 import { isTrained } from "@/lib/gym/progress";
 import { PROGRESS_AREAS, gymMonthTarget } from "@/lib/appearance";
 import { elapsedDays, monthEnd, monthOf, monthRange, pinForScore, pinForTasks, type MonthKey, type PinTier } from "./pins";
@@ -84,7 +84,7 @@ function tasksArea(tasks: Task[], m: MonthKey, days: ISODate[], today: ISODate, 
     if (isSuspended(t)) continue;
     if (isRecurring(t)) {
       for (const d of days) {
-        if (!occursOn(t, d, weekStartsOn)) continue;
+        if (!occursOn(t, d, weekStartsOn, tz)) continue;
         total++;
         if (isDoneOn(t, d, weekStartsOn)) done++;
       }
@@ -100,7 +100,7 @@ function tasksArea(tasks: Task[], m: MonthKey, days: ISODate[], today: ISODate, 
       // pending without a due date: it counts in the month it was created, and keeps
       // counting in the current month while it stays open (otherwise one finished task
       // next to two open ones would read as 100 %)
-      const created = monthOf(t.createdAt.slice(0, 10));
+      const created = monthOf(createdDay(t, tz));
       if (created === m || (m === monthOf(today) && created < m)) total++;
     }
   }
@@ -192,7 +192,7 @@ export function computeMonth(input: MonthlyInput, m: MonthKey): MonthResult {
 function firstMonth(input: MonthlyInput): MonthKey {
   const cur = monthOf(input.today);
   const keys = [
-    ...input.tasks.map((t) => t.createdAt.slice(0, 10)),
+    ...input.tasks.map((t) => createdDay(t, input.tz)),
     ...input.goals.map((g) => g.date),
     ...input.workouts.map((w) => w.date),
     ...input.books.flatMap((b) => Object.keys(b.readingLog ?? {})),

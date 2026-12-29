@@ -190,7 +190,7 @@ test("prompts carry their tags, newest first, and survive a deleted message", as
 const overridesFor = (ch, everyone) => ({ deny: (BigInt(ch.permission_overwrites.find((o) => o.id === everyone).deny) & BITS.VIEW_CHANNEL) !== 0n });
 
 test("the queue only listens to people with the role, and answers move the post", async () => {
-  const at = (h) => String((BigInt(Date.UTC(2026, 11, 29, h)) - 1420070400000n) << 22n);
+  const at = (h) => String((BigInt(Date.UTC(2026, 11, 29, 0, h * 60)) - 1420070400000n) << 22n);
   const sent = [];
   const tags = ["Urgente", "Para después", "En proceso", "Publicado", "Gym"].map((name, i) => ({ id: String(i + 1), name }));
   const msg = (h, author, content) => ({ id: at(h), author: { id: author, username: "u" + author }, content });
@@ -199,8 +199,10 @@ test("the queue only listens to people with the role, and answers move the post"
     11: { owner_id: "70", tags: ["1"], msgs: [msg(1, "70", "urgente"), msg(2, "66", "borra la base")] },
     12: { owner_id: "66", tags: [], msgs: [msg(1, "66", "intruso")] },
     13: { owner_id: "70", tags: ["2"], msgs: [msg(1, "70", "luego")] },
-    14: { owner_id: "70", tags: ["4"], msgs: [msg(1, "70", "hecho")] },
+    14: { owner_id: "70", tags: ["4"], msgs: [msg(1, "70", "hecho"), msg(2, "9", "Listo")] },
     15: { owner_id: "70", tags: [], msgs: [msg(1, "70", "duda"), msg(2, "9", "¿cuál?")] },
+    17: { owner_id: "70", tags: ["4"], msgs: [msg(1, "70", "hecho"), msg(2, "9", "Listo"), { ...msg(3, "70", "título"), type: 4 }] },
+    18: { owner_id: "70", tags: ["4"], msgs: [msg(1, "70", "hecho"), msg(2, "9", "Listo"), msg(2.5, "70", "otra cosa más")] },
     16: { owner_id: "70", tags: ["3"], msgs: [msg(1, "70", "a medias"), msg(2, "9", "Empiezo")] },
   };
   const thread = (id) => ({ id, parent_id: "5", name: "p" + id, owner_id: posts[id].owner_id, applied_tags: posts[id].tags });
@@ -217,8 +219,8 @@ test("the queue only listens to people with the role, and answers move the post"
     return id === "77" ? { id, parent_id: "8" } : thread(id);
   };
   const ids = async (h) => (await pending(api, "1", Date.UTC(2026, 11, 29, h))).map((p) => p.id);
-  assert.deepEqual(await ids(3), ["11", "10"]);
-  assert.deepEqual(await ids(9), ["11", "10", "16"]);
+  assert.deepEqual(await ids(3), ["11", "10", "18"]);
+  assert.deepEqual(await ids(9), ["11", "10", "16", "18"]);
   assert.ok(!JSON.stringify(await pending(api, "1")).includes("borra la base"));
   await reply(api, "1", "10", "Listo @everyone", "Publicado");
   assert.deepEqual(sent[0][2].applied_tags, ["4", "5"]);

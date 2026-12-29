@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2026-12-28";
+export const CURRENT_UPDATE = "2026-12-29";
 
 export interface UpdateItem {
   /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
@@ -16,6 +16,15 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    release: "2026-12-29",
+    title: "Tus datos y hábitos, más fiables",
+    body: "Al entrar con tu cuenta en otro dispositivo se conservan tus ajustes y se descarga todo. Los hábitos que creas por la noche aparecen ese mismo día, y el calendario muestra todos tus recordatorios repetidos.",
+    image: "/updates/fixes.webp",
+    alt: "Lista de tareas de hoy con hábitos diarios recién creados",
+    href: "/app/tasks",
+    cta: "Ver mis tareas",
+  },
   {
     release: "2026-12-28",
     title: "Libros en alta definición",

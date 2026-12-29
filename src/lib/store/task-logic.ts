@@ -7,6 +7,19 @@ export function isRecurring(t: Task) {
   return t.recurrence.type !== "none";
 }
 
+const createdDays = new Map<string, ISODate>();
+/** Day a record was created on in the user's timezone (createdAt is UTC: in the Americas an evening is already the next day there). */
+export function createdDay(t: { createdAt: string }, tz: string): ISODate {
+  const key = `${tz}|${t.createdAt}`;
+  let day = createdDays.get(key);
+  if (!day) {
+    if (createdDays.size > 5000) createdDays.clear();
+    day = dayKey(new Date(t.createdAt), tz);
+    createdDays.set(key, day);
+  }
+  return day;
+}
+
 /** First day of the week (0 = Sunday, 1 = Monday), from the user's settings. */
 export type WeekStart = 0 | 1;
 
@@ -31,22 +44,22 @@ export function weekCompletion(t: Task, day: ISODate, ws: WeekStart): ISODate | 
 }
 
 /** A weekly habit exists from the week it was created in (or first done in). */
-export function weekApplies(t: Task, day: ISODate, ws: WeekStart) {
-  return t.createdAt.slice(0, 10) <= weekKeys(day, ws)[6] || weekCompletion(t, day, ws) !== null;
+export function weekApplies(t: Task, day: ISODate, ws: WeekStart, tz: string) {
+  return createdDay(t, tz) <= weekKeys(day, ws)[6] || weekCompletion(t, day, ws) !== null;
 }
 
 /**
  * The one day of the week that stands for a weekly habit: the day it was done or, while pending,
  * its preferred day (else the last day of the week). Totals per day, week and month count it once.
  */
-export function weekSlot(t: Task, day: ISODate, ws: WeekStart): ISODate | null {
+export function weekSlot(t: Task, day: ISODate, ws: WeekStart, tz: string): ISODate | null {
   const done = weekCompletion(t, day, ws);
   if (done) return done;
-  if (!weekApplies(t, day, ws)) return null;
+  if (!weekApplies(t, day, ws, tz)) return null;
   const w = weekKeys(day, ws);
   const pref = preferredDay(t);
   const slot = pref == null ? w[6] : w.find((d) => weekdayOfKey(d) === pref)!;
-  return slot < t.createdAt.slice(0, 10) ? w[6] : slot;
+  return slot < createdDay(t, tz) ? w[6] : slot;
 }
 
 /** Day to record when the user checks a weekly habit for the week of `day`: never a day ahead of today in the current week. */
@@ -66,11 +79,11 @@ export function weekStreak(t: Task, today: ISODate, ws: WeekStart) {
   return n;
 }
 
-export function occursOn(t: Task, day: ISODate, ws: WeekStart) {
+export function occursOn(t: Task, day: ISODate, ws: WeekStart, tz: string) {
   const r = t.recurrence;
   if (r.type === "none") return false;
-  if (isWeekly(t)) return weekSlot(t, day, ws) === day;
-  if (t.createdAt.slice(0, 10) > day) return false;
+  if (isWeekly(t)) return weekSlot(t, day, ws, tz) === day;
+  if (createdDay(t, tz) > day) return false;
   if (r.type === "daily") return true;
   if (r.type === "weekdays") {
     const wd = weekdayOfKey(day);
@@ -146,11 +159,11 @@ export function tasksForDay(tasks: Task[], day: ISODate, tz: string, ws: WeekSta
       // stays on the list from its preferred day (or all week) until it is done, then only on the day it was done
       const done = weekCompletion(t, day, ws);
       if (done) return done === day;
-      const slot = weekSlot(t, day, ws);
-      if (!slot || day < t.createdAt.slice(0, 10)) return false;
+      const slot = weekSlot(t, day, ws, tz);
+      if (!slot || day < createdDay(t, tz)) return false;
       return preferredDay(t) == null || slot <= day;
     }
-    if (isRecurring(t)) return occursOn(t, day, ws);
+    if (isRecurring(t)) return occursOn(t, day, ws, tz);
     if (t.completedAt) return dayKey(new Date(t.completedAt), tz) === day;
     return !t.dueDate || t.dueDate <= day;
   });

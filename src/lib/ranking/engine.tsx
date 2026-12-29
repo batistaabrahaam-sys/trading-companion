@@ -30,13 +30,14 @@ function Sender({ gym, trading }: { gym: boolean; trading: boolean }) {
   const goals = useCollection("gymGoals");
   const log = useAppStore((s) => s.settings.trading);
   const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
+  const tz = useAppStore((s) => s.settings.timezone);
   const sent = useRef("");
 
   const body = useMemo(() => {
     if (!today) return null;
-    const stats = gym ? computeStats(workouts, goals, today, weekStartsOn) : null;
+    const stats = gym ? computeStats(workouts, goals, today, weekStartsOn, tz) : null;
     return entriesFor({ workouts, level: stats && { level: stats.level.level, xp: stats.xp }, trading: trading ? log : null, today });
-  }, [today, workouts, goals, log, weekStartsOn, gym, trading]);
+  }, [today, workouts, goals, log, weekStartsOn, tz, gym, trading]);
 
   useEffect(() => {
     if (!body) return;

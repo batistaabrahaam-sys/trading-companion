@@ -47,7 +47,7 @@ export function formatTime(date: Date, tz: string, withSeconds = false) {
     hour: "2-digit",
     minute: "2-digit",
     ...(withSeconds ? { second: "2-digit" } : {}),
-    hour12: false,
+    hourCycle: "h23", // hour12: false prints midnight as 24:00 in some browsers
     timeZone: tz,
   }).format(date);
 }

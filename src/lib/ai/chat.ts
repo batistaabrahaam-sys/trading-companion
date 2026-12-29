@@ -58,7 +58,8 @@ export function buildSnapshot(): AISnapshot {
       end: x.end,
       days: x.days,
       checklist: x.checklist.map((c) => c.text),
-      checklistDoneToday: (x.checklistDone[today] ?? []).length,
+      // the checklist is kept by day of the market, not of the user
+      checklistDoneToday: (x.checklistDone[dayKey(now, x.timezone)] ?? []).filter((id) => x.checklist.some((c) => c.id === id)).length,
     })),
     goals: alive(s.goals)
       .filter((g) => g.date === today)

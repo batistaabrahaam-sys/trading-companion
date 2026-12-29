@@ -46,7 +46,7 @@ export function buildCalendar(input: CalendarInput, days: ISODate[]): Map<ISODat
   for (const t of input.tasks) {
     if (isSuspended(t)) continue;
     if (isRecurring(t)) {
-      for (const d of days) if (occursOn(t, d, input.weekStartsOn)) push(d, { kind: "task", id: t.id, title: t.title, done: isDoneOn(t, d, input.weekStartsOn) });
+      for (const d of days) if (occursOn(t, d, input.weekStartsOn, input.tz)) push(d, { kind: "task", id: t.id, title: t.title, done: isDoneOn(t, d, input.weekStartsOn) });
     } else if (t.dueDate) {
       push(t.dueDate, { kind: "task", id: t.id, title: t.title, done: !!t.completedAt });
     } else if (t.completedAt) {

@@ -17,6 +17,7 @@ import { cardioSummary, entryName } from "@/lib/gym/catalog";
 import type { GymGoal, GymProfile, GymWorkout, ISODate } from "@/types/domain";
 import { PinBadge } from "@/components/ui/pin-badge";
 import { PIN_META, monthEnd, monthLabel } from "@/lib/progress/pins";
+import { dayKey, formatDayKey } from "@/lib/time";
 import { MuscleMap } from "./muscle-map";
 import { WeeklyActivityChart } from "./gym-charts";
 import { WorkoutEditor, type EditorSeed } from "./workout-editor";
@@ -46,6 +47,7 @@ export function GymZone() {
   const today = useToday();
   const displayName = useAppStore((s) => s.settings.displayName);
   const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
+  const tz = useAppStore((s) => s.settings.timezone);
   const workouts = useCollection("gymWorkouts");
   const goals = useCollection("gymGoals");
   const profile = useAppStore((s) => {
@@ -59,19 +61,19 @@ export function GymZone() {
     if (hydrated) ensureProfile(displayName);
   }, [hydrated, displayName]);
 
-  const stats = useMemo(() => (today ? computeStats(workouts, goals, today, weekStartsOn) : null), [workouts, goals, today, weekStartsOn]);
+  const stats = useMemo(() => (today ? computeStats(workouts, goals, today, weekStartsOn, tz) : null), [workouts, goals, today, weekStartsOn, tz]);
 
   // goals measured from the log are marked as achieved automatically
   useEffect(() => {
     if (!stats || !today) return;
     for (const g of goals) {
       if (g.achievedAt || g.kind === "custom") continue;
-      if (goalProgress(g, workouts, today, weekStartsOn).ratio >= 1) {
+      if (goalProgress(g, workouts, today, weekStartsOn, tz).ratio >= 1) {
         markGoal(g.id, true);
         toast.success(`Objetivo cumplido: ${g.title}`, { description: "+100 XP" });
       }
     }
-  }, [stats, goals, workouts, today, weekStartsOn]);
+  }, [stats, goals, workouts, today, weekStartsOn, tz]);
 
   // level-up / rank / badge celebration, once per event (remembered in the synced profile)
   const celebration = useMemo<CelebrationData | null>(() => {
@@ -184,6 +186,7 @@ function Dashboard({
   onLog: (s: { template?: GymWorkout }) => void;
   onTab: (t: Tab) => void;
 }) {
+  const tz = useAppStore((s) => s.settings.timezone);
   const [goalOpen, setGoalOpen] = useState(false);
   const weeklyGoal = goals.find((g) => g.kind === "weekly-workouts");
   const monthly = useAppStore((s) => s.settings.monthly);
@@ -343,7 +346,7 @@ function Dashboard({
           ) : (
             <ul className="space-y-3">
               {sortedGoals.slice(0, 6).map((g) => {
-                const p = goalProgress(g, workouts, today, weekStartsOn);
+                const p = goalProgress(g, workouts, today, weekStartsOn, tz);
                 const done = !!g.achievedAt;
                 return (
                   <li key={g.id} className="group">
@@ -359,7 +362,7 @@ function Dashboard({
                       </button>
                       <div className="min-w-0 flex-1">
                         <p className={cn("text-[13px] font-medium", done && "text-muted line-through")}>{g.title}</p>
-                        <p className="text-[11px] text-muted">{done ? `Cumplido el ${g.achievedAt!.slice(0, 10)}` : p.label}</p>
+                        <p className="text-[11px] text-muted">{done ? `Cumplido el ${formatDayKey(dayKey(new Date(g.achievedAt!), tz))}` : p.label}</p>
                         {!done && g.kind !== "custom" && (
                           <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/8">
                             <div className="h-full rounded-full bg-[rgb(var(--emerald))]" style={{ width: `${p.ratio * 100}%` }} />

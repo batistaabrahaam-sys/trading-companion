@@ -34,14 +34,16 @@ export async function pending(api, guild, now = Date.now()) {
   const out = [];
   for (const t of [...active.threads.filter((t) => t.parent_id === ch.id), ...archived.threads]) {
     const tags = (t.applied_tags ?? []).map((x) => name[x]).filter(Boolean);
-    if (tags.includes("Publicado") || tags.includes("Para después") || t.thread_metadata?.locked) continue;
+    if (tags.includes("Para después") || t.thread_metadata?.locked) continue;
     if (!(await writer(t.owner_id))) continue;
     const all = (await api("GET", `/channels/${t.id}/messages?limit=100`)).toReversed();
     const messages = [];
-    for (const m of all) if (m.author.id === me.id || (!m.author.bot && (await writer(m.author.id)))) messages.push(m);
+    // 0 and 19 are written messages and replies; the rest are notices such as "changed the title"
+    for (const m of all) if (![undefined, 0, 19].includes(m.type)) continue;
+    else if (m.author.id === me.id || (!m.author.bot && (await writer(m.author.id)))) messages.push(m);
     const last = messages.at(-1);
     if (!last) continue;
-    // the bot spoke last: it is waiting for an answer, or working
+    // the bot spoke last: it is done, waiting for an answer, or working. Anything written after it is new work
     if (last.author.id === me.id && !(tags.includes("En proceso") && now - when(last.id) > STALE_MS)) continue;
     out.push({
       id: t.id,

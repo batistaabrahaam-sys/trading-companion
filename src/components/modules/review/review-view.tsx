@@ -42,11 +42,12 @@ export function ReviewView() {
     if (!today) return null;
     const days = weekKeys(addDaysKey(today, offset * 7), weekStartsOn);
     const scheduledOn = (t: Task, d: string) =>
-      isRecurring(t) ? occursOn(t, d, weekStartsOn) : t.dueDate === d || (!!t.completedAt && dayKey(new Date(t.completedAt), tz) === d);
+      isRecurring(t) ? occursOn(t, d, weekStartsOn, tz) : t.dueDate === d || (!!t.completedAt && dayKey(new Date(t.completedAt), tz) === d);
     const doneOn = (t: Task, d: string) => (isRecurring(t) ? (isWeekly(t) ? weekCompletion(t, d, weekStartsOn) === d : t.completions.includes(d)) : !!t.completedAt && dayKey(new Date(t.completedAt), tz) === d);
 
     const perDay = days.map((d) => {
-      const sched = tasks.filter((t) => scheduledOn(t, d));
+      // a suspended task is not owed, but what was done before suspending it still counts
+      const sched = tasks.filter((t) => scheduledOn(t, d) && (!isSuspended(t) || doneOn(t, d)));
       const done = tasks.filter((t) => doneOn(t, d)).length;
       const g = goals.filter((x) => x.date === d);
       const checklist = sessions.reduce((a, s) => a + (s.checklistDone[d] ?? []).length, 0);
@@ -67,11 +68,11 @@ export function ReviewView() {
     const sched = elapsed.reduce((a, x) => a + x.scheduled, 0);
     const done = elapsed.reduce((a, x) => a + Math.min(x.done, Math.max(x.scheduled, x.done)), 0);
     const habits = tasks.filter((t) => isRecurring(t) && !isWeekly(t) && !isSuspended(t)).map((t) => {
-      const applicable = elapsed.filter((x) => occursOn(t, x.d, weekStartsOn));
+      const applicable = elapsed.filter((x) => occursOn(t, x.d, weekStartsOn, tz));
       const hits = applicable.filter((x) => t.completions.includes(x.d)).length;
       return { t, applicable: applicable.length, hits, days };
     });
-    const weekly = tasks.filter((t) => isRecurring(t) && isWeekly(t) && !isSuspended(t) && weekApplies(t, days[0], weekStartsOn));
+    const weekly = tasks.filter((t) => isRecurring(t) && isWeekly(t) && !isSuspended(t) && weekApplies(t, days[0], weekStartsOn, tz));
     const weeklyDone = weekly.filter((t) => weekCompletion(t, days[0], weekStartsOn)).length;
     const weekRecaps = perDay.filter((x) => x.recap).map((x) => x.recap!);
     const moods = weekRecaps.map((r) => r.mood).filter((m): m is NonNullable<typeof m> => m != null);
@@ -197,7 +198,7 @@ export function ReviewView() {
                   </div>
                   <div className="flex gap-1">
                     {data.days.map((d) => {
-                      const applies = occursOn(t, d, weekStartsOn);
+                      const applies = occursOn(t, d, weekStartsOn, tz);
                       const done = isDoneOn(t, d, weekStartsOn);
                       return (
                         <span

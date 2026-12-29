@@ -53,6 +53,7 @@ export interface ShareInput {
   sessions: TradingSession[];
   books: Book[];
   today: ISODate;
+  tz: string;
   name: string;
   /** for the gym card */
   goals?: GymGoal[];
@@ -107,7 +108,7 @@ export function buildGymShare(month: MonthResult, input: ShareInput): GymShare |
   const { today } = input;
   if (!input.monthly) return undefined;
   const m = month.month;
-  const stats = computeStats(input.workouts, input.goals ?? [], today, input.weekStartsOn ?? 1);
+  const stats = computeStats(input.workouts, input.goals ?? [], today, input.weekStartsOn ?? 1, input.tz);
   const gm = m === stats.monthPin.month ? stats.monthPin : stats.pinHistory.find((h) => h.month === m);
   const trained = input.workouts.filter((w) => inMonth(w.date, m, today) && isTrained(w));
   let sets = 0;

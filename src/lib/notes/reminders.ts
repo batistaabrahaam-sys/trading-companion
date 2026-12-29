@@ -16,7 +16,12 @@ function step(d: Date, r: NoteReminder): Date {
   if (r.repeat === "hours") x.setHours(x.getHours() + n);
   else if (r.repeat === "days") x.setDate(x.getDate() + n);
   else if (r.repeat === "weeks") x.setDate(x.getDate() + 7 * n);
-  else if (r.repeat === "months") x.setMonth(x.getMonth() + n);
+  else if (r.repeat === "months") {
+    // the 31st in a shorter month is its last day, not the 1st-3rd of the next one
+    x.setDate(1);
+    x.setMonth(x.getMonth() + n);
+    x.setDate(Math.min(d.getDate(), new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate()));
+  }
   return x;
 }
 
@@ -61,8 +66,8 @@ export const fromLocalInput = (v: string) => {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 };
 
-/** Times the reminder goes off between `from` and `to` (inclusive), at most `max`. */
-export function reminderOccurrences(r: NoteReminder, from: Date, to: Date, max = 62): Date[] {
+/** Times the reminder goes off between `from` and `to` (inclusive), at most `max` (by default, enough for one every hour on a whole calendar page). */
+export function reminderOccurrences(r: NoteReminder, from: Date, to: Date, max = 1200): Date[] {
   const out: Date[] = [];
   let t = new Date(r.at);
   if (Number.isNaN(t.getTime())) return out;

@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase/client";
-import { useAppStore } from "@/lib/store";
+import { nowISO, useAppStore } from "@/lib/store";
 import { COLLECTIONS, type CollectionName, type Settings } from "@/types/domain";
 import { useSyncStatus } from "./status";
 import { fromRow, tableOf, toRow } from "./mapping";
@@ -173,13 +173,30 @@ async function push(sb: SupabaseClient, userId: string) {
       snapshot.filter((e) => latest[e.id]?.updatedAt === e.updatedAt).map((e) => e.id),
     );
   }
-  if (s.settingsPending) {
-    const { updatedAt, ...settings } = s.settings;
+  if (useAppStore.getState().settingsPending) {
+    if (isUntouched(useAppStore.getState().settings.updatedAt)) {
+      // first time with this account on this device: the settings it already has in the cloud win
+      const { data: cloud, error } = await sb.from("profiles").select("settings, updated_at").eq("id", userId).maybeSingle();
+      if (error) throw error;
+      const saved = cloud?.settings as Partial<Settings> | undefined;
+      if (isUntouched(useAppStore.getState().settings.updatedAt)) {
+        if (saved && Object.keys(saved).length && !isUntouched(cloud!.updated_at)) {
+          s.applyRemoteSettings({ ...saved, updatedAt: cloud!.updated_at });
+          s.clearSettingsPending();
+          return;
+        }
+        useAppStore.setState((x) => ({ settings: { ...x.settings, updatedAt: nowISO() } }));
+      }
+    }
+    const { updatedAt, ...settings } = useAppStore.getState().settings;
     const { error } = await sb.from("profiles").upsert({ id: userId, settings, updated_at: updatedAt });
     if (error) throw error;
     if (useAppStore.getState().settings.updatedAt === updatedAt) s.clearSettingsPending();
   }
 }
+
+/** Settings that were never changed, or that must not win over the ones in the cloud. */
+const isUntouched = (updatedAt: string) => new Date(updatedAt).getTime() <= 0;
 
 /** Keeps the local changes of `owner` that never reached the cloud, before the device switches account. */
 function keepUnsynced(owner: string) {
@@ -299,6 +316,12 @@ export function SyncEngine() {
       } else if (!owner) {
         // first sign-in on this device: upload local-mode data
         store.markAllPending();
+        useAppStore.setState((s) => ({ settings: { ...s.settings, updatedAt: new Date(0).toISOString() } }));
+      }
+      if (owner !== user.id) {
+        // this device holds none of the account's data now: download all of it, not only what changed since last time
+        localStorage.removeItem(cursorKey(user.id));
+        localStorage.removeItem(legacyPullKey(user.id));
       }
       localStorage.setItem(OWNER_KEY, user.id);
       restoreUnsynced(user.id);

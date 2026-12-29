@@ -1,6 +1,6 @@
 import type { Book, GymWorkout, ISODate, PetSettings, Task, TradingLog } from "@/types/domain";
 import { addDaysKey } from "@/lib/time";
-import { isDoneOn, isSuspended, tasksForDay, type WeekStart } from "@/lib/store/task-logic";
+import { createdDay, isDoneOn, isSuspended, tasksForDay, type WeekStart } from "@/lib/store/task-logic";
 import { isTrained } from "@/lib/gym/progress";
 
 /**
@@ -104,7 +104,7 @@ export function computePet(input: PetInput): PetState | null {
   const tasks = input.tasks.filter((t) => !isSuspended(t));
 
   const foods = (day: ISODate): { need: number; list: Food[] } => {
-    const list = tasksForDay(tasks, day, tz, ws).filter((t) => t.createdAt.slice(0, 10) <= day || isDoneOn(t, day, ws));
+    const list = tasksForDay(tasks, day, tz, ws).filter((t) => createdDay(t, tz) <= day || isDoneOn(t, day, ws));
     const done = list.filter((t) => isDoneOn(t, day, ws)).length;
     const pages = pagesOn(input.pet, input.books, day);
     const out: Food[] = [

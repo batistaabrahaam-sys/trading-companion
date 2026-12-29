@@ -16,6 +16,7 @@ export function HabitsWidget() {
   const daily = tasks.filter((t) => !isWeekly(t));
   const today = useToday();
   const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
+  const tz = useAppStore((s) => s.settings.timezone);
   const toggle = useAppStore((s) => s.toggleTask);
   const days = today ? weekKeys(today, weekStartsOn) : [];
 
@@ -51,7 +52,7 @@ export function HabitsWidget() {
                 <tr key={t.id}>
                   <td className="max-w-[7.5rem] truncate pr-2 text-[13px] text-fg/85">{t.title}</td>
                   {days.map((d) => {
-                    const applies = occursOn(t, d, weekStartsOn);
+                    const applies = occursOn(t, d, weekStartsOn, tz);
                     const done = t.completions.includes(d);
                     const future = !!today && d > today;
                     return (

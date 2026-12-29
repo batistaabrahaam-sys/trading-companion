@@ -169,7 +169,7 @@ export function TasksView() {
   // Paused tasks that would be due today stay visible (dimmed, last) so they can be resumed.
   const pausedToday = filter(tasks.filter((t) => isSuspended(t) && tasksForDay([{ ...t, status: "active" }], today, tz, weekStartsOn).length > 0));
   // done once per week: weekly habits and one-off tasks of the week
-  const weekly = filter(tasks.filter((t) => !isSuspended(t) && (isRecurring(t) ? isWeekly(t) && weekApplies(t, today, weekStartsOn) : t.scope === "weekly")));
+  const weekly = filter(tasks.filter((t) => !isSuspended(t) && (isRecurring(t) ? isWeekly(t) && weekApplies(t, today, weekStartsOn, tz) : t.scope === "weekly")));
 
   return (
     <div>
@@ -195,7 +195,7 @@ export function TasksView() {
           ]}
         />
         <div className="flex flex-wrap gap-2">
-          <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
+          <div className="relative min-w-0 basis-full sm:w-56 sm:basis-auto sm:flex-none">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar…" className="pl-9" aria-label="Buscar tareas" />
           </div>
@@ -246,7 +246,7 @@ export function TasksView() {
             {week.map((d) => {
               const list = sortTasks(
                 filter(
-                  tasks.filter((t) => !isSuspended(t) && !isWeekly(t) && (isRecurring(t) ? occursOn(t, d, weekStartsOn) : t.scope === "daily" && t.dueDate === d)),
+                  tasks.filter((t) => !isSuspended(t) && !isWeekly(t) && (isRecurring(t) ? occursOn(t, d, weekStartsOn, tz) : t.scope === "daily" && t.dueDate === d)),
                   d,
                 ),
                 d,

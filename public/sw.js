@@ -135,7 +135,7 @@ function cardData(kind, snap, state) {
   const base = { title: TITLE[kind], headline: "", detail: "", lines: [], updated: "", actionTitle: "Abrir", canCycle: false };
   if (!snap) return { ...base, headline: "Abre Penguin Companion", detail: "El widget mostrará tus datos después de abrir la app en este equipo." };
   const tz = snap.timezone || "UTC";
-  const fmt = (d) => new Intl.DateTimeFormat("es", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: tz }).format(d);
+  const fmt = (d) => new Intl.DateTimeFormat("es", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: tz }).format(d);
   const now = Date.now();
   base.updated = `Datos de las ${fmt(new Date(snap.generatedAt))} · se actualiza al abrir la app`;
   if ((snap.disabled || []).includes(kind)) return { ...base, headline: "Widget desactivado", detail: "Actívalo en Ajustes → Widget Studio." };

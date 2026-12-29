@@ -23,7 +23,7 @@ export function useMonthlyProgress(): MonthResult[] | null {
 
   return useMemo(() => {
     if (!today) return null;
-    const gym = computeStats(workouts, gymGoals, today, weekStartsOn);
+    const gym = computeStats(workouts, gymGoals, today, weekStartsOn, tz);
     const gymPins = new Map(gym.pinHistory.map((h) => [h.month, h.pin]));
     return computeHistory({ tasks, goals, workouts, gymPins, books, recaps, sessions, tz, today, weekStartsOn, settings: trading ? settings : { ...settings, areas: { ...settings.areas, journal: false } } });
   }, [trading, tasks, goals, workouts, gymGoals, books, recaps, sessions, tz, weekStartsOn, settings, today]);

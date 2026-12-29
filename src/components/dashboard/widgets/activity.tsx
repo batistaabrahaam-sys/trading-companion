@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { History, CheckCircle2, ListPlus, StickyNote, ShieldCheck, NotebookPen, Clock3, Target } from "lucide-react";
+import { useAppStore } from "@/lib/store";
 import { useCollection, useNow } from "@/lib/store/hooks";
+import { dayKey } from "@/lib/time";
 import { EmptyState } from "@/components/ui/panel";
 import { WidgetFrame } from "../widget-frame";
 
@@ -28,6 +30,7 @@ export function ActivityWidget() {
   const recaps = useCollection("recaps");
   const sessions = useCollection("sessions");
   const goals = useCollection("goals");
+  const tz = useAppStore((s) => s.settings.timezone);
   const now = useNow(60_000);
 
   const events = useMemo(() => {
@@ -36,7 +39,7 @@ export function ActivityWidget() {
     for (const x of tasks) {
       ev.push({ id: `tc-${x.id}`, at: t(x.createdAt), icon: ListPlus, text: `Nueva tarea · ${clip(x.title)}`, href: "/app/tasks" });
       if (x.completedAt) ev.push({ id: `td-${x.id}`, at: t(x.completedAt), icon: CheckCircle2, text: `Completaste · ${clip(x.title)}`, href: "/app/tasks" });
-      else if (x.completions.length && x.completions.includes(x.updatedAt.slice(0, 10)))
+      else if (x.completions.length && x.completions.includes(dayKey(new Date(x.updatedAt), tz)))
         ev.push({ id: `tr-${x.id}`, at: t(x.updatedAt), icon: CheckCircle2, text: `Completaste · ${clip(x.title)}`, href: "/app/tasks" });
     }
     for (const n of notes) ev.push({ id: `n-${n.id}`, at: t(n.createdAt), icon: StickyNote, text: `Nota · ${clip(n.content.split("\n")[0])}`, href: "/app/notes" });
@@ -45,7 +48,7 @@ export function ActivityWidget() {
     for (const s of sessions) ev.push({ id: `s-${s.id}`, at: t(s.createdAt), icon: Clock3, text: `Sesión configurada · ${s.name}`, href: "/app/sessions" });
     for (const g of goals) if (g.done) ev.push({ id: `g-${g.id}`, at: t(g.updatedAt), icon: Target, text: `Objetivo cumplido · ${clip(g.text)}`, href: "/app/routines" });
     return ev.sort((a, b) => b.at - a.at).slice(0, 6);
-  }, [tasks, notes, rules, recaps, sessions, goals]);
+  }, [tasks, notes, rules, recaps, sessions, goals, tz]);
 
   return (
     <WidgetFrame title="Actividad reciente" icon={<History />}>

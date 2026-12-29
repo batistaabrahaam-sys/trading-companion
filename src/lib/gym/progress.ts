@@ -1,5 +1,6 @@
 import type { GymExerciseEntry, GymGoal, GymWorkout, ISODate, MuscleGroup } from "@/types/domain";
 import { MUSCLES, entryName } from "./catalog";
+import { dayKey } from "@/lib/time";
 import { monthOf, type MonthKey, type PinTier } from "@/lib/progress/pins";
 
 /**
@@ -134,7 +135,7 @@ export interface GymStats {
 
 const SET_LEVELS = [0, 10, 25, 50, 90, 140, 200, 280, 380, 500];
 
-export function computeStats(workoutsIn: GymWorkout[], goals: GymGoal[], today: ISODate, weekStartsOn: 0 | 1 = 1): GymStats {
+export function computeStats(workoutsIn: GymWorkout[], goals: GymGoal[], today: ISODate, weekStartsOn: 0 | 1, tz: string): GymStats {
   const workouts = [...workoutsIn].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
   const events: XpEvent[] = [];
   const perDay = new Map<ISODate, number>();
@@ -238,7 +239,7 @@ export function computeStats(workoutsIn: GymWorkout[], goals: GymGoal[], today: 
   }
 
   const goalsAchieved = goals.filter((g) => g.achievedAt).length;
-  for (const g of goals) if (g.achievedAt) events.push({ date: g.achievedAt.slice(0, 10), label: `Objetivo cumplido: ${g.title}`, xp: XP.goal, kind: "goal" });
+  for (const g of goals) if (g.achievedAt) events.push({ date: dayKey(new Date(g.achievedAt), tz), label: `Objetivo cumplido: ${g.title}`, xp: XP.goal, kind: "goal" });
 
   // muscles
   const recentFrom = addDays(today, -13);
@@ -513,8 +514,8 @@ export interface GoalProgress {
 }
 
 /** Progress of a goal, measured only from workouts logged since the goal was created. */
-export function goalProgress(g: GymGoal, workouts: GymWorkout[], today: ISODate, weekStartsOn: 0 | 1 = 1): GoalProgress {
-  const since = g.createdAt.slice(0, 10);
+export function goalProgress(g: GymGoal, workouts: GymWorkout[], today: ISODate, weekStartsOn: 0 | 1, tz: string): GoalProgress {
+  const since = dayKey(new Date(g.createdAt), tz);
   const ws = workouts.filter((w) => w.date >= since);
   const entries = ws.flatMap((w) => w.exercises.filter((e) => g.exercise && exKey(e.name) === exKey(g.exercise)).map((e) => ({ date: w.date, e })));
   let current = 0;

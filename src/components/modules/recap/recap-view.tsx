@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, NotebookPen, CheckCircle2, Circle, StickyNote, Save } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/store";
-import { useCollection, useHydrated, useToday, tasksForDay, isDoneOn } from "@/lib/store/hooks";
+import { createdDay, useCollection, useHydrated, useToday, tasksForDay, isDoneOn } from "@/lib/store/hooks";
 import { addDaysKey, dayKey, formatDayKey, weekdayOfKey } from "@/lib/time";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
@@ -99,7 +99,7 @@ export function RecapView() {
 
   if (!hydrated || !d || !today) return <PageSkeleton />;
 
-  const dayTasks = tasksForDay(tasks, d, tz, weekStartsOn).filter((t) => t.recurrence.type !== "none" || !t.completedAt || dayKey(new Date(t.completedAt), tz) === d);
+  const dayTasks = tasksForDay(tasks, d, tz, weekStartsOn).filter((t) => t.recurrence.type !== "none" || (t.completedAt ? dayKey(new Date(t.completedAt), tz) === d : createdDay(t, tz) <= d));
   const completed = dayTasks.filter((t) => isDoneOn(t, d, weekStartsOn));
   const pendingT = dayTasks.filter((t) => !isDoneOn(t, d, weekStartsOn));
   const dayNotes = notes.filter((n) => dayKey(new Date(n.createdAt), tz) === d);

@@ -81,15 +81,16 @@ export function addMonths(m: MonthKey, n: number): MonthKey {
   const d = new Date(Date.UTC(y, mo - 1 + n, 1));
   return d.toISOString().slice(0, 7);
 }
-/** Months from `from` to `to`, inclusive, oldest first. */
+/** Months from `from` to `to`, inclusive, oldest first; only the latest `max`. */
 export function monthRange(from: MonthKey, to: MonthKey, max = 36): MonthKey[] {
   const out: MonthKey[] = [];
-  let m = from < to ? from : to;
-  while (m <= to && out.length < max) {
+  const oldest = addMonths(to, 1 - max);
+  let m = from > to ? to : from < oldest ? oldest : from;
+  while (m <= to) {
     out.push(m);
     m = addMonths(m, 1);
   }
-  return out.slice(-max);
+  return out;
 }
 export function monthLabel(m: MonthKey, opts: { year?: boolean } = {}): string {
   const [y, mo] = m.split("-").map(Number);

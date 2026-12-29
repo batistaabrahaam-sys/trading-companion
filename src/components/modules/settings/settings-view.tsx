@@ -232,7 +232,11 @@ export function SettingsView() {
             <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()}>
               <Upload /> Importar
             </Button>
-            <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importData(e.target.files[0])} />
+            <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = ""; // the same file can be chosen again
+              if (file) void importData(file);
+            }} />
             <Button size="sm" variant="danger" onClick={() => setConfirmReset(true)}>
               <Trash2 /> Borrar datos locales
             </Button>
@@ -257,9 +261,10 @@ export function SettingsView() {
                   useAppStore.getState().resetAll();
                   localStorage.removeItem("trading-companion-chat");
                   localStorage.removeItem("tc-owner");
-                  Object.keys(localStorage).filter((k) => k.startsWith("tc-last-pull")).forEach((k) => localStorage.removeItem(k));
-                  setConfirmReset(false);
-                  router.push("/app");
+                  Object.keys(localStorage).filter((k) => k.startsWith("tc-last-pull") || k.startsWith("tc-pull-cursor")).forEach((k) => localStorage.removeItem(k));
+                  // start again from zero, so an account downloads everything
+                  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full reload on purpose
+                  window.location.assign("/app");
                 }}
               >
                 Borrar todo

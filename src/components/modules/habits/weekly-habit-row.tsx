@@ -13,10 +13,11 @@ import type { ISODate, Task } from "@/types/domain";
  */
 export function WeeklyHabitRow({ task: t, anchor, today, weeks = 6 }: { task: Task; anchor: ISODate; today: ISODate; weeks?: number }) {
   const ws = useAppStore((s) => s.settings.weekStartsOn);
+  const tz = useAppStore((s) => s.settings.timezone);
   const toggle = useAppStore((s) => s.toggleTask);
   const pref = preferredDay(t);
   const list = Array.from({ length: weeks }, (_, i) => weekKeys(addDaysKey(anchor, (i - weeks + 1) * 7), ws));
-  const applicable = list.filter((w) => weekApplies(t, w[0], ws));
+  const applicable = list.filter((w) => weekApplies(t, w[0], ws, tz));
   const hits = applicable.filter((w) => weekCompletion(t, w[0], ws)).length;
   const selected = list[list.length - 1];
   const doneOn = weekCompletion(t, selected[0], ws);
@@ -24,7 +25,7 @@ export function WeeklyHabitRow({ task: t, anchor, today, weeks = 6 }: { task: Ta
   const isCurrent = today >= selected[0] && today <= selected[6];
   const status = doneOn
     ? `Hecho el ${formatDayKey(doneOn, { weekday: "long", day: "numeric" })}`
-    : !weekApplies(t, selected[0], ws)
+    : !weekApplies(t, selected[0], ws, tz)
       ? "Aún no existía"
       : isCurrent
         ? `Pendiente esta semana${pref == null ? "" : ` · ${WEEKDAYS_LONG[pref].toLowerCase()}`}`
@@ -49,7 +50,7 @@ export function WeeklyHabitRow({ task: t, anchor, today, weeks = 6 }: { task: Ta
       <div className="grid gap-1 sm:gap-1.5" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))` }}>
         {list.map((w) => {
           const done = !!weekCompletion(t, w[0], ws);
-          const applies = weekApplies(t, w[0], ws);
+          const applies = weekApplies(t, w[0], ws, tz);
           const now = today >= w[0] && today <= w[6];
           const range = `${formatDayKey(w[0], { day: "numeric", month: "short" })} – ${formatDayKey(w[6], { day: "numeric", month: "short" })}`;
           return (

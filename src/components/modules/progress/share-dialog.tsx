@@ -71,6 +71,7 @@ function ShareContent({ month, initialKind }: { month: MonthResult; initialKind:
   const goals = useCollection("gymGoals");
   const monthly = useAppStore((s) => s.settings.monthly);
   const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
+  const tz = useAppStore((s) => s.settings.timezone);
   const name = useAppStore((s) => s.settings.displayName);
   const today = useToday();
 
@@ -87,8 +88,8 @@ function ShareContent({ month, initialKind }: { month: MonthResult; initialKind:
   const canvas = useRef<HTMLCanvasElement | null>(null);
 
   const summary = useMemo(
-    () => (today ? buildShareSummary(month, { workouts, recaps, sessions, books, today, name, goals, monthly, weekStartsOn }) : null),
-    [month, workouts, recaps, sessions, books, today, name, goals, monthly, weekStartsOn],
+    () => (today ? buildShareSummary(month, { workouts, recaps, sessions, books, today, name, goals, monthly, weekStartsOn, tz }) : null),
+    [month, workouts, recaps, sessions, books, today, name, goals, monthly, weekStartsOn, tz],
   );
 
   // the preview is drawn at HD; the file uses the resolution chosen
