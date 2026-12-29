@@ -24,7 +24,7 @@ export const emptySession = (tz: string): SessionDraft => ({
   reminderMinutes: 15,
 });
 
-const COLORS: AccentName[] = ["blue", "emerald", "cyan", "violet", "orange"];
+const COLORS: AccentName[] = ["blue", "emerald", "cyan", "violet", "orange", "gold"];
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 export function SessionForm({ initial, onSubmit, submitLabel }: { initial: SessionDraft; onSubmit: (d: SessionDraft) => void; submitLabel: string }) {
@@ -82,7 +82,7 @@ export function SessionForm({ initial, onSubmit, submitLabel }: { initial: Sessi
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Color">
-          <div className="flex h-10 items-center gap-2">
+          <div className="flex min-h-10 flex-wrap items-center gap-2">
             {COLORS.map((c) => (
               <button
                 type="button"

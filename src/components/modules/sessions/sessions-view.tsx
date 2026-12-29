@@ -172,7 +172,10 @@ export function SessionsView() {
               const occ = st.kind !== "none" ? st.occurrence : null;
               return (
                 <motion.article layout key={s.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} className={cn("glass p-5", !s.enabled && "opacity-60")}>
-                  <div className="pointer-events-none absolute -top-10 -right-10 size-40 rounded-full blur-3xl" style={{ background: color, opacity: st.kind === "open" ? 0.16 : 0.06 }} />
+                  {/* clipped to the card: on phones it made the page wider than the screen */}
+                  <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+                    <div className="absolute -top-10 -right-10 size-40 rounded-full blur-3xl" style={{ background: color, opacity: st.kind === "open" ? 0.16 : 0.06 }} />
+                  </div>
                   <header className="relative flex items-start justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">

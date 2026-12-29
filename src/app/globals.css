@@ -20,6 +20,7 @@
   --cyan: 56 214 255;
   --violet: 160 132 255;
   --orange: 255 158 74;
+  --gold: 246 200 76;
   --blue: 72 146 255;
   --danger: 255 92 112;
 
@@ -99,6 +100,7 @@
   --cyan: 8 145 178;
   --violet: 109 76 236;
   --orange: 234 88 12;
+  --gold: 161 98 7;
   --blue: 28 100 242;
   --danger: 220 38 38;
   --glass-rim: 255 255 255;
@@ -119,6 +121,7 @@
 [data-accent="cyan"] { --accent: var(--cyan); --accent-2: var(--violet); }
 [data-accent="violet"] { --accent: var(--violet); --accent-2: var(--cyan); }
 [data-accent="orange"] { --accent: var(--orange); --accent-2: var(--violet); }
+[data-accent="gold"] { --accent: var(--gold); --accent-2: var(--orange); }
 [data-accent="emerald"] { --accent: var(--emerald); --accent-2: var(--cyan); }
 [data-accent="blue"] { --accent: var(--blue); --accent-2: var(--violet); }
 
@@ -133,6 +136,7 @@
   --color-cyan: rgb(var(--cyan));
   --color-violet: rgb(var(--violet));
   --color-orange: rgb(var(--orange));
+  --color-gold: rgb(var(--gold));
   --color-blue: rgb(var(--blue));
   --color-danger: rgb(var(--danger));
   /* always white, in every mode (text over photos, covers and video thumbnails) */

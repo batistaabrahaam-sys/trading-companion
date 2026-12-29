@@ -334,7 +334,7 @@ export interface BookReaderPrefs {
   theme: "dark" | "sepia" | "light";
 }
 
-export type AccentName = "blue" | "emerald" | "cyan" | "violet" | "orange";
+export type AccentName = "blue" | "emerald" | "cyan" | "violet" | "orange" | "gold";
 /** "light" is the Claro mode, "graphite" the Gris mode; the rest are tones of the Oscuro mode. */
 export type ThemeName = "carbon" | "midnight" | "graphite" | "ocean" | "forest" | "wine" | "light";
 export type ThemeMode = "dark" | "gray" | "light";

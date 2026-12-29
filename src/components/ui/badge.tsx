@@ -44,6 +44,7 @@ export const ACCENT_DOT: Record<AccentName, string> = {
   cyan: "bg-cyan",
   violet: "bg-violet",
   orange: "bg-orange",
+  gold: "bg-gold",
 };
 export const ACCENT_TEXT: Record<AccentName, string> = {
   blue: "text-blue",
@@ -51,6 +52,7 @@ export const ACCENT_TEXT: Record<AccentName, string> = {
   cyan: "text-cyan",
   violet: "text-violet",
   orange: "text-orange",
+  gold: "text-gold",
 };
 export const ACCENT_RGB: Record<AccentName, string> = {
   blue: "var(--blue)",
@@ -58,4 +60,5 @@ export const ACCENT_RGB: Record<AccentName, string> = {
   cyan: "var(--cyan)",
   violet: "var(--violet)",
   orange: "var(--orange)",
+  gold: "var(--gold)",
 };

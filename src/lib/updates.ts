@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2026-12-29c";
+export const CURRENT_UPDATE = "2026-12-29d";
 
 export interface UpdateItem {
   /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
@@ -16,6 +16,15 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    release: "2026-12-29d",
+    title: "Damos la bienvenida al oro",
+    body: "Ya puedes añadir la sesión del oro con un toque: de 08:20 a 13:30 de Nueva York, el horario clásico del COMEX. Ves la cuenta regresiva en tu hora, con su aviso y su checklist.",
+    image: "/updates/gold.webp",
+    alt: "Sesión del oro en Session Planner, con su cuenta regresiva y su color dorado",
+    href: "/app/sessions",
+    cta: "Añadir el oro",
+  },
   {
     release: "2026-12-29c",
     title: "Ajusta tu foto de perfil",
