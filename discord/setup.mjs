@@ -23,6 +23,7 @@ export function overwrites(access, { guild, me, roles, mute }) {
   if (access === "public") return [role(guild, ["VIEW_CHANNEL"], [...WRITE, "ADD_REACTIONS"]), ...team, bot];
   const hidden = role(guild, [], ["VIEW_CHANNEL"]);
   if (access === "staff") return [hidden, ...team, bot];
+  if (access === "prompts") return [hidden, role(roles.prompts, ["VIEW_CHANNEL", "SEND_MESSAGES", "SEND_MESSAGES_IN_THREADS", "CREATE_PUBLIC_THREADS"]), bot];
   if (access === "readonly") return [hidden, role(roles.miembro, ["VIEW_CHANNEL"], WRITE), ...team, bot];
   if (access === "forum-only") return [hidden, role(roles.miembro, ["VIEW_CHANNEL", "SEND_MESSAGES_IN_THREADS"], WRITE), ...team, bot];
   return [hidden, role(roles.miembro, ["VIEW_CHANNEL", "SEND_MESSAGES", "SEND_MESSAGES_IN_THREADS", "CREATE_PUBLIC_THREADS", "CONNECT"], mute ? ["SPEAK"] : []), ...team, bot];

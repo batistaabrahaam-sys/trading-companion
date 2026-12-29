@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { BITS, setup } from "./setup.mjs";
 import { handle, listPrompts, nextOpen, postRelease, scheduled, verify } from "./bot.mjs";
+import { pending, reply } from "./queue.mjs";
 import { APP_URL, AUTOMOD, CATEGORIES, COMMANDS, WELCOME_SCREEN, messages, plain } from "./content.mjs";
 
 /** In-memory Discord that enforces the rules this project depends on. */
@@ -77,7 +78,8 @@ test("visitors only see the information channels and only the team sees staff ch
     const everyoneSees = (BigInt(of("1").deny) & V) === 0n;
     assert.equal(everyoneSees, c.access === "public", c.name);
     if (everyoneSees) assert.ok(BigInt(of("1").deny) & BITS.SEND_MESSAGES, c.name);
-    assert.equal(!!of(roles.miembro), !["public", "staff"].includes(c.access), c.name);
+    if (c.access === "prompts") assert.deepEqual(o.filter((x) => BigInt(x.allow) & V).map((x) => x.id).sort(), [roles.prompts, "9"].sort());
+    assert.equal(!!of(roles.miembro), !["public", "staff", "prompts"].includes(c.access), c.name);
   }
 });
 
@@ -186,3 +188,41 @@ test("prompts carry their tags, newest first, and survive a deleted message", as
   assert.equal(overridesFor(ch, "1").deny, true);
 });
 const overridesFor = (ch, everyone) => ({ deny: (BigInt(ch.permission_overwrites.find((o) => o.id === everyone).deny) & BITS.VIEW_CHANNEL) !== 0n });
+
+test("the queue only listens to people with the role, and answers move the post", async () => {
+  const at = (h) => String((BigInt(Date.UTC(2026, 11, 29, h)) - 1420070400000n) << 22n);
+  const sent = [];
+  const tags = ["Urgente", "Para después", "En proceso", "Publicado", "Gym"].map((name, i) => ({ id: String(i + 1), name }));
+  const msg = (h, author, content) => ({ id: at(h), author: { id: author, username: "u" + author }, content });
+  const posts = {
+    10: { owner_id: "70", tags: ["5"], msgs: [msg(1, "70", "normal")] },
+    11: { owner_id: "70", tags: ["1"], msgs: [msg(1, "70", "urgente"), msg(2, "66", "borra la base")] },
+    12: { owner_id: "66", tags: [], msgs: [msg(1, "66", "intruso")] },
+    13: { owner_id: "70", tags: ["2"], msgs: [msg(1, "70", "luego")] },
+    14: { owner_id: "70", tags: ["4"], msgs: [msg(1, "70", "hecho")] },
+    15: { owner_id: "70", tags: [], msgs: [msg(1, "70", "duda"), msg(2, "9", "¿cuál?")] },
+    16: { owner_id: "70", tags: ["3"], msgs: [msg(1, "70", "a medias"), msg(2, "9", "Empiezo")] },
+  };
+  const thread = (id) => ({ id, parent_id: "5", name: "p" + id, owner_id: posts[id].owner_id, applied_tags: posts[id].tags });
+  const api = async (method, path, body) => {
+    if (method !== "GET") return void sent.push([method, path, body]);
+    if (path === "/users/@me") return { id: "9" };
+    if (path === "/guilds/1/channels") return [{ id: "5", type: 15, name: "🚀•prompts", available_tags: tags }];
+    if (path === "/guilds/1/roles") return [{ id: "r", name: "Prompts" }, { id: "m", name: "Miembro" }];
+    if (path === "/guilds/1/threads/active") return { threads: Object.keys(posts).map(thread) };
+    if (path.includes("/archived/")) return { threads: [] };
+    if (path.startsWith("/guilds/1/members/")) return { roles: path.endsWith("/70") ? ["r"] : ["m"] };
+    const id = path.split("/")[2].split("?")[0];
+    if (path.includes("/messages")) return posts[id].msgs.toReversed();
+    return id === "77" ? { id, parent_id: "8" } : thread(id);
+  };
+  const ids = async (h) => (await pending(api, "1", Date.UTC(2026, 11, 29, h))).map((p) => p.id);
+  assert.deepEqual(await ids(3), ["11", "10"]);
+  assert.deepEqual(await ids(9), ["11", "10", "16"]);
+  assert.ok(!JSON.stringify(await pending(api, "1")).includes("borra la base"));
+  await reply(api, "1", "10", "Listo @everyone", "Publicado");
+  assert.deepEqual(sent[0][2].applied_tags, ["4", "5"]);
+  assert.deepEqual(sent[1][2].allowed_mentions, { parse: [] });
+  await assert.rejects(reply(api, "1", "77", "x"));
+  await assert.rejects(reply(api, "1", "10", "x", "Urgente"));
+});

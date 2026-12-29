@@ -6,6 +6,7 @@ export const ROLES = [
   { key: "direccion", name: "Dirección", color: 0xf4f7ff, hoist: true, permissions: ["ADMINISTRATOR"] },
   { key: "equipo", name: "Equipo Penguin", color: BLUE, hoist: true, permissions: ["MANAGE_MESSAGES", "MANAGE_THREADS", "MODERATE_MEMBERS", "KICK_MEMBERS", "VIEW_AUDIT_LOG", "MOVE_MEMBERS", "MUTE_MEMBERS"] },
   { key: "soporte", name: "Soporte", color: 0x38d6ff, hoist: true, mentionable: true, permissions: ["MANAGE_THREADS", "MODERATE_MEMBERS"] },
+  { key: "prompts", name: "Prompts", color: 0xa78bfa, permissions: [] },
   { key: "colaborador", name: "Colaborador", color: 0xffb648, hoist: true, permissions: [] },
   { key: "miembro", name: "Miembro", color: 0x9fb0d6, hoist: true, permissions: [] },
   { key: "londres", name: "Sesión Londres", color: 0, permissions: [] },
@@ -21,6 +22,7 @@ export const plain = (name) => name.slice(name.indexOf("•") + 1);
 /**
  * access: "public" everyone reads, nobody writes · "members" members read and write
  *         "readonly" members read · "forum-only" members open threads only through the bot · "staff" team only
+ *         "prompts" only who has the role Prompts: what they post there gets built and published
  */
 export const CATEGORIES = [
   {
@@ -80,8 +82,8 @@ export const CATEGORIES = [
     name: "Equipo",
     channels: [
       {
-        key: "prompts", emoji: "🚀", name: "prompts", type: "forum", access: "staff",
-        topic: "Un cambio de la app por publicación. Ponle prioridad con las etiquetas: aparece solo en la app, en Prompts del equipo.",
+        key: "prompts", emoji: "🚀", name: "prompts", type: "forum", access: "prompts",
+        topic: "Un cambio de la app por publicación. Claude lo revisa cada tres horas, lo hace y lo publica en la app. Etiqueta «Urgente» para que vaya primero y «Para después» para que espere.",
         tags: ["Urgente", "Para después", "En proceso", "Publicado", "App", "Gym", "Trading", "Discord", "Error"],
       },
       { key: "equipo", emoji: "🐧", name: "equipo", access: "staff", topic: "Coordinación interna." },
