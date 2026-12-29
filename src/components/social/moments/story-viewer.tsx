@@ -300,7 +300,7 @@ export function StoryViewer({
           <div className="relative flex h-full w-full max-w-[min(100vw,calc((100dvh-3rem)*9/16))] flex-col overflow-hidden bg-black sm:h-[min(100%,calc(100vw*16/9))] sm:rounded-3xl sm:border sm:border-white/10">
             {/* progress */}
             <div
-              className="absolute inset-x-0 top-0 z-20 flex gap-1 px-3 pt-3"
+              className="absolute inset-x-0 top-0 z-20 flex gap-1 px-3 pt-[calc(0.75rem+var(--safe-top))]"
               aria-hidden
             >
               {(stories.length ? stories : [null]).map((s, i) => (
@@ -328,7 +328,7 @@ export function StoryViewer({
             </p>
 
             {/* header */}
-            <div className="absolute inset-x-0 top-0 z-20 flex items-center gap-2.5 bg-gradient-to-b from-black/60 to-transparent px-3 pt-6 pb-8">
+            <div className="absolute inset-x-0 top-0 z-20 flex items-center gap-2.5 bg-gradient-to-b from-black/60 to-transparent px-3 pt-[calc(1.5rem+var(--safe-top))] pb-8">
               <Avatar profile={group?.profile} size={34} />
               <div className="min-w-0 flex-1 text-white">
                 <p className="truncate text-[13px] font-semibold">

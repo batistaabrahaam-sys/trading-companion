@@ -276,7 +276,7 @@ export function WatchView({ videoId, t }: { videoId: string; t?: number | null }
       </Link>
       <div
         ref={playerBox}
-        className="z-20 min-w-0 scroll-mt-4 xl:col-start-1 max-lg:portrait:sticky max-lg:portrait:top-[calc(env(safe-area-inset-top)+4rem)] lg:max-xl:portrait:sticky lg:max-xl:portrait:top-4"
+        className="z-20 min-w-0 scroll-mt-4 xl:col-start-1 max-lg:portrait:sticky max-lg:portrait:top-[calc(var(--safe-top)+4rem)] lg:max-xl:portrait:sticky lg:max-xl:portrait:top-4"
       >
         {start !== null ? (
           <YouTubePlayer ref={player} videoId={video.id} start={start} clock={clock} title={video.title} onPause={() => save()} onEnded={() => save(true)} />

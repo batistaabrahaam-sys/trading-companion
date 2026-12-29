@@ -20,7 +20,7 @@ export function MarketingNav() {
       initial={{ y: -24, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}
-      className="fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-[max(0.75rem,env(safe-area-inset-top))]"
+      className="fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-[max(0.75rem,var(--safe-top))]"
     >
       <nav
         className={cn(

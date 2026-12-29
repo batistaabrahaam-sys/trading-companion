@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookOpen, CheckCircle2, Dumbbell, LineChart, Lock, MessageSquare, RefreshCw, Search, StickyNote, UsersRound } from "lucide-react";
+import { BookOpen, CheckCircle2, Dumbbell, LineChart, Lock, MessageSquare, RefreshCw, Search, StickyNote, UserRound, UsersRound } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shell/page-header";
 import { RoleBadge } from "@/components/role-badge";
@@ -31,9 +31,11 @@ function ago(iso: string | null, now: number) {
   if ((n[0] as number) > 30) return `Activo el ${date.format(new Date(iso))}`;
   return `Activo hace ${n[0]} ${n[1]}${n[0] === 1 ? "" : "s"}`;
 }
-const nameOf = (p: Person) => p.name ?? (p.username ? `@${p.username}` : "Sin nombre");
+/** People who have not written a name yet get a number: the order in which they joined. */
+type Row = Person & { number: number };
+const nameOf = (p: Row) => p.name ?? (p.username ? `@${p.username}` : `Penguin ${p.number}`);
 
-type Data = { people: Person[]; at: number } | { error: string };
+type Data = { people: Row[]; at: number } | { error: string };
 
 /** Who uses the app and how much. Never what they write: see app_people() in migration 0022. */
 export function AdminView() {
@@ -43,14 +45,18 @@ export function AdminView() {
   const [data, setData] = useState<Data | null>(null);
   const [turn, setTurn] = useState(0);
   const [q, setQ] = useState("");
-  const [change, setChange] = useState<{ person: Person; role: Role } | null>(null);
+  const [change, setChange] = useState<{ person: Row; role: Role } | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!allowed) return;
     let gone = false;
     loadPeople().then(
-      (people) => !gone && setData({ people, at: Date.now() }),
+      (all) => {
+        if (gone) return;
+        const order = [...all].sort((a, b) => a.joined.localeCompare(b.joined)).map((p) => p.id);
+        setData({ people: all.map((p) => ({ ...p, number: order.indexOf(p.id) + 1 })), at: Date.now() });
+      },
       (e: Error) => !gone && setData({ error: e.message }),
     );
     return () => {
@@ -75,7 +81,7 @@ export function AdminView() {
   const now = "at" in data ? data.at : 0;
   const recent = (iso: string | null) => !!iso && now - Date.parse(iso) < 7 * DAY;
   const text = q.trim().toLowerCase();
-  const list = people.filter((p) => !text || `${p.name ?? ""} ${p.username ?? ""} ${ROLE_LABEL[p.role]}`.toLowerCase().includes(text));
+  const list = people.filter((p) => !text || `${nameOf(p)} ${p.username ?? ""} ${ROLE_LABEL[p.role]}`.toLowerCase().includes(text));
 
   const confirm = async () => {
     if (!change) return;
@@ -133,21 +139,22 @@ export function AdminView() {
               <EmptyState icon={<UsersRound />} title="Nadie con ese nombre" description="Prueba con otra palabra." />
             </GlassPanel>
           ) : (
-            <ul className="grid gap-3 lg:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               {list.map((p) => {
                 const done = ACTIVITY.filter((a) => p[a.key] > 0);
                 return (
-                  <li key={p.id} className="glass p-4 sm:p-5" data-testid="person">
+                  <li key={p.id} className="glass menu-solid p-4 sm:p-5" data-testid="person">
                     <div className="flex items-start gap-3">
                       <span className="grid size-10 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.05] font-display text-sm font-semibold">
-                        {(p.name ?? p.username ?? "?").trim()[0]?.toUpperCase()}
+                        {(p.name ?? p.username)?.trim()[0]?.toUpperCase() ?? <UserRound className="size-4.5 text-muted" />}
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold">{nameOf(p)}</p>
                         <p className="truncate text-xs text-muted">
-                          {p.name && p.username ? `@${p.username}, ` : ""}desde el {date.format(new Date(p.joined))}
+                          {p.name && p.username ? `@${p.username}, desde` : "Desde"} el {date.format(new Date(p.joined))}
                         </p>
                         <p className="mt-0.5 text-xs text-muted">{ago(p.last_active, now)}</p>
+                        {!p.name && <p className="mt-0.5 text-xs text-orange">Todavía no escribió su nombre</p>}
                       </div>
                       <RoleBadge role={p.role} />
                     </div>
@@ -159,7 +166,7 @@ export function AdminView() {
                           </li>
                         ))
                       ) : (
-                        <li className="text-xs text-muted">Sin actividad esta semana</li>
+                        <li className="text-xs text-muted">Sin registros esta semana</li>
                       )}
                     </ul>
                     {role === "founder" && p.role !== "founder" && (

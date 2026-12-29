@@ -208,7 +208,7 @@ export function BookReader({ id, initialPage, initialPanel }: { id: string; init
       {/* top bar */}
       <header
         className={cn(
-          "glass-strong z-20 flex shrink-0 items-center gap-1 border-b border-white/8 px-2 pt-[max(0.4rem,env(safe-area-inset-top))] pb-1.5 transition-[margin,opacity] duration-300 sm:gap-1.5 sm:px-3",
+          "glass-strong z-20 flex shrink-0 items-center gap-1 border-b border-white/8 px-2 pt-[max(0.4rem,var(--safe-top))] pb-1.5 transition-[margin,opacity] duration-300 sm:gap-1.5 sm:px-3",
           !showChrome && "pointer-events-none -mb-14 opacity-0",
         )}
       >

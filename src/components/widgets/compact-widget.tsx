@@ -20,7 +20,7 @@ export function CompactWidget({ kind }: { kind: StudioWidgetKind }) {
   const snap = useWidgetSnapshot(hydrated ? now : null);
   const actions = useWidgetActions(snap);
   return (
-    <div className="app-backdrop flex min-h-dvh flex-col items-center justify-center px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <div className="app-backdrop flex min-h-dvh flex-col items-center justify-center px-5 pt-[max(1rem,var(--safe-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
       <div className="noise pointer-events-none fixed inset-0 opacity-60" aria-hidden />
       <main className="relative w-full max-w-sm">
         <div className="h-56">

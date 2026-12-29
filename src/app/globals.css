@@ -567,12 +567,22 @@ input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) 
   input::-webkit-date-and-time-value { text-align: left; }
 }
 
+/* Space the phone's status bar takes. Installed on an iPhone with iOS 26, the system also blurs about 30 px below it and a
+   page cannot turn that off, so everything starts lower. It is 0 where the app does not reach under the bar.
+   anchor-name: arrived in the same version as the blur. */
+:root { --safe-top: env(safe-area-inset-top, 0px); }
+@media (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) and (anchor-name: --a) {
+    :root { --safe-top: calc(env(safe-area-inset-top, 0px) + min(env(safe-area-inset-top, 0px), 30px)); }
+  }
+}
+
 /* A menu opened from the phone's top bar: glass inside glass does not blur, so the page showed through its text */
 .glass.menu-solid { --ga: max(var(--card-alpha), 0.97); }
 
 /* Dialogs stay clear of the phone's status bar and home indicator: iOS blurs whatever is under them */
 .dialog-safe {
-  --dialog-top: max(0.75rem, env(safe-area-inset-top));
+  --dialog-top: max(0.75rem, var(--safe-top));
   --dialog-bottom: max(0.75rem, env(safe-area-inset-bottom));
   bottom: var(--dialog-bottom);
   max-height: calc(100dvh - var(--dialog-top) - var(--dialog-bottom) - 0.25rem);

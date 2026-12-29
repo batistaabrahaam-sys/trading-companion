@@ -72,7 +72,7 @@ export function FocusView() {
   return createPortal(
     <div className="app-backdrop fixed inset-0 z-[60] overflow-y-auto">
       <div className="noise pointer-events-none fixed inset-0 opacity-60" />
-      <div className="relative mx-auto flex min-h-full max-w-5xl flex-col px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-10">
+      <div className="relative mx-auto flex min-h-full max-w-5xl flex-col px-5 pt-[max(1.25rem,var(--safe-top))] pb-10">
         <header className="flex items-center justify-between">
           <p className="text-[11px] font-semibold tracking-[0.2em] text-accent uppercase">Focus Mode</p>
           <Button asChild variant="glass" size="sm">

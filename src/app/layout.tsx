@@ -20,7 +20,9 @@ export const metadata: Metadata = {
   title: { default: "Penguin Companion", template: "%s · Penguin Companion" },
   description: "Tu centro de control personal de trading: sesiones, reglas, tareas, notas y rutinas.",
   applicationName: "Penguin Companion",
-  appleWebApp: { capable: true, title: "Companion", statusBarStyle: "black-translucent" },
+  // "default" and not "black-translucent": under that one iOS 26 blurs the top of the page. Installed apps keep the style they
+  // were installed with (see --safe-top in globals.css)
+  appleWebApp: { capable: true, title: "Companion", statusBarStyle: "default" },
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
 };
 

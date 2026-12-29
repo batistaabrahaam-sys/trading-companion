@@ -180,3 +180,9 @@ ampliar con dos dedos), en una medida exacta para que el navegador no la estire.
 con `app_set_role`, que exige ser Founder y deja registro en `admin_int.role_log`. El primer Founder se añade con SQL.
 `/app/admin` usa `app_people`, que comprueba el tipo en la base y devuelve cantidades de los últimos 7 días, nunca
 contenido, correos, pesos ni ganancias. Moderador es solo una insignia; moderar Social Hub depende de `social_staff`.
+
+## Parte de arriba en iPhone
+
+iOS 26 difumina unos 30 px por debajo de la barra de estado en las apps instaladas con `black-translucent`, y una página no
+puede apagarlo. Por eso todo lo que toca el borde superior usa `--safe-top` (`globals.css`) y nunca
+`env(safe-area-inset-top)` directamente. Las instalaciones nuevas usan el estilo `default`, sin difuminado.
