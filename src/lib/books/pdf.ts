@@ -28,7 +28,17 @@ export async function openPdf(data: ArrayBuffer | Uint8Array): Promise<PdfDoc> {
   const m = await pdfjs();
   // pdf.js transfers the buffer to the worker: give it a copy
   const bytes = data instanceof Uint8Array ? data.slice() : new Uint8Array(data.slice(0));
-  return m.getDocument({ data: bytes, enableXfa: false }).promise;
+  // copied there by scripts/pdfjs-assets.mjs: without them some fonts and scanned pages are not drawn
+  const base = `${window.location.origin}/pdfjs/${m.version}`;
+  return m.getDocument({
+    data: bytes,
+    enableXfa: false,
+    cMapUrl: `${base}/cmaps/`,
+    cMapPacked: true,
+    standardFontDataUrl: `${base}/standard_fonts/`,
+    iccUrl: `${base}/iccs/`,
+    wasmUrl: `${base}/wasm/`,
+  }).promise;
 }
 
 /** Text of one page with line breaks where pdf.js marks the end of a line. */

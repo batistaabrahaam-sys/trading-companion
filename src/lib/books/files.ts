@@ -62,6 +62,32 @@ export async function getFile(book: Book): Promise<FileResult> {
   return { ok: true, blob: data };
 }
 
+/** Hands the user the file exactly as it was imported. Returns false when it is not available. */
+export async function downloadOriginal(book: Book): Promise<boolean> {
+  const f = await getFile(book);
+  if (!f.ok) return false;
+  const file = new File([f.blob], book.fileName || `${book.title}.${ext(book)}`, { type: mimeOf(book) });
+  // an installed iPhone app ignores the download attribute: its share sheet has "Guardar en Archivos"
+  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (apple && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return true;
+    } catch (e) {
+      if ((e as Error).name === "AbortError") return true;
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = file.name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return true;
+}
+
 export async function hasLocalFile(bookId: string): Promise<boolean> {
   return !!(await bookGet<StoredFile>("files", bookId).catch(() => undefined));
 }

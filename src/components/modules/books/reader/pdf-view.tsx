@@ -7,11 +7,24 @@ import { chapterAt } from "@/lib/books/text";
 import { cn } from "@/lib/utils";
 import { HL_COLOR, THEME_BG, type EngineHandle, type EngineProps } from "./engine";
 
-const FILTER = { dark: "invert(0.9) hue-rotate(180deg) brightness(0.96) contrast(0.95)", sepia: "sepia(0.35) saturate(1.1) brightness(0.98)", light: "none" };
+const FILTER = { dark: "invert(0.93) hue-rotate(180deg)", sepia: "sepia(0.35) saturate(1.1) brightness(0.98)", light: "none" };
+
+/** iOS cannot draw a canvas with more pixels than this. */
+const MAX_PIXELS = 16_000_000;
+
+/**
+ * Canvas pixels per CSS pixel. Never fewer than the screen has, or the text looks blurry; ordinary monitors get
+ * twice theirs, and a page enlarged with two fingers gets more.
+ */
+function density(cssW: number, cssH: number, pinch: number) {
+  const dpr = window.devicePixelRatio || 1;
+  const want = (dpr < 2 ? dpr * 2 : dpr) * pinch;
+  return Math.min(want, Math.sqrt(MAX_PIXELS / (cssW * cssH)));
+}
 
 /**
  * One PDF page at a time, fitted to the width (zoom on top), rendered by pdf.js
- * on a HiDPI canvas with its text layer, so text can be selected, highlighted
+ * on a canvas as sharp as the screen with its text layer, so text can be selected, highlighted
  * and sent to the assistant.
  */
 export function PdfView({
@@ -29,13 +42,15 @@ export function PdfView({
 }: EngineProps & { ref: Ref<EngineHandle> }) {
   const scroller = useRef<HTMLDivElement>(null);
   const pageEl = useRef<HTMLDivElement>(null);
-  const canvasEl = useRef<HTMLCanvasElement>(null);
+  const canvasHost = useRef<HTMLDivElement>(null);
+  const textKey = useRef("");
   const textEl = useRef<HTMLDivElement>(null);
   const [doc, setDoc] = useState<PdfDoc | null>(null);
   const [page, setPage] = useState(Math.min(Math.max(1, initial.page), Math.max(1, book.pageCount)));
   const [width, setWidth] = useState(0);
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [renderedKey, setRenderedKey] = useState("");
+  /** screen pixel ratio (changes with the browser zoom or the monitor) and two-finger zoom, in whole steps */
+  const [display, setDisplay] = useState({ dpr: 1, pinch: 1 });
   const total = doc?.numPages ?? book.pageCount;
 
   // open the document once
@@ -68,6 +83,28 @@ export function PdfView({
     return () => ro.disconnect();
   }, []);
 
+  // draw again when the screen's pixels or the two-finger zoom change, once the gesture ends
+  useEffect(() => {
+    const vv = window.visualViewport;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const read = () => {
+      const next = { dpr: window.devicePixelRatio || 1, pinch: Math.min(4, Math.max(1, Math.ceil((vv?.scale ?? 1) - 0.05))) };
+      setDisplay((s) => (s.dpr === next.dpr && s.pinch === next.pinch ? s : next));
+    };
+    const later = () => {
+      clearTimeout(t);
+      t = setTimeout(read, 250);
+    };
+    read();
+    window.addEventListener("resize", later);
+    vv?.addEventListener("resize", later);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("resize", later);
+      vv?.removeEventListener("resize", later);
+    };
+  }, []);
+
   const go = useCallback((n: number) => setPage((p) => Math.min(Math.max(1, Math.round(n)), total || p)), [total]);
   useImperativeHandle(ref, () => ({ next: () => go(page + 1), prev: () => go(page - 1), goTo: (t) => t.page != null && go(t.page) }), [go, page]);
 
@@ -95,29 +132,52 @@ export function PdfView({
         const base = p.getViewport({ scale: 1 });
         const fit = Math.min(width - 16, 900) / base.width;
         const viewport = p.getViewport({ scale: Math.max(0.2, fit * prefs.zoom) });
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const canvas = canvasEl.current!;
-        canvas.width = Math.floor(viewport.width * dpr);
-        canvas.height = Math.floor(viewport.height * dpr);
-        canvas.style.width = `${Math.floor(viewport.width)}px`;
-        canvas.style.height = `${Math.floor(viewport.height)}px`;
-        setSize({ w: Math.floor(viewport.width), h: Math.floor(viewport.height) });
-        const ctx = canvas.getContext("2d")!;
-        const rt = p.render({ canvas, canvasContext: ctx, viewport, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined });
+        // a size in whole screen pixels, so the browser never has to stretch the page
+        const dpr = window.devicePixelRatio || 1;
+        const w = Math.round(viewport.width * dpr) / dpr;
+        const h = Math.round(viewport.height * dpr) / dpr;
+        const k = density(w, h, display.pinch);
+        // drawn apart and swapped in when ready: the previous page stays until then
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(w * k);
+        canvas.height = Math.round(h * k);
+        canvas.style.cssText = `display:block;width:${w}px;height:${h}px`;
+        const ctx = canvas.getContext("2d", { alpha: false })!;
+        const rt = p.render({ canvas, canvasContext: ctx, viewport, transform: [canvas.width / viewport.width, 0, 0, canvas.height / viewport.height, 0, 0] });
         task = rt;
         await rt.promise;
-        if (cancelled) return;
+        if (cancelled) {
+          canvas.width = 0;
+          return;
+        }
+        const host = canvasHost.current!;
+        const old = host.querySelector("canvas");
+        host.replaceChildren(canvas);
+        if (old) old.width = 0; // iOS frees the memory at once
+        const el = pageEl.current!;
+        el.style.width = `${w}px`;
+        el.style.height = `${h}px`;
+        // centering can leave the page between two screen pixels
+        el.style.left = "0px";
+        const x = el.getBoundingClientRect().left;
+        if (display.pinch === 1) el.style.left = `${Math.round(x * dpr) / dpr - x}px`;
+        // only the sharpness changed: keep the text layer, and with it the selection
+        if (textKey.current === key) return;
+        textKey.current = "";
         const tl = textEl.current!;
         tl.replaceChildren();
-        pageEl.current!.style.setProperty("--scale-factor", String(viewport.scale));
-        pageEl.current!.style.setProperty("--total-scale-factor", String(viewport.scale));
+        el.style.setProperty("--scale-factor", String(viewport.scale));
+        el.style.setProperty("--total-scale-factor", String(viewport.scale));
         const layer = new lib.TextLayer({ textContentSource: p.streamTextContent(), container: tl, viewport });
         textLayer = layer;
         await layer.render();
         const end = document.createElement("div");
         end.className = "endOfContent";
         tl.append(end);
-        if (!cancelled) setRenderedKey(key);
+        if (!cancelled) {
+          textKey.current = key;
+          setRenderedKey(key);
+        }
         // warm up the next page
         if (page < doc.numPages) void doc.getPage(page + 1).catch(() => {});
       } catch (e) {
@@ -133,7 +193,7 @@ export function PdfView({
       textLayer?.cancel();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, page, width, prefs.zoom]);
+  }, [doc, page, width, prefs.zoom, display]);
 
   // selection inside the text layer
   useEffect(() => {
@@ -209,8 +269,8 @@ export function PdfView({
       data-testid="pdf-view"
     >
       <div className="flex min-h-full min-w-fit justify-center px-2 py-3">
-        <div ref={pageEl} className="tc-pdf-page relative shrink-0 shadow-2xl shadow-black/40" style={{ width: size?.w, height: size?.h }} data-page={page}>
-          <canvas ref={canvasEl} className="block" style={{ filter: FILTER[prefs.theme] }} />
+        <div ref={pageEl} className="tc-pdf-page relative shrink-0 shadow-2xl shadow-black/40" data-page={page}>
+          <div ref={canvasHost} style={{ filter: FILTER[prefs.theme] }} />
           <div className="pointer-events-none absolute inset-0 z-[1]">
             {marks.flatMap((m) =>
               m.rects.map((r, i) => (

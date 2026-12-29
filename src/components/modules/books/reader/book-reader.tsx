@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   Bookmark,
+  Download,
   BookmarkCheck,
   BookOpen,
   ChevronLeft,
@@ -34,7 +35,7 @@ import { EmptyState, PageSkeleton } from "@/components/ui/panel";
 import { useAppStore } from "@/lib/store";
 import { useHydrated } from "@/lib/store/hooks";
 import { addBookmark, addHighlight, markOpened, removeMark, savePosition, setStatus, type Position } from "@/lib/books/actions";
-import { relinkFile } from "@/lib/books/files";
+import { downloadOriginal, relinkFile } from "@/lib/books/files";
 import type { Book, BookMark, BookNote, BookReaderPrefs } from "@/types/domain";
 import { ProgressBar, pct } from "../shared";
 import type { EngineHandle, Selection, Target } from "./engine";
@@ -179,7 +180,7 @@ export function BookReader({ id, initialPage, initialPanel }: { id: string; init
   };
   const step = (dir: 1 | -1) =>
     isPdf
-      ? setPrefs({ zoom: Math.round(Math.min(2.5, Math.max(0.6, prefs.zoom + dir * 0.15)) * 100) / 100 })
+      ? setPrefs({ zoom: Math.round(Math.min(4, Math.max(0.6, prefs.zoom + dir * 0.15)) * 100) / 100 })
       : setPrefs({ fontScale: Math.min(180, Math.max(80, prefs.fontScale + dir * 10)) });
   const togglePanel = (p: Panel) => setPanel((cur) => (cur === p ? null : p));
   const clearSel = () => {
@@ -285,7 +286,7 @@ export function BookReader({ id, initialPage, initialPanel }: { id: string; init
                           prefs.theme === t ? "border-accent/50 text-accent" : "border-white/10 text-muted hover:text-fg",
                         )}
                       >
-                        {THEME_LABEL[t]}
+                        {isPdf && t === "light" ? "Original" : THEME_LABEL[t]}
                       </button>
                     ))}
                   </div>
@@ -302,6 +303,17 @@ export function BookReader({ id, initialPage, initialPanel }: { id: string; init
                   }}
                 >
                   <Maximize2 /> Modo sin distracciones
+                </Button>
+                <Button
+                  size="sm"
+                  variant="glass"
+                  className="w-full"
+                  onClick={() => {
+                    setPrefsOpen(false);
+                    void downloadOriginal(book).then((ok) => ok || toast.error("El archivo no está disponible en este dispositivo."));
+                  }}
+                >
+                  <Download /> Descargar archivo original
                 </Button>
               </div>
             </>

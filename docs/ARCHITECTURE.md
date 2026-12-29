@@ -166,3 +166,10 @@ Llegan con la app cerrada porque las envía el servidor, no el navegador.
   primera vez y sólo esa función las lee.
 - `src/lib/notifications/push.ts` suscribe cada dispositivo; `public/sw.js` muestra el aviso.
 - iPhone y iPad: sólo con la app añadida a la pantalla de inicio (iOS 16.4 o posterior).
+
+## Nitidez de los PDF
+
+`pdf-view.tsx` dibuja cada página con al menos los píxeles reales de la pantalla (el doble en monitores normales, más al
+ampliar con dos dedos), en una medida exacta para que el navegador no la estire. El límite es el lienzo máximo de iOS.
+`scripts/pdfjs-assets.mjs` copia antes de compilar las fuentes, los mapas de caracteres y los decodificadores de pdf.js a
+`public/pdfjs`, que no se guarda en git.

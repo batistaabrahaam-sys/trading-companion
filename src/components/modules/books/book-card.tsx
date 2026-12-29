@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { BookOpen, CloudOff, Heart, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { BookOpen, CloudOff, Download, Heart, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { setStatus, toggleFavorite } from "@/lib/books/actions";
+import { downloadOriginal } from "@/lib/books/files";
 import type { Book, BookStatus } from "@/types/domain";
 import { BookCover, CategoryPill, ProgressBar, STATUS_META, StatusPill, pct, unitOf } from "./shared";
 
@@ -104,6 +106,17 @@ export function BookCard({ book, onEdit, onDelete, index = 0 }: { book: Book; on
                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 hover:bg-white/[0.06]"
                 >
                   <Pencil className="size-3.5" /> Editar datos
+                </button>
+                <button
+                  role="menuitem"
+                  type="button"
+                  onClick={() => {
+                    setMenu(false);
+                    void downloadOriginal(book).then((ok) => ok || toast.error("El archivo no está disponible en este dispositivo."));
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 hover:bg-white/[0.06]"
+                >
+                  <Download className="size-3.5" /> Descargar original
                 </button>
                 <button
                   role="menuitem"

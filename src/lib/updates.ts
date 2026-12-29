@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2026-12-27";
+export const CURRENT_UPDATE = "2026-12-28";
 
 export interface UpdateItem {
   /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
@@ -16,6 +16,15 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    release: "2026-12-28",
+    title: "Libros en alta definición",
+    body: "Tus PDF se ven con toda la nitidez de tu pantalla, también al ampliar con dos dedos. Con el tema Original se ven como el archivo, y puedes descargarlo cuando quieras.",
+    image: "/updates/book-hd.webp",
+    alt: "El mismo texto de un libro antes, borroso, y ahora, nítido",
+    href: "/app/books",
+    cta: "Abrir mis libros",
+  },
   {
     release: "2026-12-27",
     title: "Avisos con la app cerrada",

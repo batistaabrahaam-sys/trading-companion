@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/pdfjs-assets.mjs && next build",
     "start": "next start",
     "lint": "eslint",
     "discord:setup": "node discord/setup.mjs",

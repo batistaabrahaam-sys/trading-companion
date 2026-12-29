@@ -41,6 +41,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# copied from pdfjs-dist by scripts/pdfjs-assets.mjs
+/public/pdfjs
+
 # opennext
 .open-next
 .wrangler

@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // Cloudflare (OpenNext) build output
     ".open-next/**",
     ".wrangler/**",
+    // copied from pdfjs-dist
+    "public/pdfjs/**",
   ]),
 ]);
 
