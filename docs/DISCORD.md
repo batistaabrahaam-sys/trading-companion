@@ -13,8 +13,8 @@
 3. En **Bot**: genera el token y activa **Message Content Intent**. Sin él, los prompts llegan sin texto.
 4. Invita al bot (cambia `APPLICATION_ID`):
    `https://discord.com/oauth2/authorize?client_id=APPLICATION_ID&scope=bot+applications.commands&permissions=8`
-5. En Cloudflare, Workers, `trading-companion`, Settings, Variables and Secrets, guarda como **Secret**:
-   `DISCORD_TOKEN`, `DISCORD_PUBLIC_KEY` y `DISCORD_GUILD_ID`.
+5. En Cloudflare, Workers, `trading-companion`, Settings, Variables and Secrets, guarda `DISCORD_TOKEN` como **Secret**.
+   `DISCORD_PUBLIC_KEY` y `DISCORD_GUILD_ID` son públicos: van en `wrangler.jsonc`.
 6. Construye el servidor: `DISCORD_TOKEN=… DISCORD_GUILD_ID=… npm run discord:setup`.
 7. En **General Information**, *Interactions Endpoint URL*: `https://trading-companion.penguinsnq.workers.dev/api/discord`.
 8. Date el rol «Dirección» y deja el rol del bot por encima de los que asigna.

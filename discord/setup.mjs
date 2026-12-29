@@ -97,10 +97,12 @@ export async function setup(api, guild, { log = console.log, icon } = {}) {
   for (const r of AUTOMOD(ids)) {
     const body = { event_type: 1, enabled: true, exempt_roles, ...r };
     const found = rules.find((x) => x.name === r.name) ?? (r.trigger_type !== 1 ? rules.find((x) => x.trigger_type === r.trigger_type) : undefined);
+    const create = () => api("POST", `/guilds/${guild}/auto-moderation/rules`, body, { reason });
     if (found) {
       const { trigger_type: _fixed, ...patch } = body;
-      await api("PATCH", `/guilds/${guild}/auto-moderation/rules/${found.id}`, patch, { reason });
-    } else await api("POST", `/guilds/${guild}/auto-moderation/rules`, body, { reason });
+      // Discord lists a sample spam rule that does not exist until it is created
+      await api("PATCH", `/guilds/${guild}/auto-moderation/rules/${found.id}`, patch, { reason }).catch((e) => (e.message.includes(": 404 ") ? create() : Promise.reject(e)));
+    } else await create();
   }
   log("Moderación automática lista");
   await api("PATCH", `/guilds/${guild}/welcome-screen`, WELCOME_SCREEN(ids), { reason });
