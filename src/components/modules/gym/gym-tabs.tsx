@@ -13,6 +13,7 @@ import { GYM_PINS, XP, type GymMonth, type GymStats } from "@/lib/gym/progress";
 import { PIN_META, monthLabel, pinIndex } from "@/lib/progress/pins";
 import { PinBadge } from "@/components/ui/pin-badge";
 import type { GymProfile, GymWorkout, MuscleGroup } from "@/types/domain";
+import { ShareWorkoutButton } from "@/components/modules/progress/share-dialog";
 import { MuscleMap } from "./muscle-map";
 import { MetricLine, MuscleFrequencyChart, Sparkbars, WeeklyActivityChart } from "./gym-charts";
 
@@ -44,7 +45,8 @@ export function WorkoutsTab({ workouts, onLog }: { workouts: GymWorkout[]; onLog
                   {w.durationMin ? ` · ${w.durationMin} min` : ""} · {[...new Set(w.exercises.map((e) => MUSCLE_LABEL[e.muscle]))].join(", ")}
                 </p>
               </div>
-              <div className="flex gap-1">
+              <div className="-ml-2.5 flex flex-wrap gap-1 sm:ml-0">
+                <ShareWorkoutButton workout={w} />
                 <Button size="sm" variant="ghost" onClick={() => onLog({ template: w })} aria-label={`Repetir ${w.title}`}>
                   <Repeat2 /> Repetir
                 </Button>

@@ -45,7 +45,7 @@ cliente. Incluye *fallback* automático del servidor ante rechazos (`fallbacks: 
 |---|---|
 | `npm run build` / `npm start` | Producción |
 | `npm run lint` | ESLint |
-| `node scripts/render-icons.mjs` | Regenera iconos PWA desde `public/icons/icon.svg` |
+| `node scripts/render-icons.mjs` | Regenera iconos PWA desde `scripts/logo.png` |
 | `BASE_URL=… node scripts/capture-shots.mjs` | Regenera las capturas de la landing (datos demo aislados en un navegador temporal) |
 
 ## PWA

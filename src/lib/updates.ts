@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2026-12-29d";
+export const CURRENT_UPDATE = "2026-12-30";
 
 export interface UpdateItem {
   /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
@@ -16,6 +16,15 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    release: "2026-12-30",
+    title: "Comparte cada entrenamiento",
+    body: "Crea una imagen de cualquier sesión de Gym Zone, con sus ejercicios, series y pesos, y publícala en Instagram o WhatsApp. Puedes usar tu propia foto de fondo. Además, Penguin Companion estrena logo.",
+    image: "/updates/workout.webp",
+    alt: "Imagen de un entrenamiento lista para compartir en historias",
+    href: "/app/gym",
+    cta: "Ir a Gym Zone",
+  },
   {
     release: "2026-12-29d",
     title: "Damos la bienvenida al oro",

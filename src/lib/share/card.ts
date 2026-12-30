@@ -1,9 +1,9 @@
 import { PIN_META, type PinTier } from "@/lib/progress/pins";
-import type { ShareSummary } from "./summary";
+import type { ShareSummary, WorkoutShare } from "./summary";
 
 /**
- * Draws the monthly progress share card on a canvas, in the browser, from real
- * data only. Every size is laid out on a 1080 px wide grid and scaled, so a
+ * Draws the share cards (the month, and one workout) on a canvas, in the browser, from
+ * real data only. Every size is laid out on a 1080 px wide grid and scaled, so a
  * story, a post and a square share one design.
  */
 
@@ -440,12 +440,17 @@ function statCard(
   ctx.fill();
   ctx.textAlign = "left";
   const small = h < 200;
-  const size = Math.min(92, h * (small ? 0.33 : 0.38));
+  let size = Math.min(92, h * (h < 170 ? 0.3 : small ? 0.33 : 0.38));
   ctx.fillStyle = p.muted;
   ctx.font = `600 ${small ? 24 : 27}px ${f.body}`;
   ctx.fillText(fitText(ctx, label.toUpperCase(), w - 100), ix + 30, y + 54);
   ctx.fillStyle = p.text;
   ctx.font = `700 ${size}px ${f.display}`;
+  const vw = ctx.measureText(value).width;
+  if (vw > w - 68) {
+    size *= Math.max(0.6, (w - 68) / vw);
+    ctx.font = `700 ${size}px ${f.display}`;
+  }
   ctx.fillText(fitText(ctx, value, w - 68), ix, y + 66 + size * 0.86);
   ctx.fillStyle = p.muted;
   ctx.font = `500 ${small ? 23 : 27}px ${f.body}`;
@@ -469,21 +474,21 @@ export interface DrawOptions {
   photo?: HTMLImageElement | HTMLCanvasElement | ImageBitmap | null;
 }
 
-export async function drawCard(
+/** Background and header, the same on every card. Returns where the content starts. */
+async function openCard(
   canvas: HTMLCanvasElement,
-  s: ShareSummary,
   o: DrawOptions,
+  chip: string,
+  tint: PinTier | null,
 ) {
   const H = FORMATS[o.format].height;
   const scale = RESOLUTIONS[o.resolution].width / W;
   canvas.width = Math.round(W * scale);
   canvas.height = Math.round(H * scale);
   const ctx = canvas.getContext("2d");
-  if (!ctx) return;
+  if (!ctx) return null;
   const p = STYLES[o.style].palette;
   const f = o.fonts;
-  const kind: CardKind = o.kind === "gym" && s.gym ? "gym" : "month";
-  const hero = { gymPin: s.gym?.pin ?? null };
   const img = await loadLogo();
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
 
@@ -527,7 +532,6 @@ export async function drawCard(
       glow(W * 0.2, H * 0.36, W * 0.5, "rgba(255,170,80,0.55)");
       glow(W * 0.85, H * 0.6, W * 0.5, "rgba(60,230,200,0.5)");
     }
-    const tint = kind === "gym" ? hero.gymPin : s.pin;
     if (tint) glow(W * 0.75, H * 0.33, W * 0.45, rgb(tint, 0.16));
     ctx.strokeStyle = p.grid;
     ctx.lineWidth = 1.5;
@@ -565,9 +569,6 @@ export async function drawCard(
   ctx.fillStyle = p.text;
   ctx.font = `600 ${compact ? 32 : 36}px ${f.display}`;
   ctx.fillText("Penguin Companion", PAD + logoSize + 22, y + logoSize / 2);
-  const chip = s.current
-    ? `Día ${s.daysElapsed} de ${s.daysInMonth}`
-    : "Mes cerrado";
   ctx.font = `600 26px ${f.body}`;
   const cw = ctx.measureText(chip).width + 44;
   panel(ctx, W - PAD - cw, y + logoSize / 2 - 26, cw, 52, 26, p);
@@ -576,6 +577,25 @@ export async function drawCard(
   ctx.fillText(chip, W - PAD - cw / 2, y + logoSize / 2 + 1);
   ctx.textBaseline = "alphabetic";
   y += logoSize + L.afterHeader;
+
+  return { ctx, p, f, H, L, compact, y };
+}
+
+export async function drawCard(
+  canvas: HTMLCanvasElement,
+  s: ShareSummary,
+  o: DrawOptions,
+) {
+  const kind: CardKind = o.kind === "gym" && s.gym ? "gym" : "month";
+  const card = await openCard(
+    canvas,
+    o,
+    s.current ? `Día ${s.daysElapsed} de ${s.daysInMonth}` : "Mes cerrado",
+    kind === "gym" ? (s.gym?.pin ?? null) : s.pin,
+  );
+  if (!card) return;
+  const { ctx, p, f, H, L, compact } = card;
+  let { y } = card;
 
   // title
   ctx.textAlign = "left";
@@ -750,26 +770,129 @@ export async function drawCard(
     }
   }
 
-  // footer, pinned to the bottom
-  const fy = H - L.footer;
+  closeCard(ctx, p, f, H - L.footer, s.name || (g ? "Mi mes en el gym" : "Mi mes en Penguin Companion"), "Datos reales del mes");
+}
+
+/** Footer, pinned to the bottom. */
+function closeCard(ctx: CanvasRenderingContext2D, p: Palette, f: CardFonts, y: number, left: string, right: string) {
   ctx.textAlign = "left";
   ctx.fillStyle = p.text;
   ctx.font = `600 30px ${f.display}`;
-  ctx.fillText(
-    fitText(
-      ctx,
-      s.name || (g ? "Mi mes en el gym" : "Mi mes en Penguin Companion"),
-      W - PAD * 2 - 260,
-    ),
-    PAD,
-    fy,
-  );
+  ctx.fillText(fitText(ctx, left, W - PAD * 2 - 260), PAD, y);
   ctx.textAlign = "right";
   ctx.fillStyle = p.muted;
   ctx.font = `500 26px ${f.body}`;
-  ctx.fillText("Datos reales del mes", W - PAD, fy);
+  ctx.fillText(right, W - PAD, y);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   backdrop = null;
+}
+
+/** One workout: its numbers and as many exercises as fit. */
+export async function drawWorkoutCard(canvas: HTMLCanvasElement, s: WorkoutShare, o: DrawOptions) {
+  const card = await openCard(canvas, o, s.date, null);
+  if (!card) return;
+  const { ctx, p, f, H, L, compact } = card;
+  let { y } = card;
+
+  // title: one line, a bit smaller if needed, or two lines
+  const max = W - PAD * 2;
+  let size = L.title;
+  ctx.font = `700 ${size}px ${f.display}`;
+  const wide = ctx.measureText(s.title).width;
+  let lines = [s.title];
+  if (wide > max / 0.7) {
+    size *= 0.7;
+    ctx.font = `700 ${size}px ${f.display}`;
+    const words = s.title.split(" ");
+    let first = words.shift() ?? "";
+    while (words.length && ctx.measureText(`${first} ${words[0]}`).width <= max) first += ` ${words.shift()}`;
+    lines = [first, words.join(" ")].filter(Boolean);
+  } else if (wide > max) size *= max / wide;
+
+  // a short workout on a tall card: bigger cards and rows, and the block a little lower
+  const minRow = compact ? 56 : 68;
+  const pad = compact ? 10 : 18;
+  const bottom = H - L.footer - (compact ? 56 : 70);
+  const statRows = Math.ceil(s.stats.length / 2);
+  const roomy = o.format === "story" && s.exercises.length <= 5;
+  const cardH = roomy ? L.card : Math.min(L.card, 220);
+  const maxRow = compact ? 66 : roomy ? 112 : 96;
+  const used = L.afterLabel + size * 1.1 * (lines.length - 1) + (compact ? 78 : 110) + statRows * (cardH + 24) + s.exercises.length * maxRow + pad * 2;
+  y += Math.min(220, Math.max(0, bottom - y - used) * 0.4);
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = p.muted;
+  ctx.font = `600 ${compact ? 26 : 30}px ${f.body}`;
+  ctx.fillText("MI ENTRENAMIENTO", PAD, y);
+  y += L.afterLabel;
+  ctx.fillStyle = p.text;
+  ctx.font = `700 ${size}px ${f.display}`;
+  lines.forEach((line, i) => {
+    if (i) y += size * 1.1;
+    ctx.fillText(fitText(ctx, line, max), PAD, y);
+  });
+  if (s.muscles && s.muscles !== s.title) {
+    y += compact ? 44 : 56;
+    ctx.fillStyle = p.muted;
+    ctx.font = `500 ${compact ? 27 : 32}px ${f.body}`;
+    ctx.fillText(fitText(ctx, s.muscles, max), PAD, y);
+  }
+  y += compact ? 34 : 54;
+
+  const gap = 24;
+  const half = (W - PAD * 2 - gap) / 2;
+  const dots = [p.ring[0], "#46d39a", "#f2c94c", "#ff8a5c"];
+  s.stats.forEach((st, i) => {
+    // an odd last one takes the whole row
+    const w = i === s.stats.length - 1 && i % 2 === 0 ? half * 2 + gap : half;
+    statCard(ctx, PAD + (i % 2) * (half + gap), y + Math.floor(i / 2) * (cardH + gap), w, cardH, st.label, st.value, st.sub, dots[i], p, f);
+  });
+  y += statRows * (cardH + gap);
+
+  // exercises: one glass panel, a row each
+  const fits = Math.max(0, Math.floor((bottom - y - pad * 2) / minRow));
+  if (s.exercises.length && fits > 0) {
+    const all = s.exercises.length <= fits;
+    const shown = all ? s.exercises : s.exercises.slice(0, Math.max(1, fits - 1));
+    const rows = all ? shown.length : Math.min(fits, shown.length + 1);
+    const rowH = Math.min(maxRow, (bottom - y - pad * 2) / rows);
+    panel(ctx, PAD, y, W - PAD * 2, rows * rowH + pad * 2, 34, p);
+    const text = compact ? 27 : 32;
+    ctx.textBaseline = "middle";
+    for (let i = 0; i < rows; i++) {
+      const cy = y + pad + rowH * (i + 0.5);
+      if (i > 0) {
+        ctx.strokeStyle = p.cardLine;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(PAD + 34, cy - rowH / 2);
+        ctx.lineTo(W - PAD - 34, cy - rowH / 2);
+        ctx.stroke();
+      }
+      const e = shown[i];
+      ctx.textAlign = "left";
+      if (!e) {
+        const left = s.exercises.length - shown.length;
+        ctx.fillStyle = p.muted;
+        ctx.font = `500 ${text - 3}px ${f.body}`;
+        ctx.fillText(`y ${left} ${left === 1 ? "ejercicio" : "ejercicios"} más`, PAD + 34, cy);
+        continue;
+      }
+      ctx.font = `500 ${text - 2}px ${f.body}`;
+      const detail = fitText(ctx, e.detail, 430);
+      const dw = ctx.measureText(detail).width;
+      ctx.fillStyle = p.muted;
+      ctx.textAlign = "right";
+      ctx.fillText(detail, W - PAD - 34, cy);
+      ctx.textAlign = "left";
+      ctx.fillStyle = p.text;
+      ctx.font = `600 ${text}px ${f.body}`;
+      ctx.fillText(fitText(ctx, e.name, W - PAD * 2 - 68 - dw - 28), PAD + 34, cy);
+    }
+    ctx.textBaseline = "alphabetic";
+  }
+
+  closeCard(ctx, p, f, H - L.footer, s.name || "Gym Zone", "Penguin Companion · Gym Zone");
 }
 
 export function canvasToBlob(

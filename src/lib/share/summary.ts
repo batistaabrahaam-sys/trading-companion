@@ -1,6 +1,7 @@
-import type { Book, GymGoal, GymWorkout, ISODate, MonthlySettings, Recap, TradingSession } from "@/types/domain";
-import { computeStats, isTrained, totalReps } from "@/lib/gym/progress";
-import { MUSCLE_LABEL } from "@/lib/gym/catalog";
+import type { Book, GymExerciseEntry, GymGoal, GymWorkout, ISODate, MonthlySettings, Recap, TradingSession } from "@/types/domain";
+import { bestWeight, computeStats, isTrained, totalReps } from "@/lib/gym/progress";
+import { MUSCLE_LABEL, cardioSummary, entryName } from "@/lib/gym/catalog";
+import { formatDayKey } from "@/lib/time";
 import { gymMonthTarget } from "@/lib/appearance";
 import type { MonthResult } from "@/lib/progress/monthly";
 import { PIN_META, monthLabel, monthOf, nextTaskPin, type PinTier } from "@/lib/progress/pins";
@@ -134,5 +135,53 @@ export function buildGymShare(month: MonthResult, input: ShareInput): GymShare |
     pin: gm?.pin ?? null,
     nextPin: next ? `${Math.max(0, next.xp - (gm?.xp ?? 0))} XP para ${PIN_META[next.id].name}` : null,
     topMuscles: [...byMuscle.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => k),
+  };
+}
+
+/** One workout, for its own card. The notes stay out: they are private. */
+export interface WorkoutShare {
+  title: string;
+  date: string;
+  muscles: string;
+  /** up to 4; only what was recorded */
+  stats: { label: string; value: string; sub: string }[];
+  exercises: { name: string; detail: string }[];
+  name: string;
+}
+
+const num = (n: number) => n.toLocaleString("es", { maximumFractionDigits: 1, useGrouping: "always" });
+
+/** "4×8 · 60 kg", "3×8–12", or the cardio data. */
+function entryDetail(e: GymExerciseEntry): string {
+  if (e.muscle === "cardio") return cardioSummary(e) === "Sin datos" ? "Cardio" : cardioSummary(e);
+  const reps = e.sets.map((s) => s.reps).filter((n) => n > 0);
+  const lo = Math.min(...reps);
+  const hi = Math.max(...reps);
+  const sets = !e.sets.length ? "" : !reps.length ? `${e.sets.length} series` : `${e.sets.length}×${lo === hi ? lo : `${lo}–${hi}`}`;
+  const kg = bestWeight(e);
+  return [sets, kg ? `${num(kg)} kg` : ""].filter(Boolean).join(" · ") || MUSCLE_LABEL[e.muscle];
+}
+
+export function buildWorkoutShare(w: GymWorkout, name: string): WorkoutShare {
+  const sets = w.exercises.reduce((a, e) => a + e.sets.length, 0);
+  const reps = w.exercises.reduce((a, e) => a + totalReps(e), 0);
+  const volume = w.exercises.reduce((a, e) => a + e.sets.reduce((b, s) => b + s.reps * (s.weightKg ?? 0), 0), 0);
+  const km = w.exercises.reduce((a, e) => a + (e.cardio?.distanceKm ?? 0), 0);
+  const min = w.durationMin ?? w.exercises.reduce((a, e) => a + (e.cardio?.minutes ?? 0), 0);
+  const n = w.exercises.length;
+  const stats: WorkoutShare["stats"] = [];
+  if (min) stats.push({ label: "Duración", value: min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60}` : ""}` : `${min} min`, sub: "entrenando" });
+  if (sets) stats.push({ label: "Series", value: num(sets), sub: reps === 1 ? "1 repetición" : `${num(reps)} repeticiones` });
+  if (volume) stats.push({ label: "Peso total", value: `${num(Math.round(volume))} kg`, sub: "sumando todas las series" });
+  if (km) stats.push({ label: "Distancia", value: `${num(km)} km`, sub: "de cardio" });
+  // fills the row when the others are an odd number
+  if (n && (stats.length % 2 || !stats.length)) stats.push({ label: "Ejercicios", value: String(n), sub: n === 1 ? "completado" : "completados" });
+  return {
+    title: w.title,
+    date: formatDayKey(w.date, { day: "numeric", month: "short", year: "numeric" }),
+    muscles: [...new Set(w.exercises.map((e) => MUSCLE_LABEL[e.muscle]))].join(" · "),
+    stats: stats.slice(0, 4),
+    exercises: w.exercises.map((e) => ({ name: entryName(e), detail: entryDetail(e) })),
+    name: name.trim(),
   };
 }

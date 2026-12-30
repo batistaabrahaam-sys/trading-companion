@@ -22,7 +22,7 @@ import { MuscleMap } from "./muscle-map";
 import { WeeklyActivityChart } from "./gym-charts";
 import { WorkoutEditor, type EditorSeed } from "./workout-editor";
 import { GoalDialog } from "./goal-dialog";
-import { ShareProgressButton } from "@/components/modules/progress/share-dialog";
+import { ShareProgressButton, ShareWorkoutButton } from "@/components/modules/progress/share-dialog";
 import { useMonthlyProgress } from "@/lib/progress/use-monthly";
 import { RankingPanel } from "@/components/ranking/ranking-panel";
 import { WaterCard } from "./water-card";
@@ -297,9 +297,12 @@ function Dashboard({
                   </li>
                 ))}
               </ul>
-              <Button size="sm" variant="glass" onClick={() => onLog({ template: stats.lastWorkout! })}>
-                <Repeat2 /> Repetir rutina
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <ShareWorkoutButton workout={stats.lastWorkout} variant="glass" />
+                <Button size="sm" variant="glass" onClick={() => onLog({ template: stats.lastWorkout! })}>
+                  <Repeat2 /> Repetir rutina
+                </Button>
+              </div>
             </div>
           ) : (
             <EmptyState compact icon={<Dumbbell />} title="Aún no hay entrenamientos" description="Registra tu primer entrenamiento para empezar a ganar XP." action={<Button size="sm" variant="primary" onClick={() => onLog({})}>Registrar</Button>} />

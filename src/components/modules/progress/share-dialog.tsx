@@ -5,20 +5,23 @@ import { Download, ImagePlus, Loader2, Share2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/store";
 import { useCollection, useToday } from "@/lib/store/hooks";
+import type { GymWorkout } from "@/types/domain";
 import type { MonthResult } from "@/lib/progress/monthly";
-import { buildShareSummary } from "@/lib/share/summary";
+import { buildShareSummary, buildWorkoutShare } from "@/lib/share/summary";
 import {
   FORMATS,
   RESOLUTIONS,
   STYLES,
   canvasToBlob,
   drawCard,
+  drawWorkoutCard,
   readFonts,
   type CardFileType,
   type CardFormat,
   type CardKind,
   type CardResolution,
   type CardStyle,
+  type DrawOptions,
 } from "@/lib/share/card";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -38,6 +41,21 @@ export function ShareProgressButton({ month, kind = "month", label = "Compartir"
         </Button>
       </DialogTrigger>
       {open ? <ShareContent month={month} initialKind={kind} /> : null}
+    </Dialog>
+  );
+}
+
+/** "Compartir" on one workout of Gym Zone. */
+export function ShareWorkoutButton({ workout, variant = "ghost" }: { workout: GymWorkout; variant?: "ghost" | "glass" }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant={variant} size="sm" data-testid="share-workout" aria-label={`Compartir ${workout.title}`}>
+          <Share2 /> Compartir
+        </Button>
+      </DialogTrigger>
+      {open ? <WorkoutContent workout={workout} /> : null}
     </Dialog>
   );
 }
@@ -63,6 +81,26 @@ async function loadPhoto(file: File): Promise<HTMLCanvasElement> {
   }
 }
 
+type Draw = (canvas: HTMLCanvasElement, o: DrawOptions) => Promise<void>;
+
+function WorkoutContent({ workout }: { workout: GymWorkout }) {
+  const name = useAppStore((s) => s.settings.displayName);
+  const draw = useMemo<Draw>(() => {
+    const share = buildWorkoutShare(workout, name);
+    return (c, o) => drawWorkoutCard(c, share, o);
+  }, [workout, name]);
+  return (
+    <ShareDialogContent
+      draw={draw}
+      title="Compartir mi entrenamiento"
+      description="Una imagen con tus ejercicios, series y pesos de ese día."
+      shareTitle={workout.title}
+      fileName={`entreno-${workout.date}`}
+      data="Usa los datos de este entrenamiento, sin tus notas."
+    />
+  );
+}
+
 function ShareContent({ month, initialKind }: { month: MonthResult; initialKind: CardKind }) {
   const workouts = useCollection("gymWorkouts");
   const recaps = useCollection("recaps");
@@ -75,9 +113,60 @@ function ShareContent({ month, initialKind }: { month: MonthResult; initialKind:
   const name = useAppStore((s) => s.settings.displayName);
   const today = useToday();
 
+  const [kind, setKind] = useState<CardKind>(initialKind);
+
+  const draw = useMemo<Draw | null>(() => {
+    if (!today) return null;
+    const summary = buildShareSummary(month, { workouts, recaps, sessions, books, today, name, goals, monthly, weekStartsOn, tz });
+    return (c, o) => drawCard(c, summary, { ...o, kind });
+  }, [month, workouts, recaps, sessions, books, today, name, goals, monthly, weekStartsOn, tz, kind]);
+
+  return (
+    <ShareDialogContent
+      draw={draw}
+      title={kind === "gym" ? "Compartir mi mes en el gym" : "Compartir mi progreso"}
+      description={kind === "gym" ? "Una imagen con tus entrenamientos, series, racha y pin del gym." : "Una imagen con tu mes: tareas, pines, gym y trading."}
+      shareTitle={kind === "gym" ? "Mi mes en el gym" : "Mi progreso mensual"}
+      fileName={`${kind === "gym" ? "gym-" : ""}${month.month}`}
+      data="La imagen solo usa tus datos reales de este mes."
+    >
+      <Choice label="Contenido">
+        <Segmented
+          value={kind}
+          onChange={setKind}
+          options={[
+            { value: "month", label: "Todo el mes" },
+            { value: "gym", label: "Solo gym" },
+          ]}
+          size="sm"
+          className="[&_span]:whitespace-nowrap"
+        />
+      </Choice>
+    </ShareDialogContent>
+  );
+}
+
+function ShareDialogContent({
+  draw,
+  title,
+  description,
+  shareTitle,
+  fileName,
+  data,
+  children,
+}: {
+  /** null while the data is not ready */
+  draw: Draw | null;
+  title: string;
+  description: string;
+  shareTitle: string;
+  fileName: string;
+  /** what the picture shows, for the note at the bottom */
+  data: string;
+  children?: React.ReactNode;
+}) {
   const [format, setFormat] = useState<CardFormat>("story");
   const [style, setStyle] = useState<CardStyle>("night");
-  const [kind, setKind] = useState<CardKind>(initialKind);
   const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
   const [photoName, setPhotoName] = useState("");
   const fileInput = useRef<HTMLInputElement | null>(null);
@@ -87,33 +176,28 @@ function ShareContent({ month, initialKind }: { month: MonthResult; initialKind:
   const [busy, setBusy] = useState(false);
   const canvas = useRef<HTMLCanvasElement | null>(null);
 
-  const summary = useMemo(
-    () => (today ? buildShareSummary(month, { workouts, recaps, sessions, books, today, name, goals, monthly, weekStartsOn, tz }) : null),
-    [month, workouts, recaps, sessions, books, today, name, goals, monthly, weekStartsOn, tz],
-  );
-
   // the preview is drawn at HD; the file uses the resolution chosen
   useEffect(() => {
-    if (!summary) return;
+    if (!draw) return;
     let alive = true;
     void (async () => {
       await document.fonts.ready;
       const c = document.createElement("canvas");
-      await drawCard(c, summary, { format, style, resolution: "hd", fonts: readFonts(), kind, photo });
+      await draw(c, { format, style, resolution: "hd", fonts: readFonts(), photo });
       if (alive) setPreview(c.toDataURL("image/jpeg", 0.85));
     })();
     return () => {
       alive = false;
     };
-  }, [summary, format, style, kind, photo]);
+  }, [draw, format, style, photo]);
 
   const render = async () => {
-    if (!summary) throw new Error("Sin datos");
+    if (!draw) throw new Error("Sin datos");
     canvas.current ??= document.createElement("canvas");
     await document.fonts.ready;
-    await drawCard(canvas.current, summary, { format, style, resolution, fonts: readFonts(), kind, photo });
+    await draw(canvas.current, { format, style, resolution, fonts: readFonts(), photo });
     const blob = await canvasToBlob(canvas.current, type);
-    const file = new File([blob], `penguin-companion-${kind === "gym" ? "gym-" : ""}${month.month}-${format}.${type === "jpeg" ? "jpg" : "png"}`, { type: blob.type });
+    const file = new File([blob], `penguin-companion-${fileName}-${format}.${type === "jpeg" ? "jpg" : "png"}`, { type: blob.type });
     return file;
   };
 
@@ -132,7 +216,7 @@ function ShareContent({ month, initialKind }: { month: MonthResult; initialKind:
       const file = await render();
       if (navigator.canShare?.({ files: [file] })) {
         try {
-          await navigator.share({ files: [file], title: kind === "gym" ? "Mi mes en el gym" : "Mi progreso mensual" });
+          await navigator.share({ files: [file], title: shareTitle });
         } catch (e) {
           if ((e as Error).name !== "AbortError") throw e;
         }
@@ -173,8 +257,8 @@ function ShareContent({ month, initialKind }: { month: MonthResult; initialKind:
 
   return (
     <DialogContent
-      title={kind === "gym" ? "Compartir mi mes en el gym" : "Compartir mi progreso"}
-      description={kind === "gym" ? "Una imagen con tus entrenamientos, series, racha y pin del gym." : "Una imagen con tu mes: tareas, pines, gym y trading."}
+      title={title}
+      description={description}
       className="sm:max-w-3xl"
     >
       <div className="grid gap-5 overflow-y-auto p-5 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
@@ -193,18 +277,7 @@ function ShareContent({ month, initialKind }: { month: MonthResult; initialKind:
         </div>
 
         <div className="space-y-4">
-          <Choice label="Contenido">
-            <Segmented
-              value={kind}
-              onChange={setKind}
-              options={[
-                { value: "month", label: "Todo el mes" },
-                { value: "gym", label: "Solo gym" },
-              ]}
-              size="sm"
-              className="[&_span]:whitespace-nowrap"
-            />
-          </Choice>
+          {children}
           <Choice label="Formato">
             <Segmented value={format} onChange={setFormat} options={options(FORMATS)} size="sm" />
           </Choice>
@@ -249,15 +322,15 @@ function ShareContent({ month, initialKind }: { month: MonthResult; initialKind:
             />
           </Choice>
           <div className="flex flex-wrap gap-2 pt-1">
-            <Button variant="primary" onClick={share} disabled={busy || !summary} data-testid="share-send">
+            <Button variant="primary" onClick={share} disabled={busy || !draw} data-testid="share-send">
               {busy ? <Loader2 className="animate-spin" /> : <Share2 />} Compartir
             </Button>
-            <Button variant="glass" onClick={save} disabled={busy || !summary} data-testid="share-download">
+            <Button variant="glass" onClick={save} disabled={busy || !draw} data-testid="share-download">
               <Download /> Descargar
             </Button>
           </div>
           <p className="text-[11px] leading-snug text-muted">
-            En el móvil, «Compartir» abre Instagram, WhatsApp y el resto de apps. La imagen solo usa tus datos reales de este mes. Tu foto no se sube a ningún sitio: la imagen se crea en tu dispositivo.
+            En el móvil, «Compartir» abre Instagram, WhatsApp y el resto de apps. {data} Tu foto no se sube a ningún sitio: la imagen se crea en tu dispositivo.
           </p>
         </div>
       </div>
