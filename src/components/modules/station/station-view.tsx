@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FolderPlus, Info, LayoutGrid, Maximize2, Minimize2, Minus, NotebookPen, Palette, Plus, Presentation, Scan, Search, TrendingDown } from "lucide-react";
 import { toast } from "sonner";
 import type { StationBoard, StationFolder, StationKind } from "@/types/domain";
+import { allow } from "@/lib/iglu/membership";
 import { useAppStore } from "@/lib/store";
 import { useCollection, useHydrated, useToday } from "@/lib/store/hooks";
 import { useSyncStatus } from "@/lib/sync/status";
@@ -88,6 +89,7 @@ export function StationView({ initialTab, initialFolder }: { initialTab: Tab; in
   };
   const createFolder = (f: Pick<StationFolder, "name" | "kind" | "color">) => create("stationFolders", { ...f, ...spot(FOLDER_SIZE) });
   const starter = () => {
+    if (!allow("folders", 4)) return;
     KINDS.slice(0, 4).forEach((k, n) => create("stationFolders", { name: k.label, kind: k.id, color: k.color, x: DESK_W / 2 - 254 + (n % 2) * 288, y: DESK_H / 2 - 200 + Math.floor(n / 2) * 216 }));
     setTimeout(() => desk.current?.fitAll(), 30);
     toast.success("Carpetas listas");
@@ -208,7 +210,7 @@ export function StationView({ initialTab, initialFolder }: { initialTab: Tab; in
                   <FolderPlus /> Crear carpetas
                 </Button>
               )}
-              <Button size="sm" onClick={() => setEditing({ what: "folder", folder: null })}>
+              <Button size="sm" onClick={() => allow("folders") && setEditing({ what: "folder", folder: null })}>
                 <FolderPlus /> Nueva carpeta
               </Button>
               <Button size="sm" onClick={arrange} disabled={things.length < 2}>

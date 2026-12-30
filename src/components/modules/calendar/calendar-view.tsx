@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Bell, ChevronLeft, ChevronRight, Dumbbell, ListChecks, NotebookPen, Plus, StickyNote, Target, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
+import { allow } from "@/lib/iglu/membership";
 import { useAppStore } from "@/lib/store";
 import { useCollection, useHydrated, useToday, useShowTrading } from "@/lib/store/hooks";
 import { buildCalendar, type DayItem, type DayItemKind } from "@/lib/calendar/day-items";
@@ -161,7 +162,7 @@ function DayPanel({ day, list }: { day: ISODate; list: DayItem[] }) {
 
   const add = () => {
     const t = title.trim();
-    if (!t) return;
+    if (!t || !allow("tasks")) return;
     create("tasks", {
       title: t,
       priority: "medium",

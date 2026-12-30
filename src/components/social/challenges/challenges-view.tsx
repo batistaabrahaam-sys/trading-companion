@@ -34,7 +34,9 @@ import {
   useChallenges,
   useLeaderboard,
   useMyChallenges,
+  activeChallenges,
 } from "@/lib/social/challenges";
+import { allow } from "@/lib/iglu/membership";
 import { socialErrorMessage } from "@/lib/social/errors";
 import { compact } from "@/lib/social/format";
 import { ChallengeKindBadge, Leaderboard, ProgressBar } from "./challenge-bits";
@@ -176,6 +178,7 @@ function MyChallengeCard({
 
 function ChallengeCard({ c, joined }: { c: Challenge; joined: boolean }) {
   const { userId } = useSocial();
+  const mine = useMyChallenges(userId);
   const { join } = useChallengeActions(userId);
   return (
     <li
@@ -220,6 +223,7 @@ function ChallengeCard({ c, joined }: { c: Challenge; joined: boolean }) {
               variant="primary"
               disabled={join.isPending}
               onClick={() =>
+                allow("challenges", 1, activeChallenges(mine.data, Date.now())) &&
                 join.mutate(c.id, {
                   onSuccess: () =>
                     toast.success("Te has unido. Tu día 1 es hoy."),

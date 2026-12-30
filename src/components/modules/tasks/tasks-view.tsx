@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CalendarClock, History, ListChecks, Minus, Pause, Pencil, Plus, Repeat, Search, StickyNote, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { allow } from "@/lib/iglu/membership";
 import { useAppStore } from "@/lib/store";
 import { useCollection, useHydrated, useToday, tasksForDay, sortTasks, isDoneOn, isRecurring, occursOn, isSuspended, taskState, TASK_STATE_LABEL, countOn, targetOf, isCounter, isWeekly, weekApplies, preferredDay } from "@/lib/store/hooks";
 import { dayKey, formatDayKey, weekKeys, WEEKDAYS_SHORT } from "@/lib/time";
@@ -178,7 +179,7 @@ export function TasksView() {
         title="Tareas y rutinas"
         description="Diarias, semanales y recurrentes. Las recurrentes alimentan tus hábitos."
         actions={
-          <Button variant="primary" onClick={() => setCreating(true)}>
+          <Button variant="primary" onClick={() => allow("tasks") && setCreating(true)}>
             <Plus /> Nueva tarea
           </Button>
         }

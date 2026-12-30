@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Clock3, Pencil, Plus, Trash2, Sparkles, BellRing } from "lucide-react";
 import { toast } from "sonner";
+import { allow } from "@/lib/iglu/membership";
 import { useAppStore } from "@/lib/store";
 import { useCollection, useHydrated, useNow } from "@/lib/store/hooks";
 import { convertSchedule, dayKey, formatCountdown, formatTime, sessionState, WEEKDAYS_SHORT, occurrenceOn, zoneCity } from "@/lib/time";
@@ -119,7 +120,7 @@ export function SessionsView() {
         title="Tus sesiones de mercado"
         description="Horarios en la zona del mercado, convertidos a tu hora con horario de verano incluido."
         actions={
-          <Button variant="primary" onClick={() => setCreating(true)}>
+          <Button variant="primary" onClick={() => allow("markets") && setCreating(true)}>
             <Plus /> Nueva sesión
           </Button>
         }
@@ -138,6 +139,7 @@ export function SessionsView() {
               <button
                 key={p.name}
                 onClick={() => {
+                  if (!allow("markets")) return;
                   create("sessions", { ...p, checklist: [], checklistDone: {}, reminderMinutes: 15, enabled: true });
                   toast.success(`${p.name} añadida`);
                 }}
@@ -158,7 +160,7 @@ export function SessionsView() {
             title="Sin sesiones todavía"
             description="Crea una sesión personalizada o añade una plantilla de mercado para empezar."
             action={
-              <Button variant="primary" size="sm" onClick={() => setCreating(true)}>
+              <Button variant="primary" size="sm" onClick={() => allow("markets") && setCreating(true)}>
                 <Plus /> Crear sesión
               </Button>
             }

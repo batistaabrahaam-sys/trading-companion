@@ -10,6 +10,7 @@ import { useAppStore } from "@/lib/store";
 import { useSyncStatus } from "@/lib/sync/status";
 import { getSupabase } from "@/lib/supabase/client";
 import { canAdmin, useMyRole } from "@/lib/roles";
+import { MemberFrame } from "@/components/iglu/iglu";
 import { RoleBadge } from "@/components/role-badge";
 import { cn } from "@/lib/utils";
 
@@ -40,16 +41,18 @@ export function ProfileMenu({ className }: { className?: string }) {
 
   return (
     <div ref={ref} className={cn("relative", className)}>
+      <MemberFrame own width={3}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Perfil y configuración"
-        className="grid size-10 place-items-center rounded-full border border-white/12 bg-white/[0.05] font-display text-sm font-semibold text-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.1),0_0_20px_-6px_rgb(var(--accent)/0.6)] transition hover:border-accent/50"
+        className="grid size-10 place-items-center rounded-full border border-white/12 bg-bg-2/90 font-display text-sm font-semibold text-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.1),0_0_20px_-6px_rgb(var(--accent)/0.6)] transition hover:border-accent/50"
       >
         {initial || <User className="size-4 text-muted" />}
       </button>
+      </MemberFrame>
       <AnimatePresence>
         {open && (
           <motion.div

@@ -5,6 +5,7 @@ import { BackgroundEngines } from "@/components/shell/engines";
 import { WelcomeTour } from "@/components/onboarding/welcome-tour";
 import { WhatsNewHost } from "@/components/onboarding/whats-new";
 import { NamePrompt } from "@/components/onboarding/name-prompt";
+import { IgluDialog, IgluGate } from "@/components/iglu/iglu";
 import { TradingGate } from "@/components/shell/trading-gate";
 import { MusicHost } from "@/components/music/music-host";
 import { PageTransition, WallpaperLayer } from "@/components/shell/wallpaper-layer";
@@ -20,7 +21,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <main id="main" className="min-w-0 flex-1 pb-[calc(7rem+var(--music-h,0px))] lg:py-4 lg:pr-2 lg:pb-[calc(2.5rem+var(--music-h,0px))]">
           <MobileHeader />
           <PageTransition>
-            <TradingGate>{children}</TradingGate>
+            <TradingGate>
+              <IgluGate>{children}</IgluGate>
+            </TradingGate>
           </PageTransition>
         </main>
       </div>
@@ -30,6 +33,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <WhatsNewHost />
       <NamePrompt />
       <MusicHost />
+      <IgluDialog />
     </div>
   );
 }

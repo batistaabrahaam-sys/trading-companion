@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ListChecks, Plus, Repeat } from "lucide-react";
+import { allow } from "@/lib/iglu/membership";
 import { useAppStore } from "@/lib/store";
 import { useCollection, useToday, tasksForDay, sortTasks, isDoneOn, isRecurring, isCounter, countOn, targetOf } from "@/lib/store/hooks";
 import { WidgetFrame } from "../widget-frame";
@@ -27,7 +28,7 @@ export function TasksWidget() {
 
   const add = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || !allow("tasks")) return;
     create("tasks", { title: title.trim(), priority: prio, category: "General", scope: "daily", dueDate: today, recurrence: { type: "none" }, completedAt: null, completions: [] });
     setTitle("");
   };

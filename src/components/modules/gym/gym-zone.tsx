@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { GlassPanel, PanelHeader, EmptyState, PageSkeleton } from "@/components/ui/panel";
 import { Button } from "@/components/ui/button";
 import { ProgressRing } from "@/components/ui/progress-ring";
+import { allow } from "@/lib/iglu/membership";
 import { useAppStore } from "@/lib/store";
 import { useCollection, useHydrated, useToday } from "@/lib/store/hooks";
 import { computeStats, goalProgress, type GymStats } from "@/lib/gym/progress";
@@ -98,7 +99,7 @@ export function GymZone() {
 
   if (!hydrated || !stats || !today) return <PageSkeleton />;
 
-  const open = (seed: Omit<NonNullable<EditorSeed>, "date">) => setEditor({ ...seed, date: today });
+  const open = (seed: Omit<NonNullable<EditorSeed>, "date">) => (seed.workout || allow("workouts")) && setEditor({ ...seed, date: today });
 
   return (
     <div className="space-y-5">

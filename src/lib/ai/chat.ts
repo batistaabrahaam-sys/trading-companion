@@ -1,5 +1,6 @@
 "use client";
 
+import { allow } from "@/lib/iglu/membership";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { useAppStore, alive, uid, nowISO } from "@/lib/store";
@@ -84,6 +85,7 @@ export function applyActions(actions: AIAction[]): string[] {
         out.push("Nota creada");
         break;
       case "create_task":
+        if (!allow("tasks")) break;
         s.create("tasks", {
           title: a.title,
           priority: a.priority,

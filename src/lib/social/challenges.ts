@@ -128,6 +128,10 @@ export function challengeDay(
   return Math.round((b - a) / 86400e3) + 1;
 }
 
+/** The ones still going on: neither completed nor past their last day. */
+export const activeChallenges = (list: (Participation & { challenge: Challenge | null })[] | undefined, now: number) =>
+  (list ?? []).filter((p) => !p.completed_at && p.challenge && challengeDay(p, now) <= p.challenge.days).length;
+
 export const localTimeZone = () => {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";

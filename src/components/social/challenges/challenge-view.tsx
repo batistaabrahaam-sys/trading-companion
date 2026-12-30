@@ -39,7 +39,10 @@ import {
   useLeaderboard,
   useMyCheckins,
   useMyParticipation,
+  activeChallenges,
+  useMyChallenges,
 } from "@/lib/social/challenges";
+import { allow } from "@/lib/iglu/membership";
 import { socialErrorMessage } from "@/lib/social/errors";
 import { compact } from "@/lib/social/format";
 import { cn } from "@/lib/utils";
@@ -130,6 +133,7 @@ export function ChallengeView({ id }: { id: string }) {
   const mine = useMyParticipation(id, userId);
   const board = useLeaderboard(id, 20);
   const { join, leave, remove } = useChallengeActions(userId);
+  const all = useMyChallenges(userId);
   const [now] = useState(Date.now);
   const [report, setReport] = useState(false);
   const [confirm, setConfirm] = useState<"leave" | "delete" | null>(null);
@@ -267,6 +271,7 @@ export function ChallengeView({ id }: { id: string }) {
             variant="primary"
             disabled={join.isPending}
             onClick={() =>
+              allow("challenges", 1, activeChallenges(all.data, Date.now())) &&
               join.mutate(c.id, {
                 onSuccess: () =>
                   toast.success("Te has unido. Tu día 1 es hoy."),

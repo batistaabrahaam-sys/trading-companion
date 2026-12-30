@@ -47,6 +47,12 @@ export function useMyRole(): Role | null {
   return ready ? role : null;
 }
 
+/** The same, outside React. */
+export const roleNow = (): Role | null => {
+  const { me, email, byId } = useStore.getState();
+  return me && email && email === useSyncStatus.getState().email ? (byId[me] ?? "user") : null;
+};
+
 /** Kind of anyone in the app, or null while it loads. */
 export function useRoleOf(id: string): Role | null {
   const ready = useLoaded();

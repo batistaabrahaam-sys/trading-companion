@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, FileText, Loader2, ShieldCheck, UploadCloud, X } from "lucide-react";
+import { allow } from "@/lib/iglu/membership";
 import { toast } from "sonner";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -76,6 +77,7 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         return;
       }
     }
+    if (!allow("books", ready.length)) return;
     for (const it of ready) {
       patch(it.key, { ...it, phase: "saving" });
       try {

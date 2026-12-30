@@ -16,6 +16,7 @@ import { AnimatedCounter } from "@/components/ui/animated-counter";
 const pctText = (v: number) => `${Math.round(v)}%`;
 import { Button } from "@/components/ui/button";
 import { ACCENT_RGB } from "@/components/ui/badge";
+import { IgluButton } from "@/components/iglu/iglu";
 import { ProfileMenu } from "@/components/shell/profile-menu";
 import { cn } from "@/lib/utils";
 
@@ -71,7 +72,10 @@ export function DashboardTopbar() {
           </span>
         </Link>
       )}
-      <ProfileMenu className="ml-auto hidden lg:block" />
+      <div className="ml-auto hidden items-center gap-2.5 lg:flex">
+        <IgluButton />
+        <ProfileMenu />
+      </div>
     </div>
   );
 }
