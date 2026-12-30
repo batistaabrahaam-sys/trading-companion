@@ -6,7 +6,7 @@ import { Clock3, Pencil, Plus, Trash2, Sparkles, BellRing } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/store";
 import { useCollection, useHydrated, useNow } from "@/lib/store/hooks";
-import { dayKey, formatCountdown, formatTime, sessionState, WEEKDAYS_SHORT, occurrenceOn } from "@/lib/time";
+import { convertSchedule, dayKey, formatCountdown, formatTime, sessionState, WEEKDAYS_SHORT, occurrenceOn, zoneCity } from "@/lib/time";
 import { SESSION_PRESETS } from "@/lib/presets";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
@@ -130,21 +130,24 @@ export function SessionsView() {
       {presets.length > 0 && (
         <div className="mb-6 flex flex-wrap items-center gap-2">
           <span className="mr-1 flex items-center gap-1.5 text-xs text-muted">
-            <Sparkles className="size-3.5 text-accent" /> Plantillas:
+            <Sparkles className="size-3.5 text-accent" /> Plantillas, en tu hora:
           </span>
-          {presets.map((p) => (
-            <button
-              key={p.name}
-              onClick={() => {
-                create("sessions", { ...p, checklist: [], checklistDone: {}, reminderMinutes: 15, enabled: true });
-                toast.success(`${p.name} añadida`);
-              }}
-              className="glass inline-flex h-8 items-center gap-2 !rounded-full px-3.5 text-xs hover:border-accent/40"
-            >
-              <span className="size-1.5 rounded-full" style={{ background: `rgb(${ACCENT_RGB[p.color]})` }} />
-              {p.name} · {p.start}–{p.end}
-            </button>
-          ))}
+          {presets.map((p) => {
+            const own = now ? convertSchedule(p, p.timezone, tz, now) : p;
+            return (
+              <button
+                key={p.name}
+                onClick={() => {
+                  create("sessions", { ...p, checklist: [], checklistDone: {}, reminderMinutes: 15, enabled: true });
+                  toast.success(`${p.name} añadida`);
+                }}
+                className="glass inline-flex h-8 items-center gap-2 !rounded-full px-3.5 text-xs hover:border-accent/40"
+              >
+                <span className="size-1.5 rounded-full" style={{ background: `rgb(${ACCENT_RGB[p.color]})` }} />
+                {p.name} · {own.start}–{own.end}
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -183,7 +186,7 @@ export function SessionsView() {
                         <h2 className="font-display text-lg font-semibold">{s.name}</h2>
                       </div>
                       <p className="mt-0.5 text-xs text-muted">
-                        {s.start}–{s.end} · {s.timezone.replace(/_/g, " ")} · {[1, 2, 3, 4, 5, 6, 0].filter((d) => s.days.includes(d)).map((d) => WEEKDAYS_SHORT[d]).join(" ")}
+                        {zoneCity(s.timezone)}: {s.start}–{s.end} · {[1, 2, 3, 4, 5, 6, 0].filter((d) => s.days.includes(d)).map((d) => WEEKDAYS_SHORT[d]).join(" ")}
                       </p>
                     </div>
                     <div className="flex items-center gap-1">

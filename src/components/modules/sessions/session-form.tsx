@@ -6,8 +6,9 @@ import { Reorder } from "framer-motion";
 import type { AccentName, TradingSession } from "@/types/domain";
 import { Field, Input, Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { listTimezones, WEEKDAYS_SHORT } from "@/lib/time";
-import { uid } from "@/lib/store";
+import { Segmented } from "@/components/ui/segmented";
+import { convertSchedule, listTimezones, WEEKDAYS_SHORT, zoneCity } from "@/lib/time";
+import { uid, useAppStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { ACCENT_DOT } from "@/components/ui/badge";
 
@@ -28,10 +29,16 @@ const COLORS: AccentName[] = ["blue", "emerald", "cyan", "violet", "orange", "go
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 export function SessionForm({ initial, onSubmit, submitLabel }: { initial: SessionDraft; onSubmit: (d: SessionDraft) => void; submitLabel: string }) {
-  const [d, setD] = useState<SessionDraft>(initial);
+  const tz = useAppStore((s) => s.settings.timezone);
+  const [at] = useState(() => new Date());
+  // hours and days are written in the person's own time by default, and saved in the market's
+  const [mine, setMine] = useState(true);
+  const [d, setD] = useState<SessionDraft>(() => convertSchedule(initial, initial.timezone, tz, at));
   const [item, setItem] = useState("");
   const zones = useMemo(() => listTimezones(), []);
   const set = <K extends keyof SessionDraft>(k: K, v: SessionDraft[K]) => setD((p) => ({ ...p, [k]: v }));
+  const away = d.timezone !== tz;
+  const other = mine ? convertSchedule(d, tz, d.timezone, at) : convertSchedule(d, d.timezone, tz, at);
   const valid = d.name.trim() && d.start && d.end && d.days.length;
 
   return (
@@ -39,13 +46,13 @@ export function SessionForm({ initial, onSubmit, submitLabel }: { initial: Sessi
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (valid) onSubmit({ ...d, name: d.name.trim() });
+        if (valid) onSubmit({ ...(mine ? other : d), name: d.name.trim() });
       }}
     >
       <Field label="Nombre">
         <Input value={d.name} onChange={(e) => set("name", e.target.value)} placeholder="Nueva York — apertura" required autoFocus />
       </Field>
-      <Field label="Zona horaria del mercado" hint="Las horas se interpretan en esta zona: el horario de verano se aplica automáticamente.">
+      <Field label="Zona horaria del mercado" hint="La sesión sigue el reloj de esta zona: el horario de verano se aplica automáticamente.">
         <Select value={d.timezone} onChange={(e) => set("timezone", e.target.value)}>
           {zones.map((z) => (
             <option key={z} value={z}>
@@ -54,6 +61,23 @@ export function SessionForm({ initial, onSubmit, submitLabel }: { initial: Sessi
           ))}
         </Select>
       </Field>
+      {away && (
+        <Field group label="¿En qué hora la escribes?">
+          <Segmented<"mine" | "market">
+            className="w-full"
+            value={mine ? "mine" : "market"}
+            onChange={(v) => {
+              if ((v === "mine") === mine) return;
+              setD(other);
+              setMine(v === "mine");
+            }}
+            options={[
+              { value: "mine", label: "Mi hora" },
+              { value: "market", label: "Hora del mercado" },
+            ]}
+          />
+        </Field>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <Field label="Inicio">
           <Input type="time" value={d.start} onChange={(e) => set("start", e.target.value)} required className="font-mono" />
@@ -62,6 +86,11 @@ export function SessionForm({ initial, onSubmit, submitLabel }: { initial: Sessi
           <Input type="time" value={d.end} onChange={(e) => set("end", e.target.value)} required className="font-mono" />
         </Field>
       </div>
+      {away && d.start && d.end && (
+        <p data-testid="other-time" className="glass-inset rounded-xl px-3 py-2 text-xs text-muted">
+          {mine ? `En ${zoneCity(d.timezone)}` : "En tu hora"}: <span className="font-mono font-medium text-fg">{other.start}–{other.end}</span>
+        </p>
+      )}
       <Field label="Días">
         <div className="flex gap-1.5">
           {DAY_ORDER.map((wd) => {

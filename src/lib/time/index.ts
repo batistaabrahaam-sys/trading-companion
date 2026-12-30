@@ -108,6 +108,29 @@ export function occurrenceOn(session: TradingSession, y: number, m: number, d: n
   return { start: new Date(start.getTime()), end: new Date(end.getTime()) };
 }
 
+export type Schedule = Pick<TradingSession, "start" | "end" | "days">;
+
+/**
+ * The same hours written in another timezone, with the difference that both zones have at `at`.
+ * The days move too when the start falls on another day (Tokyo's Monday is Sunday evening in New York).
+ */
+export function convertSchedule<T extends Schedule>(s: T, from: string, to: string, at: Date): T {
+  const offset = (tz: string) => new TZDate(at.getTime(), tz).getTimezoneOffset();
+  const diff = offset(from) - offset(to);
+  if (!diff || !s.start || !s.end) return s;
+  const move = (v: string) => {
+    const t = hm(v);
+    const total = t.h * 60 + t.m + diff;
+    const min = ((total % 1440) + 1440) % 1440;
+    return { time: `${pad(Math.floor(min / 60))}:${pad(min % 60)}`, days: Math.floor(total / 1440) };
+  };
+  const start = move(s.start);
+  return { ...s, start: start.time, end: move(s.end).time, days: s.days.map((d) => (d + start.days + 7) % 7) };
+}
+
+/** "America/New_York" → "New York" */
+export const zoneCity = (tz: string) => (tz.split("/").pop() ?? tz).replace(/_/g, " ");
+
 export type SessionState =
   | { kind: "open"; occurrence: SessionOccurrence; msLeft: number; progress: number }
   | { kind: "upcoming"; occurrence: SessionOccurrence; msUntil: number }
