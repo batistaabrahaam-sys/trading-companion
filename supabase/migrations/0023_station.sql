@@ -29,6 +29,9 @@ create table public.station_boards (
   y double precision not null default 0,
   background jsonb not null default '{}'::jsonb,
   -- the app stops at 350 000 characters; accents take two bytes
+  -- 'board' or 'pad'; pad: text, paper and typeface of a notepad
+  format text not null default 'board',
+  pad jsonb check (pad is null or octet_length(pad::text) <= 1500000),
   items jsonb not null default '[]'::jsonb check (jsonb_typeof(items) = 'array' and octet_length(items::text) <= 1500000),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),

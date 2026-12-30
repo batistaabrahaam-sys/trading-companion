@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2026-12-30b";
+export const CURRENT_UPDATE = "2026-12-30c";
 
 export interface UpdateItem {
   /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
@@ -16,6 +16,15 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    release: "2026-12-30c",
+    title: "Blocs de notas en Station",
+    body: "Un bloc para solo escribir, con títulos, listas y tareas para marcar. Elige el papel y la tipografía. Además, la madera, el mármol y el cuero del escritorio se ven ahora con el máximo detalle.",
+    image: "/updates/pads.webp",
+    alt: "Bloc de notas y carpetas sobre un escritorio de cuero",
+    href: "/app/station?tab=studio",
+    cta: "Abrir Station",
+  },
   {
     release: "2026-12-30b",
     title: "Llega Station",

@@ -1,4 +1,4 @@
-import type { BoardFont, BoardItem, BoardMark, BoardPattern, DeskMaterial, StationBoard, StationKind, StationPrefs } from "@/types/domain";
+import type { BoardFont, BoardItem, BoardMark, BoardPattern, DeskMaterial, PadContent, PadNode, PadPaper, StationBoard, StationKind, StationPrefs } from "@/types/domain";
 
 /** What Station is made of: kinds, colours, fonts and the maths of the freehand lines. No React here. */
 
@@ -25,6 +25,13 @@ export const MATERIALS: { id: DeskMaterial; label: string }[] = [
   { id: "leather", label: "Cuero" },
   { id: "matte", label: "Mate" },
 ];
+/** High-resolution pictures in light greys; the colour of the desk goes on top of them. Leather and matte repeat, the others cover the desk. */
+export const deskSurface = (p: Pick<StationPrefs, "material" | "color">) => ({
+  backgroundColor: p.color,
+  backgroundImage: `url(/station/${p.material}-hd.webp)`,
+  backgroundBlendMode: "multiply",
+});
+export const DESK_TILE: Partial<Record<DeskMaterial, number>> = { leather: 680, matte: 512 };
 export const DESK_COLORS: { label: string; hex: string }[] = [
   { label: "Roble", hex: "#c9935a" },
   { label: "Nogal", hex: "#8a5a3a" },
@@ -136,6 +143,8 @@ export const newBoard = (over: Partial<StationBoard> = {}): Omit<StationBoard, "
   title: "Pizarra sin título",
   kind: "personal",
   folderId: null,
+  format: "board",
+  pad: null,
   x: 0,
   y: 0,
   background: { color: "#fbfbf9", pattern: "dots" },
@@ -150,6 +159,35 @@ export const newBoard = (over: Partial<StationBoard> = {}): Omit<StationBoard, "
 export const BOARD_LIMIT = 350_000;
 export const STATION_LIMIT = 1_200_000;
 export const weigh = (items: BoardItem[]) => JSON.stringify(items).length;
+
+/** Characters a board or a notepad takes. */
+export const sizeOfBoard = (b: Pick<StationBoard, "items" | "pad">) => weigh(b.items) + (b.pad?.text ? JSON.stringify(b.pad.text).length : 0);
+
+/* -------------------------------- notepads -------------------------------- */
+
+export const isPad = (b: Pick<StationBoard, "format">) => b.format === "pad";
+export const PAPERS_PAD: { id: PadPaper; label: string; paper: string; ink: string; line: string }[] = [
+  { id: "white", label: "Blanco", paper: "#ffffff", ink: "#1b1f27", line: "#e3e6eb" },
+  { id: "cream", label: "Crema", paper: "#fbf4e4", ink: "#2b241a", line: "#e8dcc2" },
+  { id: "lined", label: "Rayado", paper: "#fdfdfb", ink: "#1b1f27", line: "#c9dcf3" },
+  { id: "night", label: "Noche", paper: "#15181f", ink: "#e9ecf2", line: "#2a2f3a" },
+];
+export const paperOf = (id: PadPaper | undefined) => PAPERS_PAD.find((p) => p.id === id) ?? PAPERS_PAD[0];
+export const PAD_TITLE = "Bloc sin título";
+export const newPad = (): PadContent => ({ text: null, paper: "white", font: "sans", days: {} });
+
+/** The text of a notepad, one entry per paragraph, title or list line. */
+export function padLines(node: PadNode | null | undefined): { type: string; text: string; checked?: boolean }[] {
+  const out: { type: string; text: string; checked?: boolean }[] = [];
+  const plain = (n: PadNode): string => n.text ?? (n.type === "hardBreak" ? " " : (n.content ?? []).map(plain).join(""));
+  const walk = (n: PadNode, item?: PadNode) => {
+    if (n.type === "paragraph" || n.type === "heading" || n.type === "codeBlock") out.push({ type: n.type === "heading" ? "heading" : item ? item.type! : "paragraph", text: plain(n), checked: item?.attrs?.checked === true });
+    else for (const c of n.content ?? []) walk(c, n.type === "listItem" || n.type === "taskItem" ? n : undefined);
+  };
+  if (node) walk(node);
+  return out;
+}
+export const padLetters = (node: PadNode | null | undefined) => padLines(node).reduce((a, l) => a + l.text.length, 0);
 
 export function boundsOf(items: Box[]): Box | null {
   if (!items.length) return null;

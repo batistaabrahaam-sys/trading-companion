@@ -2,14 +2,40 @@
 
 import { memo, useMemo } from "react";
 import type { StationBoard } from "@/types/domain";
-import { boundsOf, decodePts, pathOf } from "@/lib/station/model";
+import { boundsOf, decodePts, fontCss, isPad, padLines, paperOf, pathOf } from "@/lib/station/model";
+import { cn } from "@/lib/utils";
 import { ShapeSvg } from "./board-item";
 
+/** The first lines of a notepad. */
+function PadThumb({ pad, className }: { pad: StationBoard["pad"]; className?: string }) {
+  const lines = useMemo(() => padLines(pad?.text).filter((l) => l.text.trim()).slice(0, 12), [pad?.text]);
+  const p = paperOf(pad?.paper);
+  return (
+    <div className={cn("overflow-hidden px-[9%] pt-[7%] text-left", className)} style={{ background: p.paper, color: p.ink, fontFamily: fontCss(pad?.font ?? "sans") }} aria-hidden>
+      {lines.length ? (
+        lines.map((l, n) => (
+          <p key={n} className={cn("truncate leading-[1.55]", l.type === "heading" ? "text-[13px] font-bold" : "text-[10.5px] opacity-80", l.checked && "line-through opacity-50")}>
+            {l.type === "taskItem" ? (l.checked ? "☑ " : "☐ ") : l.type === "listItem" ? "• " : ""}
+            {l.text}
+          </p>
+        ))
+      ) : (
+        <span className="block space-y-2 pt-1">
+          {[90, 80, 86, 55].map((w) => (
+            <span key={w} className="block h-px" style={{ width: `${w}%`, background: p.line }} />
+          ))}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /** A small drawing of what a board has. Enough to recognise it; long boards are drawn only in part. */
-export const BoardThumb = memo(function BoardThumb({ board, className }: { board: Pick<StationBoard, "items" | "background">; className?: string }) {
+export const BoardThumb = memo(function BoardThumb({ board, className }: { board: Pick<StationBoard, "items" | "background" | "format" | "pad">; className?: string }) {
   const { items, background } = board;
   const drawn = useMemo(() => items.slice(-160), [items]);
   const b = useMemo(() => boundsOf(drawn), [drawn]);
+  if (isPad(board)) return <PadThumb pad={board.pad} className={className} />;
   if (!b) return <div className={className} style={{ background: background.color }} />;
   const pad = Math.max(b.w, b.h, 200) * 0.06;
   return (

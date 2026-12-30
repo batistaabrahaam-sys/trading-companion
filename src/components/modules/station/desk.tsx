@@ -3,7 +3,7 @@
 import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef } from "react";
 import { MoreHorizontal } from "lucide-react";
 import type { StationBoard, StationFolder, StationPrefs } from "@/types/domain";
-import { DESK_H, DESK_W, FOLDER_SIZE, SHEET_SIZE, boundsOf, isDark } from "@/lib/station/model";
+import { DESK_H, DESK_TILE, DESK_W, FOLDER_SIZE, SHEET_SIZE, boundsOf, deskSurface, isDark, isPad } from "@/lib/station/model";
 import { cn } from "@/lib/utils";
 import { BoardThumb } from "./board-thumb";
 import { useCamera, type Box, type Camera } from "./use-camera";
@@ -232,8 +232,12 @@ export function Desk({
       <div ref={layer} className="absolute top-0 left-0 origin-top-left" style={{ width: DESK_W, height: DESK_H }}>
         <div
           className="absolute inset-0"
-          style={{ backgroundColor: prefs.color, backgroundImage: `url(/station/${prefs.material}.webp)`, backgroundSize: prefs.material === "leather" || prefs.material === "matte" ? "1600px" : "100% 100%", backgroundBlendMode: "multiply" }}
+          style={{ ...deskSurface(prefs), backgroundSize: DESK_TILE[prefs.material] ? `${DESK_TILE[prefs.material]}px` : "100% 100%" }}
         />
+        {prefs.material === "leather" && (
+          // the seam along the edge
+          <div className="pointer-events-none absolute inset-[26px] rounded-[26px] border-[3px] border-dashed border-[rgb(255_240_220/0.5)] shadow-[0_0_0_5px_rgb(0_0_0/0.16),inset_0_0_0_5px_rgb(0_0_0/0.16)]" />
+        )}
         {prefs.lamp && <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(1500px_1100px_at_32%_22%,rgb(255_236_196/0.42),rgb(255_226_170/0.10)_45%,transparent_65%),radial-gradient(2100px_1500px_at_38%_35%,transparent_55%,rgb(0_0_0/0.42))]" />}
         {prefs.plant && <Plant />}
         {prefs.coffee && <Coffee />}
@@ -258,7 +262,7 @@ const Thing = memo(function Thing({ t, dim, light, onOpen, onMenu }: { t: DeskTh
       <div
         role="button"
         tabIndex={0}
-        aria-label={t.type === "folder" ? `Carpeta ${name}, ${t.count === 1 ? "1 pizarra" : `${t.count} pizarras`}` : `Pizarra ${name}`}
+        aria-label={t.type === "folder" ? `Carpeta ${name}, ${countLabel(t.count)}` : `${isPad(t.board) ? "Bloc" : "Pizarra"} ${name}`}
         onKeyDown={(e) => {
           if (e.key !== "Enter" && e.key !== " ") return;
           e.preventDefault();
@@ -292,13 +296,31 @@ function FolderArt({ folder, count }: { folder: StationFolder; count: number }) 
         style={{ top: count ? 56 : 34, background: `linear-gradient(170deg, color-mix(in srgb, ${c} 82%, white), ${c} 45%, color-mix(in srgb, ${c} 88%, black))`, boxShadow: "inset 0 1.5px 0 rgb(255 255 255 / 0.55)", color: dark ? "#fff" : "#1b1b1f" }}
       >
         <span className="line-clamp-2 pr-8 font-display text-[21px] leading-[1.12] font-semibold tracking-tight">{folder.name}</span>
-        <span className="mt-0.5 text-[15px] opacity-75">{count === 1 ? "1 pizarra" : `${count} pizarras`}</span>
+        <span className="mt-0.5 text-[15px] opacity-75">{countLabel(count)}</span>
       </div>
     </div>
   );
 }
 
+const countLabel = (n: number) => (n === 1 ? "1 elemento" : `${n} elementos`);
+
+/** A notepad with its spiral on top. */
+function PadArt({ board, light }: { board: StationBoard; light: boolean }) {
+  return (
+    <div className={cn("relative flex size-full flex-col overflow-hidden rounded-[8px]", light ? "shadow-[0_10px_20px_-6px_rgb(0_0_0/0.35),0_1px_3px_rgb(0_0_0/0.3)]" : "shadow-[0_12px_22px_-6px_rgb(0_0_0/0.6),0_1px_3px_rgb(0_0_0/0.4)]")}>
+      <div className="flex h-[26px] shrink-0 items-center justify-evenly bg-[#2b303b]">
+        {Array.from({ length: 9 }, (_, n) => (
+          <span key={n} className="h-[18px] w-[5px] rounded-full bg-gradient-to-r from-[#8c94a3] via-white to-[#7b8392]" />
+        ))}
+      </div>
+      <BoardThumb board={board} className="min-h-0 w-full flex-1" />
+      <span className="line-clamp-2 flex h-12 shrink-0 items-center border-t border-black/10 bg-[#fdfdfb] pr-10 pl-3 text-[16px] leading-tight font-semibold text-[#1b1b1f]">{board.title}</span>
+    </div>
+  );
+}
+
 function SheetArt({ board, light }: { board: StationBoard; light: boolean }) {
+  if (isPad(board)) return <PadArt board={board} light={light} />;
   return (
     <div className={cn("flex size-full flex-col rounded-[6px] bg-[#fdfdfb] p-2 text-[#1b1b1f]", light ? "shadow-[0_10px_20px_-6px_rgb(0_0_0/0.35),0_1px_3px_rgb(0_0_0/0.3)]" : "shadow-[0_12px_22px_-6px_rgb(0_0_0/0.6),0_1px_3px_rgb(0_0_0/0.4)]")}>
       <BoardThumb board={board} className="min-h-0 w-full flex-1 rounded-[4px] border border-black/8" />

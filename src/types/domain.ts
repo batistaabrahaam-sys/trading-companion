@@ -553,8 +553,28 @@ export type BoardVideoItem = BoardItemBase & { t: "video"; yt: string };
 export type BoardMarkItem = BoardItemBase & { t: "mark"; mark: BoardMark; color: string };
 export type BoardItem = BoardNoteItem | BoardTextItem | BoardPenItem | BoardShapeItem | BoardImageItem | BoardLinkItem | BoardVideoItem | BoardMarkItem;
 
-/** A whiteboard. It lies on the desk, or inside a folder. */
+export type PadPaper = "white" | "cream" | "lined" | "night";
+/** A node of the text of a notepad, as the editor (Tiptap) saves it. */
+export interface PadNode {
+  type?: string;
+  text?: string;
+  attrs?: Record<string, unknown>;
+  marks?: { type: string; attrs?: Record<string, unknown> }[];
+  content?: PadNode[];
+}
+export interface PadContent {
+  text: PadNode | null;
+  paper: PadPaper;
+  font: BoardFont;
+  /** letters at the start and at the end of each of the last days with changes */
+  days: Record<ISODate, [number, number]>;
+}
+
+/** A whiteboard or, with `format: "pad"`, a notepad. It lies on the desk, or inside a folder. */
 export interface StationBoard extends BaseEntity {
+  /** missing on the boards made before notepads existed */
+  format?: "board" | "pad";
+  pad?: PadContent | null;
   title: string;
   kind: StationKind;
   folderId: ID | null;

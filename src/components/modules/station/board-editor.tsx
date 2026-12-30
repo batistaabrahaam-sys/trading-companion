@@ -58,19 +58,26 @@ import {
   hostOf,
   inkOn,
   isDark,
+  isPad,
   newItemId,
   pathOf,
   simplify,
+  sizeOfBoard,
   weigh,
   youtubeId,
   type Pt,
 } from "@/lib/station/model";
 import { addImage } from "@/lib/station/images";
+import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import { EmptyState, PageSkeleton } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
 import { ItemView, MARK_ICON, NOTE_PAD, textCss } from "./board-item";
+import { Tip, Title } from "./board-ui";
 import { useCamera, type Box, type Camera } from "./use-camera";
+
+/** The text editor is only downloaded to open a notepad. */
+const PadEditor = dynamic(() => import("./pad-editor").then((m) => m.PadEditor), { ssr: false, loading: () => <PageSkeleton /> });
 
 type Tool = "select" | "hand" | "note" | "text" | "pen" | "hl" | "erase" | "shape" | "mark";
 type Panel = "shape" | "mark" | "link" | "bg" | "color" | "paper" | "font" | null;
@@ -111,7 +118,7 @@ export function BoardEditor({ id, back }: { id: string; back: string }) {
     return (
       <EmptyState
         icon={<Presentation />}
-        title="Pizarra no encontrada"
+        title="No encontrado"
         description="Puede que se haya eliminado o que todavía no se haya sincronizado en este dispositivo."
         action={
           <Button asChild variant="primary">
@@ -121,6 +128,7 @@ export function BoardEditor({ id, back }: { id: string; back: string }) {
       />
     );
   // out of the page: while its entrance animation runs, "fixed" would measure against the page and not the screen
+  if (isPad(board)) return <PadEditor key={id} board={board} back={back} />;
   return createPortal(<Canvas key={id} board={board} back={back} />, document.body);
 }
 
@@ -191,7 +199,7 @@ function Canvas({ board, back }: { board: StationBoard; back: string }) {
   const room = useCallback(
     (extra: number) => {
       const mine = weigh(live.current) + extra;
-      const others = alive(useAppStore.getState().stationBoards).reduce((a, b) => (b.id === id ? a : a + weigh(b.items)), 0);
+      const others = alive(useAppStore.getState().stationBoards).reduce((a, b) => (b.id === id ? a : a + sizeOfBoard(b)), 0);
       if (mine <= BOARD_LIMIT && mine + others <= STATION_LIMIT) return true;
       toast.error(mine > BOARD_LIMIT ? "Esta pizarra está llena" : "Station está lleno", { description: mine > BOARD_LIMIT ? "Sigue en una pizarra nueva." : "Elimina alguna pizarra que ya no uses." });
       return false;
@@ -801,7 +809,7 @@ function Canvas({ board, back }: { board: StationBoard; back: string }) {
           <Link href={back} aria-label="Volver" onClick={() => edit && finishEdit()} className="grid size-9 shrink-0 place-items-center rounded-xl text-muted hover:bg-white/5 hover:text-fg">
             <ArrowLeft className="size-[18px]" />
           </Link>
-          <Title key={board.title} title={board.title} onSave={(title) => update("stationBoards", id, { title })} />
+          <Title key={board.title} title={board.title} label="Nombre de la pizarra" onSave={(title) => update("stationBoards", id, { title })} />
         </div>
         <div className="glass glass-strong pointer-events-auto flex h-12 shrink-0 items-center !rounded-2xl px-1.5">
           <Tip label="Deshacer" disabled={!steps.undo} onClick={() => step(undo, redo)}>
@@ -1085,25 +1093,6 @@ function Writer({ item, area, mirror, onDone }: { item: Written; area: React.Ref
   );
 }
 
-function Title({ title, onSave }: { title: string; onSave: (t: string) => void }) {
-  const [v, setV] = useState(title);
-  return (
-    <input
-      value={v}
-      maxLength={80}
-      aria-label="Nombre de la pizarra"
-      onChange={(e) => setV(e.target.value)}
-      onBlur={() => {
-        const t = v.trim() || title;
-        setV(t);
-        if (t !== title) onSave(t);
-      }}
-      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-      className="h-9 w-32 min-w-0 rounded-lg bg-transparent px-1.5 font-display text-base font-semibold outline-none focus:bg-white/5 sm:w-56 sm:text-sm"
-    />
-  );
-}
-
 function LinkForm({ onAdd }: { onAdd: (v: string) => void }) {
   const [v, setV] = useState("");
   return (
@@ -1127,24 +1116,6 @@ function Row({ label, testId, wrap, children }: { label: string; testId?: string
     <div role="toolbar" aria-label={label} data-testid={testId} className="glass glass-strong pointer-events-auto max-w-full shrink-0 !rounded-2xl">
       <div className={cn("scrollbar-none flex items-center p-1.5 sm:gap-0.5", wrap ? "flex-wrap justify-center sm:flex-nowrap" : "overflow-x-auto")}>{children}</div>
     </div>
-  );
-}
-
-function Tip({ label, on, danger, disabled, onClick, children }: { label: string; on?: boolean; danger?: boolean; disabled?: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      aria-pressed={on}
-      disabled={disabled}
-      // the text box keeps the keyboard while its style changes
-      onPointerDown={(e) => e.preventDefault()}
-      onClick={onClick}
-      className={cn("grid size-9 shrink-0 place-items-center rounded-xl transition disabled:opacity-35 [&_svg]:size-[18px]", on ? "bg-accent text-black" : danger ? "text-danger hover:bg-danger/10" : "text-fg/80 hover:bg-white/8 hover:text-fg")}
-    >
-      {children}
-    </button>
   );
 }
 

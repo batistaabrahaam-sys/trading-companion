@@ -1,6 +1,6 @@
 import type { BoardItem, ISODate, StationBoard, StationFolder } from "@/types/domain";
 import { addDaysKey } from "@/lib/time";
-import { decodePts, lengthOf } from "./model";
+import { decodePts, lengthOf, padLines } from "./model";
 
 /**
  * Station points, 0 to 100. They come only from what is there now, so they go up and down on their own:
@@ -33,6 +33,14 @@ const plain = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
+/** A paragraph is worth as much as a note with the same text. */
+const written = (text: string, seen: Set<string>) => {
+  const words = [...new Set(plain(text).split(" "))].join(" ");
+  if (words.length < 6 || seen.has(`t:${words}`)) return 0;
+  seen.add(`t:${words}`);
+  return Math.min(8, words.length / 150);
+};
+
 /** How much an item is worth: a note of 150 letters is 1. */
 function units(i: BoardItem, seen: Set<string>): number {
   const once = (key: string, value: number) => {
@@ -42,10 +50,8 @@ function units(i: BoardItem, seen: Set<string>): number {
   };
   switch (i.t) {
     case "note":
-    case "text": {
-      const words = [...new Set(plain(i.text).split(" "))].join(" ");
-      return words.length < 6 ? 0 : once(`t:${words}`, Math.min(8, words.length / 150));
-    }
+    case "text":
+      return written(i.text, seen);
     case "pen":
       return Math.min(2, lengthOf(decodePts(i.d)) / 1500);
     case "image":
@@ -76,6 +82,12 @@ export function stationPoints(boards: StationBoard[], folders: StationFolder[], 
       const u = units(i, seen);
       sum += u;
       if (u && i.at >= from && i.at <= today) byDay.set(i.at, (byDay.get(i.at) ?? 0) + u);
+    }
+    if (b.pad) {
+      const lines = padLines(b.pad.text).reduce((a, l) => a + written(l.text, seen), 0);
+      sum += Math.min(40, lines);
+      // a day counts for the letters it added, and only while there is real text
+      if (lines) for (const [day, [start, end]] of Object.entries(b.pad.days)) if (day >= from && day <= today && end > start) byDay.set(day, (byDay.get(day) ?? 0) + Math.min(lines, (end - start) / 150));
     }
     all += sum;
     if (sum >= REAL_BOARD) {

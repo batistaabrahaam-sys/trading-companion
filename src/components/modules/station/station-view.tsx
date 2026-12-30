@@ -2,14 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FolderPlus, Info, LayoutGrid, Maximize2, Minimize2, Minus, Palette, Plus, Presentation, Scan, Search, TrendingDown } from "lucide-react";
+import { FolderPlus, Info, LayoutGrid, Maximize2, Minimize2, Minus, NotebookPen, Palette, Plus, Presentation, Scan, Search, TrendingDown } from "lucide-react";
 import { toast } from "sonner";
 import type { StationBoard, StationFolder, StationKind } from "@/types/domain";
 import { useAppStore } from "@/lib/store";
 import { useCollection, useHydrated, useToday } from "@/lib/store/hooks";
 import { useSyncStatus } from "@/lib/sync/status";
 import { addDaysKey } from "@/lib/time";
-import { DESK_H, DESK_W, FOLDER_SIZE, KINDS, SHEET_SIZE, freeSpot, newBoard, tidy } from "@/lib/station/model";
+import { DESK_H, DESK_W, FOLDER_SIZE, KINDS, SHEET_SIZE, PAD_TITLE, freeSpot, newBoard, newPad, padLines, tidy } from "@/lib/station/model";
 import { uploadPending } from "@/lib/station/images";
 import { MAX, stationPoints, type StationPoints } from "@/lib/station/points";
 import { PageHeader } from "@/components/shell/page-header";
@@ -54,7 +54,7 @@ export function StationView({ initialTab, initialFolder }: { initialTab: Tab; in
     const all = Object.values(useAppStore.getState().stationBoards);
     void uploadPending(all.filter((b) => !b.deletedAt).flatMap((b) => b.items.flatMap((i) => (i.t === "image" ? [i.img] : []))));
     const old = new Date(Date.now() - DELETED_KEEP_DAYS * 864e5).toISOString();
-    for (const b of all) if (b.deletedAt && b.deletedAt < old && b.items.length) update("stationBoards", b.id, { items: [] });
+    for (const b of all) if (b.deletedAt && b.deletedAt < old && (b.items.length || b.pad?.text)) update("stationBoards", b.id, { items: [], pad: null });
   }, [hydrated, update]);
 
   const things = useMemo<DeskThing[]>(() => {
@@ -82,8 +82,8 @@ export function StationView({ initialTab, initialFolder }: { initialTab: Tab; in
     const from = tab === "studio" ? (openFolder ? `folder:${openFolder}` : "studio") : "boards";
     router.push(`/app/station/${b.id}?from=${from}`);
   };
-  const newOne = (folder: StationFolder | null = null) => {
-    const b = create("stationBoards", newBoard({ ...spot(SHEET_SIZE), folderId: folder?.id ?? null, kind: folder?.kind ?? (kind === "all" ? "personal" : kind) }));
+  const newOne = (folder: StationFolder | null = null, pad = false) => {
+    const b = create("stationBoards", newBoard({ ...(pad ? { format: "pad", pad: newPad(), title: PAD_TITLE } : {}), ...spot(SHEET_SIZE), folderId: folder?.id ?? null, kind: folder?.kind ?? (kind === "all" ? "personal" : kind) }));
     open(b);
   };
   const createFolder = (f: Pick<StationFolder, "name" | "kind" | "color">) => create("stationFolders", { ...f, ...spot(FOLDER_SIZE) });
@@ -116,7 +116,7 @@ export function StationView({ initialTab, initialFolder }: { initialTab: Tab; in
   const names = new Map(folders.map((f) => [f.id, f.name]));
   const needle = q.trim().toLowerCase();
   const shown = boards
-    .filter((b) => (kind === "all" || b.kind === kind) && (!needle || b.title.toLowerCase().includes(needle) || b.items.some((i) => (i.t === "note" || i.t === "text") && i.text.toLowerCase().includes(needle))))
+    .filter((b) => (kind === "all" || b.kind === kind) && (!needle || b.title.toLowerCase().includes(needle) || b.items.some((i) => (i.t === "note" || i.t === "text") && i.text.toLowerCase().includes(needle)) || padLines(b.pad?.text).some((l) => l.text.toLowerCase().includes(needle))))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const folder = folders.find((f) => f.id === openFolder) ?? null;
 
@@ -136,11 +136,16 @@ export function StationView({ initialTab, initialFolder }: { initialTab: Tab; in
       <PageHeader
         eyebrow="Station"
         title="Tus ideas, a la vista"
-        description="Pizarras para escribir, dibujar y guardar lo que estudias, y un escritorio para tenerlo en orden."
+        description="Pizarras para dibujar y juntar ideas, blocs para escribir, y un escritorio para tenerlo todo en orden."
         actions={
-          <Button variant="primary" onClick={() => newOne()}>
-            <Plus /> Nueva pizarra
-          </Button>
+          <>
+            <Button variant="primary" onClick={() => newOne()}>
+              <Plus /> Nueva pizarra
+            </Button>
+            <Button onClick={() => newOne(null, true)}>
+              <NotebookPen /> Nuevo bloc
+            </Button>
+          </>
         }
       />
       <PointsCard p={points} tomorrow={tomorrow} />
@@ -150,10 +155,11 @@ export function StationView({ initialTab, initialFolder }: { initialTab: Tab; in
         </p>
       )}
       <Segmented<Tab>
+        className="[&_span]:whitespace-nowrap"
         value={tab}
         onChange={changeTab}
         options={[
-          { value: "boards", label: "Pizarras" },
+          { value: "boards", label: "Pizarras y blocs" },
           { value: "studio", label: "Studio" },
         ]}
       />
@@ -165,7 +171,7 @@ export function StationView({ initialTab, initialFolder }: { initialTab: Tab; in
             {boards.length > 3 && (
               <label className="relative block sm:w-60">
                 <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en tus pizarras" aria-label="Buscar en tus pizarras" className="pl-9" />
+                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre o texto" aria-label="Buscar en Station" className="pl-9" />
               </label>
             )}
           </div>
@@ -180,7 +186,7 @@ export function StationView({ initialTab, initialFolder }: { initialTab: Tab; in
               <EmptyState
                 icon={<Presentation />}
                 title={boards.length ? "Nada por aquí" : "Tu primera pizarra"}
-                description={boards.length ? "Prueba con otro tipo o con otra búsqueda." : "Notas, textos, dibujos, imágenes, enlaces y vídeos en un mismo lugar."}
+                description={boards.length ? "Prueba con otro tipo o con otra búsqueda." : "Notas, dibujos, imágenes, enlaces y vídeos en un mismo lugar. Si solo quieres escribir, crea un bloc."}
                 action={
                   boards.length ? undefined : (
                     <Button variant="primary" size="sm" onClick={() => newOne()}>
@@ -229,7 +235,7 @@ export function StationView({ initialTab, initialFolder }: { initialTab: Tab; in
                 const f = folders.find((x) => x.id === folderId);
                 if (!b || !f) return;
                 update("stationBoards", boardId, { folderId, kind: f.kind });
-                toast.success(`Guardada en ${names.get(folderId)}`, { action: { label: "Deshacer", onClick: () => update("stationBoards", boardId, { folderId: null, kind: b.kind, x: b.x, y: b.y }) } });
+                toast.success(`Guardado en ${names.get(folderId)}`, { action: { label: "Deshacer", onClick: () => update("stationBoards", boardId, { folderId: null, kind: b.kind, x: b.x, y: b.y }) } });
               }}
             />
             <div className={cn("glass glass-strong absolute right-3 flex !rounded-2xl p-1", full ? "bottom-[max(0.75rem,env(safe-area-inset-bottom))]" : "bottom-3")}>
@@ -258,7 +264,7 @@ export function StationView({ initialTab, initialFolder }: { initialTab: Tab; in
               </div>
             )}
           </div>
-          <p className="text-xs text-muted">Arrastra para mover. Suelta una pizarra sobre una carpeta para guardarla dentro. Usa dos dedos para acercar.</p>
+          <p className="text-xs text-muted">Arrastra para mover. Suelta una pizarra o un bloc sobre una carpeta para guardarlo dentro. Usa dos dedos para acercar.</p>
         </div>
       )}
 
@@ -273,7 +279,7 @@ function PointsCard({ p, tomorrow }: { p: StationPoints; tomorrow: number }) {
   const [help, setHelp] = useState(false);
   const rows = [
     { label: "Contenido", value: p.content, max: MAX.content, hint: "Cuánto hay escrito, dibujado y guardado." },
-    { label: "Orden", value: p.order, max: MAX.order, hint: "Pizarras y carpetas con contenido de verdad dentro." },
+    { label: "Orden", value: p.order, max: MAX.order, hint: "Pizarras, blocs y carpetas con contenido de verdad dentro." },
     { label: "Constancia", value: p.habit, max: MAX.habit, hint: "Días con algo nuevo en las últimas dos semanas." },
   ];
   return (

@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { FolderOpen, Pencil, Plus, Trash2 } from "lucide-react";
+import { FolderOpen, NotebookPen, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { StationBoard, StationFolder, StationKind, StationPrefs } from "@/types/domain";
 import { useAppStore } from "@/lib/store";
-import { DEFAULT_STATION, DESK_COLORS, FOLDER_COLORS, KINDS, KIND_META, MATERIALS } from "@/lib/station/model";
+import { DEFAULT_STATION, DESK_COLORS, FOLDER_COLORS, KINDS, KIND_META, MATERIALS, deskSurface, isPad } from "@/lib/station/model";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/input";
@@ -24,14 +24,14 @@ export function removeThing(e: { folder: StationFolder; inside: StationBoard[] }
   const { remove, restore, update } = useAppStore.getState();
   if ("board" in e) {
     remove("stationBoards", e.board.id);
-    toast("Pizarra eliminada", { action: { label: "Deshacer", onClick: () => restore("stationBoards", e.board.id) } });
+    toast(isPad(e.board) ? "Bloc eliminado" : "Pizarra eliminada", { action: { label: "Deshacer", onClick: () => restore("stationBoards", e.board.id) } });
     return;
   }
   const { folder, inside } = e;
   inside.forEach((b, n) => update("stationBoards", b.id, { folderId: null, x: folder.x + n * 26, y: folder.y + n * 26 }));
   remove("stationFolders", folder.id);
   toast("Carpeta eliminada", {
-    description: inside.length ? "Sus pizarras quedan en el escritorio." : undefined,
+    description: inside.length ? "Lo que tenía dentro queda en el escritorio." : undefined,
     action: {
       label: "Deshacer",
       onClick: () => {
@@ -46,7 +46,7 @@ export function EditDialog({ editing, folders, boards, onClose, onCreateFolder }
   return (
     <Dialog open={!!editing} onOpenChange={(o) => !o && onClose()}>
       {editing && (
-        <DialogContent className={TOP} title={editing.what === "board" ? "Editar pizarra" : editing.folder ? "Editar carpeta" : "Nueva carpeta"} description={editing.what === "board" ? "Nombre, tipo y lugar." : "Elige un tipo y un color para reconocerla."}>
+        <DialogContent className={TOP} title={editing.what === "board" ? (isPad(editing.board) ? "Editar bloc" : "Editar pizarra") : editing.folder ? "Editar carpeta" : "Nueva carpeta"} description={editing.what === "board" ? "Nombre, tipo y lugar." : "Elige un tipo y un color para reconocerla."}>
           <EditForm key={editing.what === "board" ? editing.board.id : (editing.folder?.id ?? "new")} editing={editing} folders={folders} boards={boards} onClose={onClose} onCreateFolder={onCreateFolder} />
         </DialogContent>
       )}
@@ -75,7 +75,7 @@ function EditForm({ editing, folders, boards, onClose, onCreateFolder }: { editi
       }}
     >
       <Field label="Nombre">
-        <Input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={editing.what === "board" ? "Mi pizarra" : "Mis apuntes"} required autoFocus={!thing} />
+        <Input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={editing.what === "board" ? "Mis ideas" : "Mis apuntes"} required autoFocus={!thing} />
       </Field>
       <Field group label="Tipo">
         <div className="flex flex-wrap gap-1.5">
@@ -148,14 +148,17 @@ function Swatches({ colors, value, onPick }: { colors: { hex: string; label: str
 }
 
 /** What a folder has inside. */
-export function FolderDialog({ folder, boards, onClose, onOpen, onNew, onEdit }: { folder: StationFolder | null; boards: StationBoard[]; onClose: () => void; onOpen: (b: StationBoard) => void; onNew: (f: StationFolder) => void; onEdit: (e: Editing) => void }) {
+export function FolderDialog({ folder, boards, onClose, onOpen, onNew, onEdit }: { folder: StationFolder | null; boards: StationBoard[]; onClose: () => void; onOpen: (b: StationBoard) => void; onNew: (f: StationFolder, pad: boolean) => void; onEdit: (e: Editing) => void }) {
   return (
     <Dialog open={!!folder} onOpenChange={(o) => !o && onClose()}>
       {folder && (
-        <DialogContent className={cn(TOP, "sm:max-w-3xl")} title={folder.name} description={`${KIND_META[folder.kind].label} · ${boards.length} ${boards.length === 1 ? "pizarra" : "pizarras"}`}>
+        <DialogContent className={cn(TOP, "sm:max-w-3xl")} title={folder.name} description={`${KIND_META[folder.kind].label} · ${boards.length} ${boards.length === 1 ? "elemento" : "elementos"}`}>
           <div className="mb-4 flex flex-wrap gap-2">
-            <Button variant="primary" size="sm" onClick={() => onNew(folder)}>
+            <Button variant="primary" size="sm" onClick={() => onNew(folder, false)}>
               <Plus /> Nueva pizarra
+            </Button>
+            <Button size="sm" onClick={() => onNew(folder, true)}>
+              <NotebookPen /> Nuevo bloc
             </Button>
             <Button size="sm" onClick={() => onEdit({ what: "folder", folder })}>
               <Pencil /> Editar carpeta
@@ -168,7 +171,7 @@ export function FolderDialog({ folder, boards, onClose, onOpen, onNew, onEdit }:
               ))}
             </ul>
           ) : (
-            <EmptyState compact icon={<FolderOpen />} title="Carpeta vacía" description="Crea una pizarra aquí, o arrastra una del escritorio hasta la carpeta." />
+            <EmptyState compact icon={<FolderOpen />} title="Carpeta vacía" description="Crea una pizarra o un bloc aquí, o arrástralos desde el escritorio." />
           )}
         </DialogContent>
       )}
@@ -189,7 +192,7 @@ export function DeskDialog({ open, onClose }: { open: boolean; onClose: () => vo
               <div className="grid grid-cols-4 gap-2">
                 {MATERIALS.map((m) => (
                   <button key={m.id} type="button" aria-pressed={p.material === m.id} onClick={() => set({ material: m.id })} className={cn("overflow-hidden rounded-xl border text-xs font-medium", p.material === m.id ? "border-accent ring-1 ring-accent" : "border-white/10 text-muted")}>
-                    <span className="block h-14" style={{ backgroundColor: p.color, backgroundImage: `url(/station/${m.id}.webp)`, backgroundSize: "420px", backgroundBlendMode: "multiply" }} />
+                    <span className="block h-14" style={{ ...deskSurface({ material: m.id, color: p.color }), backgroundSize: m.id === "leather" ? "300px" : m.id === "matte" ? "256px" : "640px" }} />
                     <span className="block py-1.5">{m.label}</span>
                   </button>
                 ))}
