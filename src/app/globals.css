@@ -847,6 +847,27 @@ input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) 
   background-repeat: no-repeat;
   transition: background-position 0.5s;
 }
+/* red neon light on the sections with an event */
+.neon-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: #ff5a6a;
+  box-shadow:
+    0 0 3px #ff9aa4,
+    0 0 7px #ff1f3d,
+    0 0 16px 2px rgb(255 20 55 / 0.75);
+  animation: neon-dot 1.5s ease-in-out infinite;
+}
+@keyframes neon-dot {
+  50% {
+    opacity: 0.28;
+  }
+}
+[data-reduce-motion="true"] .neon-dot {
+  animation: none;
+}
 .frame-flag {
   transform-origin: 0 50%;
   animation: frame-flag 2.4s ease-in-out infinite;
@@ -863,7 +884,8 @@ input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) 
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .frame-flag {
+  .frame-flag,
+  .neon-dot {
     animation: none;
   }
   .frame-helmet {

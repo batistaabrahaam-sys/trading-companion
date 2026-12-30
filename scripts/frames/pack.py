@@ -18,4 +18,8 @@ for id_ in ('spartan','knight','moto','hero'):
     for i,f in enumerate(fr): im.paste(clean(f),(s*i,0))
     im.save(f'{OUT}/frames/{id_}.webp',quality=82,method=6); fr[0].resize((240,240),Image.LANCZOS).save(f'{OUT}/frames/{id_}-still.webp',quality=84,method=6)
 for a,b in (('penguin','penguin'),('chrome','ring')):
+    if ONLY and b not in ONLY: continue
     for f in load(a)[:1]: clean(f).save(f'{OUT}/frames/{b}-still.webp',quality=88,method=6)
+for id_ in ('snake','peak','shark'):
+    if ONLY and id_ not in ONLY: continue
+    for f in load(id_)[:1]: clean(f).save(f'{OUT}/frames/{id_}-still.webp',quality=88,method=6)

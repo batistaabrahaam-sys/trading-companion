@@ -26,7 +26,7 @@ export interface Worn {
 }
 export interface Unlock {
   frame: string;
-  kind: "progress" | "special";
+  kind: "progress" | "special" | "active";
   /** YYYY-MM */
   month: string;
 }
@@ -157,6 +157,12 @@ export async function unlockProgressFrames() {
   const { error } = await getSupabase()!.rpc("app_unlock_progress_frames");
   if (error) throw fail(error);
   await refreshRoles();
+}
+/** Notes that the person is here today. Gives how many different days there are, up to the five that open three frames. */
+export async function checkIn(): Promise<number> {
+  const { data, error } = await getSupabase()!.rpc("app_checkin");
+  if (error) throw fail(error);
+  return data as number;
 }
 /** This month's special frame, at random. Null when there is none left to get. */
 export async function drawFrame(): Promise<string | null> {

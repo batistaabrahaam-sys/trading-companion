@@ -1,8 +1,8 @@
 /**
- * Profile frames. Who can wear each one is decided by the database (migration 0025); this says how they look.
+ * Profile frames. Who can wear each one is decided by the database (migrations 0025 and 0026); this says how they look.
  * Pictures: public/frames/<id>.webp, made by scripts/frames (moving ones are animated WebP) and <id>-still.webp.
  */
-export type FrameGroup = "member" | "progress" | "special";
+export type FrameGroup = "member" | "progress" | "active" | "special";
 
 export interface FrameDef {
   id: string;
@@ -37,6 +37,9 @@ export const FRAMES: FrameDef[] = [
   { id: "leaves", label: "Hojas", group: "progress", half: 1.66, fit: 0.84, moves: true },
   { id: "flag", label: "Banderas", group: "progress", half: 1.5, fit: 0.86, moves: true },
   { id: "water", label: "Agua", group: "progress", half: 1.6, fit: 0.86, moves: true },
+  { id: "snake", label: "Serpiente", group: "active", half: 1.62, fit: 0.84 },
+  { id: "peak", label: "Montaña nevada", group: "active", half: 1.8, fit: 0.8, y: 0.18 },
+  { id: "shark", label: "Boca de tiburón", group: "active", half: 1.8, fit: 0.8, y: 0.2 },
   { id: "spartan", label: "Guerrero espartano", group: "special", half: 1.88, fit: 0.8, y: 0.09, opens: true },
   { id: "knight", label: "Caballero", group: "special", half: 2.055, fit: 0.8, y: 0.2, opens: true },
   { id: "moto", label: "Casco de moto", group: "special", half: 1.88, fit: 0.8, y: 0.09, opens: true },
@@ -46,6 +49,8 @@ export const FRAMES: FrameDef[] = [
 export const frameOf = (id: string | null | undefined) => FRAMES.find((f) => f.id === id) ?? null;
 /** Month's progress that opens the ones of the group "progress". */
 export const PROGRESS_GOAL = 0.2;
+/** Different days in the app that open the ones of the group "active" (migration 0026). */
+export const ACTIVE_GOAL = 5;
 
 /** Every country with its own code, and the four that compete with their own flag. */
 const CODES = "ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg eh er es et fi fj fk fm fo fr ga gb gb-eng gb-sct gb-wls gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um us uy uz va vc ve vg vi vn vu wf ws xk ye yt za zm zw".split(" ");

@@ -15,5 +15,6 @@ $P ring.py gold 1 f/gold- 400 160 0 $F
 $P ring.py chrome 1 f/chrome- 400 160
 $P fx.py fire electric neon lights ice2 newyear
 $P penguin.py
+for w in snake peak shark; do $P beasts.py $w f/$w-00.png 520 160; done
 $P pack.py ../../public
 node flags.mjs

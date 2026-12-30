@@ -9,6 +9,7 @@ import { dock, navItems, navTree, isActive, isGroup, type NavItem } from "@/lib/
 import { SOCIAL_DOCK, SOCIAL_EXTRA, SOCIAL_NAV, isSocialPath, socialActive } from "@/lib/social/nav";
 import { useShowTrading } from "@/lib/store/hooks";
 import { isTradingPath } from "@/lib/trading-mode";
+import { EventDot } from "@/components/iglu/events";
 import { useSocialBadges } from "@/lib/social/badges";
 import { cn } from "@/lib/utils";
 
@@ -73,12 +74,13 @@ export function MobileDock() {
                           onClick={() => setOpen(false)}
                           data-tour={n.tour ? `${n.tour}-sheet` : undefined}
                           className={cn(
-                            "flex flex-col items-center gap-1.5 rounded-2xl border px-2 py-3 text-xs font-medium",
+                            "relative flex flex-col items-center gap-1.5 rounded-2xl border px-2 py-3 text-xs font-medium",
                             on ? "border-accent/30 bg-accent/10 text-accent" : "border-white/6 bg-white/[0.03] text-muted",
                           )}
                         >
                           <Icon className="size-5" />
                           {n.short}
+                          <EventDot hrefs={[n.href]} className="absolute top-2 right-2" />
                         </Link>
                       );
                     })}
@@ -121,6 +123,7 @@ export function MobileDock() {
               )}
               <Icon className="size-5" />
               {n.short}
+              <EventDot hrefs={[n.href]} className="absolute top-2.5 left-1/2 ml-3" />
             </Link>
           );
         })}
@@ -133,6 +136,7 @@ export function MobileDock() {
         >
           {open ? <X className="size-5" /> : <MoreHorizontal className="size-5" />}
           Más
+          {!open && <EventDot hrefs={rest.map((n) => n.href)} className="absolute top-2.5 left-1/2 ml-3" />}
         </button>
       </nav>
     </>

@@ -9,6 +9,7 @@ import { navTree, isActive, isGroup, type NavGroup, type NavItem } from "@/lib/n
 import { Logo, LogoMark } from "@/components/brand";
 import { useAppStore } from "@/lib/store";
 import { useHydrated, useMediaQuery, useShowTrading } from "@/lib/store/hooks";
+import { EventDot } from "@/components/iglu/events";
 import { SyncBadge } from "./sync-badge";
 import { cn } from "@/lib/utils";
 
@@ -40,6 +41,7 @@ function ItemLink({ item, active, compact, nested }: { item: NavItem; active: bo
         <span className={cn("absolute left-[1.45rem] size-1.5 rounded-full", active ? "bg-accent shadow-[0_0_8px_rgb(var(--accent))]" : "bg-white/15")} />
       )}
       {!compact && <span className="relative truncate">{item.label}</span>}
+      <EventDot hrefs={[item.href]} className={compact ? "absolute top-1 right-1" : "relative ml-auto"} />
     </Link>
   );
 }
@@ -68,6 +70,7 @@ function Group({ group, pathname, compact }: { group: NavGroup; pathname: string
       >
         <Icon className={cn("size-[18px] shrink-0", childActive ? "text-accent" : "group-hover:text-fg")} />
         <span className="flex-1 text-left">{group.label}</span>
+        {!expanded && <EventDot hrefs={group.children.map((c) => c.href)} />}
         <ChevronRight className={cn("size-3.5 transition-transform", expanded && "rotate-90")} />
       </button>
       <AnimatePresence initial={false}>

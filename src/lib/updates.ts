@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2026-12-30e";
+export const CURRENT_UPDATE = "2026-12-30f";
 
 export interface UpdateItem {
   /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
@@ -16,6 +16,15 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    release: "2026-12-30f",
+    title: "Eventos y 3 marcos para todos",
+    body: "Un punto rojo te avisa de las secciones con evento. En enero hay dos: registra 10 entrenos en Gym Zone, o tu operación al menos 13 días en Welcome 2027, y gana una semana de Iglu Member con cada uno. Además, entra 5 días a Penguin y llévate los marcos de serpiente, montaña nevada y boca de tiburón.",
+    image: "/updates/events.webp",
+    alt: "Marcos de perfil de montaña nevada, boca de tiburón y serpiente",
+    href: "/app/trading",
+    cta: "Ver Welcome 2027",
+  },
   {
     release: "2026-12-30e",
     title: "Marcos de perfil y misión de enero",

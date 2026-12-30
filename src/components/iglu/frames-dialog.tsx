@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { Lock, Search, Sparkles, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { create } from "zustand";
-import { FRAMES, PROGRESS_GOAL, countries, frameOf, type FrameDef, type FrameGroup } from "@/lib/iglu/frames";
+import { ACTIVE_GOAL, FRAMES, PROGRESS_GOAL, countries, frameOf, type FrameDef, type FrameGroup } from "@/lib/iglu/frames";
 import { openIglu, useFrame, useIgluPreview, useIgluView } from "@/lib/iglu/membership";
 import { useMonthlyProgress } from "@/lib/progress/use-monthly";
-import { chooseFrame, drawFrame, unlockProgressFrames, useMyAccount, useUnlocks } from "@/lib/roles";
+import { checkIn, chooseFrame, drawFrame, refreshRoles, unlockProgressFrames, useMyAccount, useUnlocks } from "@/lib/roles";
 import { useAppStore } from "@/lib/store";
+import { useToday } from "@/lib/store/hooks";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -16,17 +17,41 @@ import { cn } from "@/lib/utils";
 import { FrameArt } from "./frame";
 
 const useOpen = create<{ open: boolean }>(() => ({ open: false }));
+/** different days in the app, up to five; null: not known */
+const useDays = create<{ days: number | null }>(() => ({ days: null }));
 export const openFrames = () => useOpen.setState({ open: true });
 
-const TITLES: Record<FrameGroup, string> = { member: "Iglu Member", progress: "En movimiento, por tu progreso", special: "Especiales al azar" };
+const TITLES: Record<FrameGroup, string> = { member: "Iglu Member", progress: "En movimiento, por tu progreso", active: "Por entrar 5 días", special: "Especiales al azar" };
 const say = (e: unknown) => toast.error((e as Error).message);
 /** the server gives one each month of UTC */
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 
-/** Opens the frames of the month as soon as the progress gets there, wherever the person is in the app. */
+/** Opens the frames of the month as soon as the progress gets there, and the ones of five days, wherever the person is. */
 export function FrameUnlocker() {
   const unlocks = useUnlocks();
-  return unlocks && !unlocks.some((u) => u.kind === "progress") ? <Watch /> : null;
+  if (!unlocks) return null;
+  return (
+    <>
+      {!unlocks.some((u) => u.kind === "progress") && <Watch />}
+      {!unlocks.some((u) => u.kind === "active") && <CheckIn />}
+    </>
+  );
+}
+function CheckIn() {
+  const today = useToday();
+  useEffect(() => {
+    if (!today) return;
+    checkIn().then(
+      async (days) => {
+        useDays.setState({ days });
+        if (days < ACTIVE_GOAL) return;
+        await refreshRoles();
+        toast.success("Ganaste 3 marcos nuevos", { description: "Por entrar 5 días a Penguin.", action: { label: "Verlos", onClick: openFrames } });
+      },
+      () => {},
+    );
+  }, [today]);
+  return null;
 }
 function Watch() {
   const score = useMonthlyProgress()?.[0]?.score ?? 0;
@@ -70,9 +95,11 @@ function Picker() {
 
   const shown = look ?? worn ?? { frame: "none", flag: null };
   const def = frameOf(shown.frame);
-  const has = (f: FrameDef) => (preview ? true : f.group === "member" ? member : !!unlocks?.some((u) => u.frame === f.id) && (f.group === "progress" || member));
+  const has = (f: FrameDef) => (preview ? true : f.group === "member" ? member : !!unlocks?.some((u) => u.frame === f.id) && (f.group === "progress" || f.group === "active" || member));
   const mine = !def || has(def);
   const same = (worn?.frame ?? "none") === shown.frame && (shown.frame !== "flag" || worn?.flag === shown.flag);
+  const days = useDays((s) => s.days);
+  const visits = `Entra ${ACTIVE_GOAL} días a Penguin para ganarlos.${days ? ` Llevas ${days}.` : ""}`;
   const drawn = !!unlocks?.some((u) => u.kind === "special" && u.month === thisMonth());
   const allSpecials = FRAMES.filter((f) => f.group === "special").every((f) => unlocks?.some((u) => u.frame === f.id));
 
@@ -110,7 +137,7 @@ function Picker() {
       {initial || <UserRound style={{ width: size * 0.45, height: size * 0.45 }} />}
     </span>
   );
-  const why = def && !mine ? (def.group === "member" ? "Es para Iglu Member." : def.group === "progress" ? `Se gana al llegar al 20 % de tu mes. Vas en ${Math.round(score * 100)} %.` : member ? "Te puede tocar en el marco de cada mes." : "Le toca al azar a los Iglu Member.") : null;
+  const why = def && !mine ? (def.group === "member" ? "Es para Iglu Member." : def.group === "progress" ? `Se gana al llegar al 20 % de tu mes. Vas en ${Math.round(score * 100)} %.` : def.group === "active" ? visits : member ? "Te puede tocar en el marco de cada mes." : "Le toca al azar a los Iglu Member.") : null;
 
   return (
     <div className="space-y-6">
@@ -130,6 +157,7 @@ function Picker() {
               </Button>
             ) : (
               def?.group !== "progress" &&
+              def?.group !== "active" &&
               !member && (
                 <Button size="sm" variant="primary" onClick={() => openIglu()}>
                   Ver Iglu Member
@@ -152,7 +180,7 @@ function Picker() {
 
       {flags && <Countries value={shown.flag} onPick={(c) => (see("flag", c), setFlags(false))} />}
 
-      {(["member", "progress", "special"] as const).map((g) => (
+      {(["member", "active", "progress", "special"] as const).map((g) => (
         <section key={g} aria-label={TITLES[g]}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -160,6 +188,10 @@ function Picker() {
               <p className="text-xs text-muted">
                 {g === "member"
                   ? "Disponibles siempre con tu membresía."
+                  : g === "active"
+                    ? unlocks?.some((u) => u.kind === "active")
+                      ? "Ya son tuyos. Elige el que quieras."
+                      : visits
                   : g === "progress"
                     ? unlocks?.some((u) => u.kind === "progress")
                       ? "Ya son tuyos."

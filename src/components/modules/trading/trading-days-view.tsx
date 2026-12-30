@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { GlassPanel, PageSkeleton, PanelHeader } from "@/components/ui/panel";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { Segmented } from "@/components/ui/segmented";
+import { EventCards } from "@/components/iglu/events";
 import { RankingPanel, money } from "@/components/ranking/ranking-panel";
 import { tradingOf } from "@/lib/ranking/compute";
 import { TradeDayDialog } from "./day-dialog";
@@ -87,7 +88,7 @@ export function TradingDaysView() {
         ]}
       />
       <TradeDayDialog day={editing} onClose={() => setEditing(null)} />
-      {tab === "ranking" && <RankingPanel area="trading" />}
+      {tab === "ranking" ? <RankingPanel area="trading" /> : <EventCards area="trading" className="mb-4" />}
       <div className={cn("grid gap-4 xl:grid-cols-[1fr_1.3fr]", tab !== "days" && "hidden")}>
         <div className="space-y-4">
           <GlassPanel>

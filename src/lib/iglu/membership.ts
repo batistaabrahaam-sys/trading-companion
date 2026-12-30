@@ -106,7 +106,7 @@ export function useFrame(own: boolean, id: string | null): Worn | null {
   const def = frameOf(frame);
   if (!def || !who) return null;
   const active = own ? view === "member" : !!member || canAdmin(role);
-  return def.group === "progress" || active ? { frame: def.id, flag: worn?.flag ?? null } : null;
+  return def.group === "progress" || def.group === "active" || active ? { frame: def.id, flag: worn?.flag ?? null } : null;
 }
 
 /** How many of these the person has: alive ones, and only the ones made this month when the limit is monthly. */
