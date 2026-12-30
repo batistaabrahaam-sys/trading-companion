@@ -1,6 +1,6 @@
 /* Penguin Companion service worker: offline app shell, notification clicks and
  * Windows 11 Widgets Board widgets (Edge, manifest "widgets"). */
-const VERSION = "tc-v5";
+const VERSION = "tc-v6";
 const WIDGET_CACHE = "tc-widgets";
 const SHELL = ["/app", "/app/tasks", "/app/sessions", "/app/rules", "/app/notes", "/app/focus", "/icons/icon-192.png"];
 
@@ -29,7 +29,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/")) return;
 
   // Immutable build assets: cache-first
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/pdfjs/") || url.pathname.startsWith("/shots/") || url.pathname.startsWith("/station/")) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/pdfjs/") || url.pathname.startsWith("/shots/") || url.pathname.startsWith("/station/") || url.pathname.startsWith("/frames/") || url.pathname.startsWith("/flags/")) {
     event.respondWith(
       caches.match(req).then(
         (hit) =>

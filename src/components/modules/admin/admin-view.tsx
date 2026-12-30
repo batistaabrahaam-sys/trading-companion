@@ -9,8 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input, Select } from "@/components/ui/input";
 import { EmptyState, ErrorState, GlassPanel, PageSkeleton } from "@/components/ui/panel";
-import { ROLE_LABEL, canAdmin, loadPeople, setMember, setRole, useMemberOf, useMyRole, type Person, type Role } from "@/lib/roles";
+import { ROLE_LABEL, canAdmin, loadPeople, refreshRoles, setMember, setRole, useMemberOf, useMyRole, type Person, type Role } from "@/lib/roles";
 import { Switch } from "@/components/ui/switch";
+import { MissionReviews } from "@/components/iglu/mission";
 import { useSyncStatus } from "@/lib/sync/status";
 
 const DAY = 86_400_000;
@@ -127,6 +128,13 @@ export function AdminView() {
               </GlassPanel>
             ))}
           </div>
+          <MissionReviews
+            nameOf={(id) => {
+              const p = people.find((x) => x.id === id);
+              return p ? nameOf(p) : "Alguien";
+            }}
+            onChange={() => void refreshRoles()}
+          />
           <p className="mb-4 flex gap-2.5 rounded-2xl border border-white/8 bg-white/[0.03] p-3.5 text-xs text-muted">
             <Lock className="size-4 shrink-0 text-accent" />
             <span>Aquí solo ves cuánto usan cada sección en los últimos 7 días. Sus notas, mensajes, correos, pesos y ganancias son privados y no aparecen.</span>

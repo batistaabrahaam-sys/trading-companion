@@ -2,17 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Check, Lock, X } from "lucide-react";
-import { toast } from "sonner";
-import { LIMITS, PRICE, SECTIONS, lockedSection, openIglu, useCanPreview, useIgluDialog, useIgluPreview, useIgluView, useIgluVisible, useMyCard, useTrialDays, type CardStyle, type Frame, type IgluView, type Limited } from "@/lib/iglu/membership";
+import { Check, ChevronRight, Gem, Lock, X } from "lucide-react";
+import { LIMITS, PRICE, SECTIONS, lockedSection, openIglu, useCanPreview, useIgluDialog, useIgluPreview, useIgluView, useIgluVisible, useMyCard, useTrialDays, type CardStyle, type IgluView, type Limited } from "@/lib/iglu/membership";
 import { useAppStore } from "@/lib/store";
-import { setFrame, useMemberOf } from "@/lib/roles";
+import { useMemberOf } from "@/lib/roles";
 import { dayKey, formatDayKey } from "@/lib/time";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { GlassPanel } from "@/components/ui/panel";
 import { Segmented } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils";
+import { openFrames } from "./frames-dialog";
 import { IgluCard } from "./iglu-card";
 
 const VIEWS: { value: IgluView; label: string }[] = [
@@ -21,32 +21,7 @@ const VIEWS: { value: IgluView; label: string }[] = [
   { value: "ended", label: "Tras 1 mes" },
   { value: "member", label: "Miembro" },
 ];
-const FRAMES: { id: Frame; label: string }[] = [
-  { id: "none", label: "Sin marco" },
-  { id: "chrome", label: "Cromo" },
-  { id: "ice", label: "Hielo" },
-  { id: "aurora", label: "Aurora" },
-  { id: "gold", label: "Oro" },
-];
-const FRAME_CSS: Record<Exclude<Frame, "none">, string> = {
-  chrome: "conic-gradient(from 210deg,#fff,#6f7887,#f4f6fa,#8d96a5,#fff,#59616f,#e8ecf2,#fff)",
-  ice: "conic-gradient(from 120deg,#e8f7ff,#4fb2ea,#c9f0ff,#1f77c9,#e8f7ff,#79cdf5,#e8f7ff)",
-  aurora: "conic-gradient(from 40deg,#5ef2c2,#4f8dfd,#a56bff,#ff7ac0,#5ef2c2)",
-  gold: "conic-gradient(from 210deg,#fff3c4,#b9801f,#ffe08a,#8a5a12,#fff3c4,#d6a23a,#fff3c4)",
-};
 
-/** Puts the member's frame around a picture: the signed-in person's, or the one of `id`. Without one, it stays as it is. */
-export function MemberFrame({ own, id = null, width = 4, className, children }: { own: boolean; id?: string | null; width?: number; className?: string; children: React.ReactNode }) {
-  const mine = useMyCard();
-  const theirs = useMemberOf(own ? null : id);
-  const frame = (own ? mine : theirs)?.frame ?? "none";
-  if (frame === "none") return children;
-  return (
-    <span data-testid="member-frame" className={cn("inline-grid shrink-0 rounded-full shadow-[0_4px_14px_-4px_rgb(0_0_0/0.6)]", className)} style={{ padding: width, background: FRAME_CSS[frame] }}>
-      {children}
-    </span>
-  );
-}
 
 /** Small button next to the profile one. */
 export function IgluButton({ className }: { className?: string }) {
@@ -77,17 +52,11 @@ export function IgluDialog() {
   const days = useTrialDays();
   const name = useAppStore((s) => s.settings.displayName).trim() || "Penguin";
   const member = view === "member";
-  const pick = (frame: Frame) => {
-    if (preview.view === "member") return useIgluPreview.setState({ frame });
-    setFrame(frame).then(
-      () => toast.success("Marco cambiado"),
-      () => toast.error("No se pudo cambiar el marco"),
-    );
-  };
   const rows: { label: string; free: string; paid: string }[] = [
     ...(Object.keys(LIMITS) as Limited[]).map((k) => ({ label: LIMITS[k].label, free: String(LIMITS[k].max), paid: "Sin límite" })),
     ...SECTIONS.map((s) => ({ label: s.label, free: s.trial ? "1 mes" : "", paid: "Sí" })),
-    { label: "Marcos de perfil", free: "", paid: "Sí" },
+    { label: "Marcos por tu progreso del mes", free: "Sí", paid: "Sí" },
+    { label: "Marcos de miembro y cascos", free: "", paid: "Sí" },
     { label: "Tarjeta 3D en tu perfil", free: "", paid: "Sí" },
   ];
   return (
@@ -106,19 +75,19 @@ export function IgluDialog() {
               </Button>
             </div>
             {!member && <p className="rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-3 text-xs text-muted">El pago abrirá pronto. Todo lo que ya creaste sigue siendo tuyo: los límites solo cuentan para lo nuevo.</p>}
-            {member && (
-              <div>
-                <p className="mb-2 text-xs font-medium text-muted">Marco de tu perfil</p>
-                <div role="group" aria-label="Marco de perfil" className="flex flex-wrap gap-2">
-                  {FRAMES.map((f) => (
-                    <button key={f.id} type="button" aria-pressed={mine?.frame === f.id} onClick={() => pick(f.id)} className={cn("flex h-9 items-center gap-2 rounded-xl border px-2.5 text-xs", mine?.frame === f.id ? "border-accent/50 bg-accent/15 text-fg" : "border-white/10 text-muted")}>
-                      <span className="size-4 rounded-full border border-white/20" style={{ background: f.id === "none" ? undefined : FRAME_CSS[f.id] }} />
-                      {f.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+            <button type="button" onClick={openFrames} className="glass-inset flex w-full items-center gap-4 rounded-2xl p-3.5 text-left transition hover:bg-white/[0.05]">
+              <span className="flex shrink-0 -space-x-2 pl-1" aria-hidden>
+                {["fire", "knight", "newyear"].map((f) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={f} src={`/frames/${f}-still.webp`} alt="" className="size-11 object-contain" />
+                ))}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-semibold">Marcos de perfil</span>
+                <span className="block text-xs text-muted">Fuego, neón, cascos que se abren y marcos en movimiento.</span>
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-muted" />
+            </button>
             {canPreview && (
               <div className="glass-inset space-y-3 rounded-2xl p-4" data-testid="iglu-preview">
                 <div>
@@ -153,7 +122,7 @@ export function IgluDialog() {
                 {rows.map((r) => (
                   <tr key={r.label} className="border-t border-white/6">
                     <td className="py-2 pr-2">{r.label}</td>
-                    <td className="py-2 text-center text-muted">{r.free || <X className="mx-auto size-4 opacity-60" aria-label="No" />}</td>
+                    <td className="py-2 text-center text-muted">{r.free === "Sí" ? <Check className="mx-auto size-4 text-emerald" aria-label="Sí" /> : r.free || <X className="mx-auto size-4 opacity-60" aria-label="No" />}</td>
                     <td className="py-2 text-center font-medium">{r.paid === "Sí" ? <Check className="mx-auto size-4 text-emerald" aria-label="Sí" /> : r.paid}</td>
                   </tr>
                 ))}
@@ -203,6 +172,15 @@ export function ProfileIgluCard({ own, id, name }: { own: boolean; id: string; n
     <div className="mt-4 max-w-md">
       <IgluCard style={m.card} name={name} since={sinceText(m.since)} />
       <p className="text-center text-[11px] text-muted">Gírala con el dedo</p>
+      {own && (
+        <div className="glass-inset mt-3 flex items-center gap-3 rounded-2xl p-3.5">
+          <Gem className="size-5 shrink-0 text-accent" />
+          <p className="text-xs text-muted">
+            <span className="block text-[13px] font-semibold text-fg">Colección de ítems 3D, muy pronto</span>
+            Tus logros del mes y del año te darán objetos especiales que verás aquí.
+          </p>
+        </div>
+      )}
     </div>
   );
 }

@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2026-12-30d";
+export const CURRENT_UPDATE = "2026-12-30e";
 
 export interface UpdateItem {
   /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
@@ -16,6 +16,15 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    release: "2026-12-30e",
+    title: "Marcos de perfil y misión de enero",
+    body: "Llegan 15 marcos nuevos. Si alcanzas el 20 % de tu mes ganas cinco en movimiento, con banderas de todos los países. Los Iglu Member tienen fuego, hielo o neón, y cada mes les toca un especial al azar, como los cascos que se abren al tocarlos. Y en enero, registra 10 entrenos en Gym Zone y pide una semana de Iglu Member.",
+    image: "/updates/frames.webp",
+    alt: "Marcos de perfil de fuego, año nuevo, neón, hojas y cascos en 3D",
+    href: "/app/gym",
+    cta: "Ver la misión",
+  },
   {
     release: "2026-12-30d",
     title: "Llega Iglu Member",

@@ -841,3 +841,35 @@ input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) 
   pointer-events: none;
   opacity: 0.4;
 }
+
+/* Profile frames: the visor of a helmet goes through its steps, the small flags move with the wind. */
+.frame-helmet {
+  background-repeat: no-repeat;
+  transition: background-position 0.5s;
+}
+.frame-flag {
+  transform-origin: 0 50%;
+  animation: frame-flag 2.4s ease-in-out infinite;
+}
+@keyframes frame-flag {
+  0%,
+  100% {
+    transform: perspective(60px) rotateY(-16deg) skewY(-5deg);
+    filter: brightness(1.12);
+  }
+  50% {
+    transform: perspective(60px) rotateY(18deg) skewY(6deg);
+    filter: brightness(0.86);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .frame-flag {
+    animation: none;
+  }
+  .frame-helmet {
+    transition: none;
+  }
+}
+[data-reduce-motion="true"] .frame-helmet {
+  transition: none;
+}

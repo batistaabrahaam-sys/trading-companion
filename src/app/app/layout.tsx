@@ -5,6 +5,7 @@ import { BackgroundEngines } from "@/components/shell/engines";
 import { WelcomeTour } from "@/components/onboarding/welcome-tour";
 import { WhatsNewHost } from "@/components/onboarding/whats-new";
 import { NamePrompt } from "@/components/onboarding/name-prompt";
+import { FrameUnlocker, FramesDialog } from "@/components/iglu/frames-dialog";
 import { IgluDialog, IgluGate } from "@/components/iglu/iglu";
 import { TradingGate } from "@/components/shell/trading-gate";
 import { MusicHost } from "@/components/music/music-host";
@@ -34,6 +35,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <NamePrompt />
       <MusicHost />
       <IgluDialog />
+      <FramesDialog />
+      <FrameUnlocker />
     </div>
   );
 }

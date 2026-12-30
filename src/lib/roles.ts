@@ -14,8 +14,21 @@ export const canAdmin = (r: Role | null) => r === "founder" || r === "cofounder"
 export interface Member {
   user_id: string;
   card: "silver" | "black";
-  frame: "none" | "chrome" | "ice" | "aurora" | "gold";
+  /** the one worn by who has not chosen any (see `frames`) */
+  frame: string;
   since: string;
+}
+
+/** The profile frame someone chose (migration 0025). `flag` is a country, only for the frame of flags. */
+export interface Worn {
+  frame: string;
+  flag: string | null;
+}
+export interface Unlock {
+  frame: string;
+  kind: "progress" | "special";
+  /** YYYY-MM */
+  month: string;
 }
 
 interface Roles {
@@ -28,15 +41,24 @@ interface Roles {
   members: Record<string, Member> | null;
   /** when this account was made */
   joined: string | null;
+  frames: Record<string, Worn>;
+  /** frames this account earned; null: not known */
+  unlocks: Unlock[] | null;
 }
-const useStore = create<Roles>(() => ({ email: null, me: null, byId: {}, members: null, joined: null }));
+const useStore = create<Roles>(() => ({ email: null, me: null, byId: {}, members: null, joined: null, frames: {}, unlocks: null }));
 let loading: string | null = null;
 
 export async function loadRoles(email: string) {
   const sb = getSupabase();
   if (!sb) return;
   loading = email;
-  const [{ data: session }, { data, error }, members] = await Promise.all([sb.auth.getSession(), sb.from("app_roles").select("user_id, role"), sb.from("app_members").select("user_id, card, frame, since")]);
+  const [{ data: session }, { data, error }, members, frames, unlocks] = await Promise.all([
+    sb.auth.getSession(),
+    sb.from("app_roles").select("user_id, role"),
+    sb.from("app_members").select("user_id, card, frame, since"),
+    sb.from("app_frames").select("user_id, frame, flag"),
+    sb.from("app_frame_unlocks").select("frame, kind, month"),
+  ]);
   if (loading !== email) return;
   loading = null;
   if (error) return;
@@ -46,6 +68,8 @@ export async function loadRoles(email: string) {
     byId: Object.fromEntries((data as { user_id: string; role: Role }[]).map((r) => [r.user_id, r.role])),
     members: members.error ? null : Object.fromEntries((members.data as Member[]).map((m) => [m.user_id, m])),
     joined: session.session?.user.created_at ?? null,
+    frames: Object.fromEntries(((frames.data ?? []) as (Worn & { user_id: string })[]).map((f) => [f.user_id, { frame: f.frame, flag: f.flag }])),
+    unlocks: unlocks.error ? null : (unlocks.data as Unlock[]),
   });
 }
 
@@ -99,7 +123,7 @@ export function useMemberOf(id: string | null): Member | null {
   const m = useStore((s) => (id ? (s.members?.[id] ?? null) : null));
   return ready ? m : null;
 }
-const refresh = async () => {
+export const refreshRoles = async () => {
   const email = useStore.getState().email;
   if (email) await loadRoles(email);
 };
@@ -107,12 +131,39 @@ const refresh = async () => {
 export async function setMember(id: string, on: boolean) {
   const { error } = await getSupabase()!.rpc("app_set_member", { p_user: id, p_on: on });
   if (error) throw fail(error);
-  await refresh();
+  await refreshRoles();
 }
-export async function setFrame(frame: Member["frame"]) {
-  const { error } = await getSupabase()!.rpc("app_set_frame", { p_frame: frame });
+export function useWorn(id: string | null): Worn | null {
+  const ready = useLoaded();
+  const worn = useStore((s) => (id ? (s.frames[id] ?? null) : null));
+  return ready ? worn : null;
+}
+export function useMyId(): string | null {
+  const ready = useLoaded();
+  const me = useStore((s) => s.me);
+  return ready ? me : null;
+}
+export function useUnlocks(): Unlock[] | null {
+  const ready = useLoaded();
+  const unlocks = useStore((s) => s.unlocks);
+  return ready ? unlocks : null;
+}
+export async function chooseFrame(frame: string, flag: string | null = null) {
+  const { error } = await getSupabase()!.rpc("app_choose_frame", { p_frame: frame, p_flag: flag });
   if (error) throw fail(error);
-  await refresh();
+  await refreshRoles();
+}
+export async function unlockProgressFrames() {
+  const { error } = await getSupabase()!.rpc("app_unlock_progress_frames");
+  if (error) throw fail(error);
+  await refreshRoles();
+}
+/** This month's special frame, at random. Null when there is none left to get. */
+export async function drawFrame(): Promise<string | null> {
+  const { data, error } = await getSupabase()!.rpc("app_draw_frame");
+  if (error) throw fail(error);
+  await refreshRoles();
+  return data as string | null;
 }
 
 export interface Person {
@@ -134,6 +185,9 @@ const MESSAGES: Record<string, string> = {
   "admin:forbidden": "Solo el equipo fundador puede hacer esto.",
   "admin:founder": "El tipo del Founder no se cambia desde aquí.",
   "admin:not_found": "Esa cuenta ya no existe.",
+  "iglu:not_member": "Este marco es para Iglu Member.",
+  "frames:locked": "Todavía no ganaste este marco.",
+  "frames:already_drawn": "Ya abriste el marco de este mes.",
 };
 const fail = (e: { message?: string } | null) => new Error(MESSAGES[e?.message ?? ""] ?? "No se pudo conectar. Inténtalo de nuevo.");
 

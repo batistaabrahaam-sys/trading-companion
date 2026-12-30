@@ -2,7 +2,8 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { accountNow, canAdmin, useMyAccount, type Member, type MyAccount } from "@/lib/roles";
+import { accountNow, canAdmin, useMemberOf, useMyAccount, useMyId, useRoleOf, useWorn, type Member, type MyAccount, type Worn } from "@/lib/roles";
+import { frameOf } from "./frames";
 import { alive, useAppStore } from "@/lib/store";
 import { useNow } from "@/lib/store/hooks";
 import { dayKey } from "@/lib/time";
@@ -23,7 +24,6 @@ const ENFORCED = true;
 
 export type IgluView = "off" | "free" | "ended" | "member";
 export type CardStyle = "silver" | "black";
-export type Frame = "none" | "chrome" | "ice" | "aurora" | "gold";
 
 export type Limited = "folders" | "markets" | "books" | "tasks" | "workouts" | "challenges";
 export const LIMITS: Record<Limited, { max: number; monthly?: boolean; label: string; full: string }> = {
@@ -45,7 +45,8 @@ export const SECTIONS: { path: string; label: string; trial?: boolean }[] = [
 interface Preview {
   view: IgluView;
   card: CardStyle;
-  frame: Frame;
+  frame: string;
+  flag?: string | null;
 }
 export const useIgluPreview = create<Preview>()(persist((): Preview => ({ view: "off", card: "silver", frame: "chrome" }), { name: "tc-iglu-preview" }));
 
@@ -82,13 +83,30 @@ export function useTrialDays(): number | null {
   return account && now && view === "free" ? Math.max(1, Math.ceil((trialEnd(account) - now.getTime()) / 86_400_000)) : null;
 }
 
-/** The card and the frame of the signed-in person: theirs, or the ones chosen in the preview. */
-export function useMyCard(): Pick<Member, "card" | "frame" | "since"> | null {
+/** The card of the signed-in person: theirs, or the one chosen in the preview. */
+export function useMyCard(): Pick<Member, "card" | "since"> | null {
   const mine = useMyAccount()?.member ?? null;
   const view = useIgluView();
   const preview = useIgluPreview();
   if (view !== "member") return null;
-  return preview.view === "member" || !mine ? { card: preview.card, frame: preview.frame, since: mine?.since ?? LAUNCH } : mine;
+  return preview.view === "member" || !mine ? { card: preview.card, since: mine?.since ?? LAUNCH } : mine;
+}
+
+/** The frame someone wears, if any. The ones for members rest while the membership is off. */
+export function useFrame(own: boolean, id: string | null): Worn | null {
+  const me = useMyId();
+  const view = useIgluView();
+  const preview = useIgluPreview();
+  const who = own ? me : id;
+  const worn = useWorn(who);
+  const member = useMemberOf(who);
+  const role = useRoleOf(who ?? "");
+  if (own && preview.view === "member" && view === "member") return { frame: preview.frame, flag: preview.flag ?? null };
+  const frame = worn?.frame ?? member?.frame;
+  const def = frameOf(frame);
+  if (!def || !who) return null;
+  const active = own ? view === "member" : !!member || canAdmin(role);
+  return def.group === "progress" || active ? { frame: def.id, flag: worn?.flag ?? null } : null;
 }
 
 /** How many of these the person has: alive ones, and only the ones made this month when the limit is monthly. */

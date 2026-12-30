@@ -38,7 +38,9 @@ import {
 } from "@/lib/social/people";
 import { topicLabel } from "@/lib/social/topics";
 import type { SocialProfile } from "@/lib/social/types";
-import { MemberFrame, ProfileIgluCard } from "@/components/iglu/iglu";
+import { MemberFrame } from "@/components/iglu/frame";
+import { openFrames } from "@/components/iglu/frames-dialog";
+import { ProfileIgluCard } from "@/components/iglu/iglu";
 import { Avatar } from "../avatar";
 import { FollowButton } from "../follow-button";
 import { RichText } from "../rich-text";
@@ -152,7 +154,7 @@ function Profile({ p }: { p: SocialProfile }) {
         />
         <div className="px-4 pb-5 sm:px-6">
           <div className="-mt-12 flex items-end justify-between gap-3">
-            <MemberFrame own={own} id={p.id} width={5}>
+            <MemberFrame own={own} id={p.id} size={96} width={5}>
               <Avatar profile={p} size={96} className="ring-4 ring-bg" />
             </MemberFrame>
             <div className="flex items-center gap-1.5 pb-1">
@@ -165,6 +167,9 @@ function Profile({ p }: { p: SocialProfile }) {
                     data-testid="profile-edit"
                   >
                     <PenLine /> Editar perfil
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={openFrames}>
+                    Marcos
                   </Button>
                   <Button
                     asChild

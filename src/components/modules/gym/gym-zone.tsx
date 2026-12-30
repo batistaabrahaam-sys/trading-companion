@@ -10,6 +10,7 @@ import { GlassPanel, PanelHeader, EmptyState, PageSkeleton } from "@/components/
 import { Button } from "@/components/ui/button";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { allow } from "@/lib/iglu/membership";
+import { MissionCard } from "@/components/iglu/mission";
 import { useAppStore } from "@/lib/store";
 import { useCollection, useHydrated, useToday } from "@/lib/store/hooks";
 import { computeStats, goalProgress, type GymStats } from "@/lib/gym/progress";
@@ -255,6 +256,8 @@ function Dashboard({
           </div>
         </div>
       </GlassPanel>
+
+      <MissionCard workouts={workouts} today={today} />
 
       {/* stat tiles */}
       <WaterCard today={today} />
