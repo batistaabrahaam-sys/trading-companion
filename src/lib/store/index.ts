@@ -19,6 +19,7 @@ import { counterPatch, countOn, isCounter, isDoneOn, isRecurring, isWeekly, targ
 import { DEFAULT_PET, normalizePet } from "@/lib/pet/life";
 import { DEFAULT_WATER, normalizeWater, patchWater } from "@/lib/gym/water";
 import { DEFAULT_APPEARANCE, DEFAULT_MONTHLY, DEFAULT_TRADING, normalizeAppearance, normalizeMonthly, normalizeTheme, normalizeTrading } from "@/lib/appearance";
+import { DEFAULT_STATION, normalizeStation } from "@/lib/station/model";
 import { defaultWidgetStudio, normalizeWidgetStudio } from "@/lib/widgets/config";
 
 export function uid(): string {
@@ -71,6 +72,7 @@ export const defaultSettings = (): Settings => ({
   trading: DEFAULT_TRADING,
   water: DEFAULT_WATER,
   pet: DEFAULT_PET,
+  station: DEFAULT_STATION,
   showTrading: true,
   shareLocation: false,
   seenUpdate: "",
@@ -150,6 +152,8 @@ const emptyTables = (): Tables => ({
   books: {},
   bookMarks: {},
   bookNotes: {},
+  stationFolders: {},
+  stationBoards: {},
 });
 const emptyPending = (): Pending => ({
   tasks: [],
@@ -172,6 +176,8 @@ const emptyPending = (): Pending => ({
   books: [],
   bookMarks: [],
   bookNotes: [],
+  stationFolders: [],
+  stationBoards: [],
 });
 
 const addPending = (p: Pending, col: CollectionName, id: ID): Pending =>
@@ -230,6 +236,7 @@ export const useAppStore = create<AppState>()(
             ...patch,
             ...(patch.appearance ? { appearance: normalizeAppearance(patch.appearance) } : {}),
             ...(patch.pet ? { pet: normalizePet(patch.pet) } : {}),
+            ...(patch.station ? { station: normalizeStation(patch.station) } : {}),
             ...(patch.water ? { water: normalizeWater(patch.water) } : {}),
             ...(patch.trading ? { trading: normalizeTrading(patch.trading) } : {}),
             ...(patch.widgetStudio ? { widgetStudio: normalizeWidgetStudio(patch.widgetStudio) } : {}),
@@ -266,6 +273,7 @@ export const useAppStore = create<AppState>()(
               trading: normalizeTrading(next.trading),
               water: normalizeWater(next.water),
               pet: normalizePet(next.pet),
+              station: normalizeStation(next.station),
               showTrading: next.showTrading !== false,
               shareLocation: next.shareLocation === true,
               appearance: normalizeAppearance(next.appearance),
@@ -405,6 +413,7 @@ export const useAppStore = create<AppState>()(
         settings.trading = normalizeTrading(settings.trading);
         settings.water = normalizeWater(settings.water);
         settings.pet = normalizePet(settings.pet);
+        settings.station = normalizeStation(settings.station);
         settings.showTrading = settings.showTrading !== false;
         settings.shareLocation = settings.shareLocation === true;
         settings.appearance = normalizeAppearance(settings.appearance);

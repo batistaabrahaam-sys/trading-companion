@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2026-12-30";
+export const CURRENT_UPDATE = "2026-12-30b";
 
 export interface UpdateItem {
   /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
@@ -16,6 +16,15 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    release: "2026-12-30b",
+    title: "Llega Station",
+    body: "Pizarras para escribir, dibujar y guardar imágenes, enlaces y vídeos. En Studio tienes un escritorio visto desde arriba: ordena tus carpetas y elige su material y su color. Tus puntos, de 0 a 100, suben con lo que creas.",
+    image: "/updates/station.webp",
+    alt: "Escritorio de madera visto desde arriba con carpetas de colores y pizarras",
+    href: "/app/station?tab=studio",
+    cta: "Abrir Station",
+  },
   {
     release: "2026-12-30",
     title: "Comparte cada entrenamiento",

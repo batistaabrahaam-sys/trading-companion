@@ -10,6 +10,8 @@ interface SyncStatus {
   email: string | null;
   lastSyncedAt: string | null;
   error: string | null;
+  /** tables this project does not have yet: their rows stay on the device */
+  missing: string[];
   set: (p: Partial<Omit<SyncStatus, "set">>) => void;
 }
 
@@ -19,5 +21,6 @@ export const useSyncStatus = create<SyncStatus>((set) => ({
   email: null,
   lastSyncedAt: null,
   error: null,
+  missing: [],
   set: (p) => set(p),
 }));

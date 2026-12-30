@@ -28,6 +28,8 @@ const EPOCH = "1970-01-01T00:00:00Z";
  * their changes stay pending and upload once the migration runs.
  */
 const missing = new Set<CollectionName>();
+/** Tables whose migration may still be waiting: listening to one that does not exist would close the whole realtime channel. */
+const MAYBE_MISSING: CollectionName[] = ["stationFolders", "stationBoards"];
 const isMissingTable = (e: { code?: string; message?: string } | null) =>
   !!e && (e.code === "42P01" || e.code === "PGRST205" || /does not exist|could not find the table/i.test(e.message ?? ""));
 /** Project without migration 0015: no server_updated_at column. */
@@ -243,12 +245,19 @@ export function SyncEngine() {
     }
     let userId: string | null = null;
     let channel: RealtimeChannel | null = null;
+    let lateChannel: RealtimeChannel | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let running = false;
     let again = false;
     let cancelled = false;
     let failures = 0;
     let starting: Promise<void> | null = null;
+
+    const listen = (ch: RealtimeChannel, col: CollectionName, uid: string) =>
+      ch.on("postgres_changes", { event: "*", schema: "public", table: tableOf(col), filter: `user_id=eq.${uid}` }, (payload) => {
+        const row = payload.new as Record<string, unknown> | undefined;
+        if (row && "id" in row) useAppStore.getState().applyRemote(col, [fromRow(row)] as never);
+      });
 
     const run = async () => {
       if (!userId || cancelled) return;
@@ -264,6 +273,14 @@ export function SyncEngine() {
         await push(sb, uid);
         await pull(sb, uid);
         failures = 0;
+        useSyncStatus.setState({ missing: [...missing] });
+        const late = MAYBE_MISSING.filter((c) => !missing.has(c));
+        if (late.length && !lateChannel && userId === uid && !cancelled) {
+          const ch = sb.channel(`user-late-${uid}`);
+          for (const col of late) listen(ch, col, uid);
+          ch.subscribe();
+          lateChannel = ch;
+        }
         if (userId === uid) status.set({ state: "idle", lastSyncedAt: new Date().toISOString() });
       } catch (e) {
         // back off: 15 s, 30 s, 1 min... up to 5 min, so a persistent error does not hammer the API
@@ -291,6 +308,8 @@ export function SyncEngine() {
       timer = null;
       if (channel) void sb.removeChannel(channel);
       channel = null;
+      if (lateChannel) void sb.removeChannel(lateChannel);
+      lateChannel = null;
     };
 
     const start = async () => {
@@ -328,15 +347,8 @@ export function SyncEngine() {
       store.setOnboarded(true);
       const ch = sb.channel(`user-${user.id}`);
       for (const col of COLLECTIONS) {
-        if (missing.has(col)) continue;
-        ch.on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: tableOf(col), filter: `user_id=eq.${user.id}` },
-          (payload) => {
-            const row = payload.new as Record<string, unknown> | undefined;
-            if (row && "id" in row) useAppStore.getState().applyRemote(col as CollectionName, [fromRow(row)] as never);
-          },
-        );
+        if (missing.has(col) || MAYBE_MISSING.includes(col)) continue;
+        listen(ch, col, user.id);
       }
       ch.on("postgres_changes", { event: "*", schema: "public", table: "profiles", filter: `id=eq.${user.id}` }, (payload) => {
         const row = payload.new as { settings?: Partial<Settings>; updated_at?: string } | undefined;

@@ -366,6 +366,8 @@ export interface Settings {
   tourDone: boolean;
   /** Widget Studio (home-screen / desktop widgets) preferences */
   widgetStudio: WidgetStudioConfig;
+  /** the Studio desk of Station */
+  station: StationPrefs;
   /** Book Companion reader preferences */
   bookReader: BookReaderPrefs;
   /** What the monthly progress measures */
@@ -501,6 +503,79 @@ export interface AppearanceSettings {
   rev: number;
 }
 
+/* -------------------------------- Station -------------------------------- */
+
+export type StationKind = "personal" | "trading" | "gym" | "study" | "other";
+
+/** A folder lying on the Studio desk. */
+export interface StationFolder extends BaseEntity {
+  name: string;
+  kind: StationKind;
+  /** hex */
+  color: string;
+  /** place on the desk, in desk units */
+  x: number;
+  y: number;
+}
+
+export type BoardFont = "sans" | "display" | "serif" | "mono" | "round" | "hand";
+export type BoardPattern = "plain" | "dots" | "grid" | "lines";
+export type BoardShape = "rect" | "ellipse" | "diamond" | "line" | "arrow";
+export type BoardMark = "pin" | "star" | "check" | "alert" | "heart" | "flag" | "up" | "down";
+
+interface BoardItemBase {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** day it was written or drawn (moving it does not count) */
+  at: ISODate;
+}
+export interface BoardTextStyle {
+  text: string;
+  color: string;
+  font: BoardFont;
+  size: number;
+  bold?: boolean;
+  italic?: boolean;
+  align?: "left" | "center" | "right";
+}
+export type BoardNoteItem = BoardItemBase & BoardTextStyle & { t: "note"; paper: string };
+export type BoardTextItem = BoardItemBase & BoardTextStyle & { t: "text" };
+/** Freehand line. `d` holds tenths of a unit, each point relative to the one before; `ow`/`oh` is the size it was drawn at. */
+export type BoardPenItem = BoardItemBase & { t: "pen"; d: string; ow: number; oh: number; color: string; width: number; hl?: boolean };
+/** `fx`/`fy`: the line starts at the right / at the bottom */
+export type BoardShapeItem = BoardItemBase & { t: "shape"; shape: BoardShape; color: string; width: number; fill?: boolean; fx?: boolean; fy?: boolean };
+export type BoardImageItem = BoardItemBase & { t: "image"; img: ID; name: string };
+export type BoardLinkItem = BoardItemBase & { t: "link"; url: string; title: string };
+export type BoardVideoItem = BoardItemBase & { t: "video"; yt: string };
+export type BoardMarkItem = BoardItemBase & { t: "mark"; mark: BoardMark; color: string };
+export type BoardItem = BoardNoteItem | BoardTextItem | BoardPenItem | BoardShapeItem | BoardImageItem | BoardLinkItem | BoardVideoItem | BoardMarkItem;
+
+/** A whiteboard. It lies on the desk, or inside a folder. */
+export interface StationBoard extends BaseEntity {
+  title: string;
+  kind: StationKind;
+  folderId: ID | null;
+  x: number;
+  y: number;
+  background: { color: string; pattern: BoardPattern };
+  /** back to front */
+  items: BoardItem[];
+}
+
+export type DeskMaterial = "wood" | "marble" | "leather" | "matte";
+/** How the Studio desk looks. */
+export interface StationPrefs {
+  material: DeskMaterial;
+  /** hex */
+  color: string;
+  lamp: boolean;
+  plant: boolean;
+  coffee: boolean;
+}
+
 export type EntityCollections = {
   tasks: Task;
   rules: Rule;
@@ -522,6 +597,8 @@ export type EntityCollections = {
   books: Book;
   bookMarks: BookMark;
   bookNotes: BookNote;
+  stationFolders: StationFolder;
+  stationBoards: StationBoard;
 };
 
 export type CollectionName = keyof EntityCollections;
@@ -546,4 +623,6 @@ export const COLLECTIONS: CollectionName[] = [
   "books",
   "bookMarks",
   "bookNotes",
+  "stationFolders",
+  "stationBoards",
 ];

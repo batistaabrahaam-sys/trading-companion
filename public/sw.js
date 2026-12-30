@@ -29,7 +29,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/")) return;
 
   // Immutable build assets: cache-first
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/pdfjs/") || url.pathname.startsWith("/shots/")) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/pdfjs/") || url.pathname.startsWith("/shots/") || url.pathname.startsWith("/station/")) {
     event.respondWith(
       caches.match(req).then(
         (hit) =>

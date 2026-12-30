@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Lora, Nunito, Poppins, Sora, Space_Grotesk } from "next/font/google";
+import { Caveat, Inter, JetBrains_Mono, Lora, Nunito, Poppins, Sora, Space_Grotesk } from "next/font/google";
 import { AppProviders } from "@/components/providers";
 import { applyLook } from "@/lib/appearance";
 import "./globals.css";
@@ -14,7 +14,9 @@ const poppins = Poppins({ variable: "--font-poppins", subsets: ["latin"], displa
 const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin"], display: "swap", preload: false });
 const grotesk = Space_Grotesk({ variable: "--font-grotesk", subsets: ["latin"], display: "swap", preload: false });
 const lora = Lora({ variable: "--font-lora", subsets: ["latin"], display: "swap", preload: false });
-const FONT_VARS = [body, display, mono, inter, poppins, nunito, grotesk, lora].map((f) => f.variable).join(" ");
+// handwriting for the boards of Station
+const hand = Caveat({ variable: "--font-hand", subsets: ["latin"], display: "swap", preload: false });
+const FONT_VARS = [body, display, mono, inter, poppins, nunito, grotesk, lora, hand].map((f) => f.variable).join(" ");
 
 export const metadata: Metadata = {
   title: { default: "Penguin Companion", template: "%s · Penguin Companion" },

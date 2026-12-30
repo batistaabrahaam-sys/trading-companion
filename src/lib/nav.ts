@@ -23,6 +23,7 @@ import {
   Bird,
   BookOpen,
   Trophy,
+  Presentation,
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
@@ -76,6 +77,7 @@ export const NAV_TREE: NavEntry[] = [
   { href: "/app/tasks", label: "Tareas", short: "Tareas", icon: ListChecks, tour: "nav-tasks" },
   { href: "/app/calendar", label: "Calendario", short: "Calendario", icon: CalendarDays, hint: "Tareas, objetivos y recordatorios por día" },
   { href: "/app/notes", label: "Notas", short: "Notas", icon: StickyNote, tour: "nav-notes" },
+  { href: "/app/station", label: "Station", short: "Station", icon: Presentation, hint: "Pizarras y un escritorio con tus carpetas" },
   { href: "/app/music", label: "Music Studio", short: "Música", icon: Headphones, hint: "Busca y escucha música de YouTube" },
   { href: "/app/gym", label: "Gym Zone", short: "Gym", icon: Dumbbell, hint: "Entrenamientos, progreso y pines mensuales" },
   { href: "/app/books", label: "Book Companion", short: "Libros", icon: BookOpen, hint: "Tu biblioteca de trading con IA" },

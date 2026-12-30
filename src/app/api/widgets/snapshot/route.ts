@@ -5,6 +5,7 @@ import { buildSnapshot } from "@/lib/widgets/snapshot";
 import { defaultWidgetStudio, normalizeWidgetStudio } from "@/lib/widgets/config";
 import type { Note, Rule, Settings, Task, TradingSession } from "@/types/domain";
 import { DEFAULT_PET } from "@/lib/pet/life";
+import { DEFAULT_STATION } from "@/lib/station/model";
 import { DEFAULT_WATER } from "@/lib/gym/water";
 import { DEFAULT_APPEARANCE, DEFAULT_MONTHLY, DEFAULT_TRADING } from "@/lib/appearance";
 
@@ -66,6 +67,7 @@ export async function GET(req: Request) {
       trading: DEFAULT_TRADING,
       water: DEFAULT_WATER,
       pet: DEFAULT_PET,
+      station: DEFAULT_STATION,
       showTrading: raw.showTrading !== false,
       shareLocation: false,
       seenUpdate: "",
