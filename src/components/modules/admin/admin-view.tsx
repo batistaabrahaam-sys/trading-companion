@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input, Select } from "@/components/ui/input";
 import { EmptyState, ErrorState, GlassPanel, PageSkeleton } from "@/components/ui/panel";
-import { ROLE_LABEL, canAdmin, loadPeople, setRole, useMyRole, type Person, type Role } from "@/lib/roles";
+import { ROLE_LABEL, canAdmin, loadPeople, setMember, setRole, useMemberOf, useMyRole, type Person, type Role } from "@/lib/roles";
+import { Switch } from "@/components/ui/switch";
 import { useSyncStatus } from "@/lib/sync/status";
 
 const DAY = 86_400_000;
@@ -169,6 +170,7 @@ export function AdminView() {
                         <li className="text-xs text-muted">Sin registros esta semana</li>
                       )}
                     </ul>
+                    {!canAdmin(p.role) && <MemberSwitch id={p.id} name={nameOf(p)} />}
                     {role === "founder" && p.role !== "founder" && (
                       <label className="mt-3.5 flex items-center justify-between gap-3 border-t border-white/6 pt-3 text-xs text-muted">
                         Tipo de usuario
@@ -213,5 +215,28 @@ export function AdminView() {
         )}
       </Dialog>
     </div>
+  );
+}
+
+/** Gives Iglu Member by hand while payments are closed. */
+function MemberSwitch({ id, name }: { id: string; name: string }) {
+  const on = !!useMemberOf(id);
+  const [busy, setBusy] = useState(false);
+  const change = async (v: boolean) => {
+    setBusy(true);
+    try {
+      await setMember(id, v);
+      toast.success(v ? `${name} ya es Iglu Member` : `${name} vuelve a la cuenta gratis`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <label className="mt-3.5 flex h-9 items-center justify-between gap-3 border-t border-white/6 pt-3 text-xs text-muted">
+      Iglu Member
+      <Switch checked={on} disabled={busy} onCheckedChange={(v) => void change(v)} aria-label={`Iglu Member de ${name}`} />
+    </label>
   );
 }

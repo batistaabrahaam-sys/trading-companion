@@ -2,20 +2,24 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { canAdmin, roleNow, useMyRole } from "@/lib/roles";
+import { accountNow, canAdmin, useMyAccount, type Member, type MyAccount } from "@/lib/roles";
 import { alive, useAppStore } from "@/lib/store";
+import { useNow } from "@/lib/store/hooks";
 import { dayKey } from "@/lib/time";
 
 /**
- * Iglu Member, the paid membership.
+ * Iglu Member, the paid membership. Who has it is decided by the database (table app_members, migration 0024). What is
+ * shared, communities and challenges, is limited there too; the rest is limited here.
  *
- * It is OFF for everyone: nobody is limited and nobody else sees it. While it is off, the founders can look at the app
- * as a free user or as a member; the choice stays on their device. To launch it, what `useIgluView` returns has to come
- * from the subscription kept in the database, and the server has to refuse on its own what a free user may not do:
- * these checks only draw the limits.
+ * Payments are not open yet: the founding team gives the membership by hand from the administration panel. Without
+ * knowing for sure that someone is not a member (offline, still loading), nothing is closed.
  */
 export const PRICE = "15 USD al mes";
 export const TRIAL_DAYS = 30;
+/** Accounts from before count their first month from here. */
+const LAUNCH = "2026-12-30T00:00:00Z";
+/** Turns every limit of this file on. The ones of the server are apart. */
+const ENFORCED = true;
 
 export type IgluView = "off" | "free" | "ended" | "member";
 export type CardStyle = "silver" | "black";
@@ -49,15 +53,43 @@ export const useIgluPreview = create<Preview>()(persist((): Preview => ({ view: 
 export const useIgluDialog = create<{ open: boolean; why: string | null }>(() => ({ open: false, why: null }));
 export const openIglu = (why: string | null = null) => useIgluDialog.setState({ open: true, why });
 
-/** Whether this person may see that the membership exists. */
-export const useIgluVisible = () => canAdmin(useMyRole());
+const trialEnd = (a: MyAccount) => Math.max(Date.parse(LAUNCH), Date.parse(a.joined ?? LAUNCH) || 0) + TRIAL_DAYS * 86_400_000;
+function viewOf(a: MyAccount | null, preview: IgluView, now: number): IgluView {
+  if (!a) return "off";
+  if (canAdmin(a.role)) return preview === "off" ? "member" : preview;
+  if (a.member) return "member";
+  return !ENFORCED ? "off" : now < trialEnd(a) ? "free" : "ended";
+}
+
+export const useIgluVisible = () => useMyAccount() !== null;
+/** The founding team can look at the app as someone else would see it. */
+export const useCanPreview = () => canAdmin(useMyAccount()?.role ?? null);
 
 export function useIgluView(): IgluView {
-  const view = useIgluPreview((s) => s.view);
-  return useIgluVisible() ? view : "off";
+  const account = useMyAccount();
+  const preview = useIgluPreview((s) => s.view);
+  const now = useNow(60_000);
+  return now ? viewOf(account, preview, now.getTime()) : "off";
 }
-const viewNow = (): IgluView => (canAdmin(roleNow()) ? useIgluPreview.getState().view : "off");
+const viewNow = () => viewOf(accountNow(), useIgluPreview.getState().view, Date.now());
 const limited = (v: IgluView) => v === "free" || v === "ended";
+
+/** Days of Station left for a free account, or null when it does not apply. */
+export function useTrialDays(): number | null {
+  const account = useMyAccount();
+  const view = useIgluView();
+  const now = useNow(60_000);
+  return account && now && view === "free" ? Math.max(1, Math.ceil((trialEnd(account) - now.getTime()) / 86_400_000)) : null;
+}
+
+/** The card and the frame of the signed-in person: theirs, or the ones chosen in the preview. */
+export function useMyCard(): Pick<Member, "card" | "frame" | "since"> | null {
+  const mine = useMyAccount()?.member ?? null;
+  const view = useIgluView();
+  const preview = useIgluPreview();
+  if (view !== "member") return null;
+  return preview.view === "member" || !mine ? { card: preview.card, frame: preview.frame, since: mine?.since ?? LAUNCH } : mine;
+}
 
 /** How many of these the person has: alive ones, and only the ones made this month when the limit is monthly. */
 function countOf(kind: Exclude<Limited, "challenges">): number {

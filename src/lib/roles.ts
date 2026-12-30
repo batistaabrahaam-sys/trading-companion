@@ -10,25 +10,43 @@ export type Role = "user" | "moderator" | "cofounder" | "founder";
 export const ROLE_LABEL: Record<Role, string> = { user: "Usuario Penguin", moderator: "Moderador", cofounder: "Co-Founder", founder: "Founder" };
 export const canAdmin = (r: Role | null) => r === "founder" || r === "cofounder";
 
+/** Someone with Iglu Member, as the database says (migration 0024). */
+export interface Member {
+  user_id: string;
+  card: "silver" | "black";
+  frame: "none" | "chrome" | "ice" | "aurora" | "gold";
+  since: string;
+}
+
 interface Roles {
   /** account these were read for */
   email: string | null;
   me: string | null;
   /** only who has a special kind */
   byId: Record<string, Role>;
+  /** null: not known (old database or no connection), and then nobody is limited */
+  members: Record<string, Member> | null;
+  /** when this account was made */
+  joined: string | null;
 }
-const useStore = create<Roles>(() => ({ email: null, me: null, byId: {} }));
+const useStore = create<Roles>(() => ({ email: null, me: null, byId: {}, members: null, joined: null }));
 let loading: string | null = null;
 
 export async function loadRoles(email: string) {
   const sb = getSupabase();
   if (!sb) return;
   loading = email;
-  const [{ data: session }, { data, error }] = await Promise.all([sb.auth.getSession(), sb.from("app_roles").select("user_id, role")]);
+  const [{ data: session }, { data, error }, members] = await Promise.all([sb.auth.getSession(), sb.from("app_roles").select("user_id, role"), sb.from("app_members").select("user_id, card, frame, since")]);
   if (loading !== email) return;
   loading = null;
   if (error) return;
-  useStore.setState({ email, me: session.session?.user.id ?? null, byId: Object.fromEntries((data as { user_id: string; role: Role }[]).map((r) => [r.user_id, r.role])) });
+  useStore.setState({
+    email,
+    me: session.session?.user.id ?? null,
+    byId: Object.fromEntries((data as { user_id: string; role: Role }[]).map((r) => [r.user_id, r.role])),
+    members: members.error ? null : Object.fromEntries((members.data as Member[]).map((m) => [m.user_id, m])),
+    joined: session.session?.user.created_at ?? null,
+  });
 }
 
 function useLoaded() {
@@ -58,6 +76,43 @@ export function useRoleOf(id: string): Role | null {
   const ready = useLoaded();
   const role = useStore((s) => s.byId[id] ?? "user");
   return ready ? role : null;
+}
+
+/** What is known of the signed-in person's membership, or null while it is not known. */
+export interface MyAccount {
+  role: Role;
+  member: Member | null;
+  joined: string | null;
+}
+const accountOf = (s: Roles): MyAccount | null => (s.me && s.members ? { role: s.byId[s.me] ?? "user", member: s.members[s.me] ?? null, joined: s.joined } : null);
+export function useMyAccount(): MyAccount | null {
+  const ready = useLoaded();
+  const state = useStore();
+  return ready ? accountOf(state) : null;
+}
+export const accountNow = (): MyAccount | null => {
+  const s = useStore.getState();
+  return s.email && s.email === useSyncStatus.getState().email ? accountOf(s) : null;
+};
+export function useMemberOf(id: string | null): Member | null {
+  const ready = useLoaded();
+  const m = useStore((s) => (id ? (s.members?.[id] ?? null) : null));
+  return ready ? m : null;
+}
+const refresh = async () => {
+  const email = useStore.getState().email;
+  if (email) await loadRoles(email);
+};
+/** Gives or takes away Iglu Member by hand. Only the founding team. */
+export async function setMember(id: string, on: boolean) {
+  const { error } = await getSupabase()!.rpc("app_set_member", { p_user: id, p_on: on });
+  if (error) throw fail(error);
+  await refresh();
+}
+export async function setFrame(frame: Member["frame"]) {
+  const { error } = await getSupabase()!.rpc("app_set_frame", { p_frame: frame });
+  if (error) throw fail(error);
+  await refresh();
 }
 
 export interface Person {

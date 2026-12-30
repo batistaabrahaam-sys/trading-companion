@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2026-12-30c";
+export const CURRENT_UPDATE = "2026-12-30d";
 
 export interface UpdateItem {
   /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
@@ -16,6 +16,15 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    release: "2026-12-30d",
+    title: "Llega Iglu Member",
+    body: "Es la nueva membresía, con tarjeta 3D y marcos de perfil. El calendario, las rutinas y las comunidades pasan a ser para miembros, y la cuenta gratis tiene límites en lo nuevo que crees. Todo lo que ya tenías sigue guardado. El pago abrirá pronto.",
+    image: "/updates/iglu.webp",
+    alt: "Las dos tarjetas de Iglu Member, plata y negra, con el pingüino cromado",
+    href: "/app",
+    cta: "Entendido",
+  },
   {
     release: "2026-12-30c",
     title: "Blocs de notas en Station",

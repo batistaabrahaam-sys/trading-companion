@@ -50,6 +50,8 @@ const MESSAGES: Record<string, string> = {
   "social:banned": "No puedes unirte a esta comunidad.",
   "social:event_in_past": "El evento debe empezar en el futuro.",
   "social:limit": "Has llegado al máximo permitido.",
+  "social:iglu_communities": "Las comunidades son para Iglu Member.",
+  "social:iglu_challenges": "Con la cuenta gratis puedes participar en un reto a la vez.",
   "social:not_found": "No se encontró.",
   "social:resource_url": "Un recurso necesita un enlace https://.",
   "social:challenge_over": "Este reto ya terminó para ti.",

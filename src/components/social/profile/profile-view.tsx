@@ -152,7 +152,7 @@ function Profile({ p }: { p: SocialProfile }) {
         />
         <div className="px-4 pb-5 sm:px-6">
           <div className="-mt-12 flex items-end justify-between gap-3">
-            <MemberFrame own={own} width={5}>
+            <MemberFrame own={own} id={p.id} width={5}>
               <Avatar profile={p} size={96} className="ring-4 ring-bg" />
             </MemberFrame>
             <div className="flex items-center gap-1.5 pb-1">
@@ -291,7 +291,7 @@ function Profile({ p }: { p: SocialProfile }) {
               year: "numeric",
             })}
           </p>
-          <ProfileIgluCard own={own} />
+          <ProfileIgluCard own={own} id={p.id} name={p.display_name} />
           <div className="mt-4 flex gap-5 text-[13px]">
             <span>
               <b className="font-semibold">{compact(p.posts_count)}</b>{" "}
