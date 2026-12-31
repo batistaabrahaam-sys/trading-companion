@@ -10,6 +10,7 @@ import { Logo, LogoMark } from "@/components/brand";
 import { useAppStore } from "@/lib/store";
 import { useHydrated, useMediaQuery, useShowTrading } from "@/lib/store/hooks";
 import { EventDot } from "@/components/iglu/events";
+import { VoiceButton } from "@/components/voice/voice";
 import { SyncBadge } from "./sync-badge";
 import { cn } from "@/lib/utils";
 
@@ -131,6 +132,7 @@ export function Sidebar() {
         <div className="min-w-0 flex-1">
           <SyncBadge compact={compact} />
         </div>
+        <VoiceButton />
         {wide && (
           <button
             type="button"

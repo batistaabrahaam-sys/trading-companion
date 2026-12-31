@@ -83,6 +83,19 @@ export function readActions(out: unknown): VoiceAction[] {
   });
 }
 
+/**
+ * What the model gets wrong with hours and days. "a las 6" is in the afternoon unless the morning is said, and
+ * what was already done on "lunes" was the last one, not the next.
+ */
+export function fixDates(actions: VoiceAction[], said: string, today: string): VoiceAction[] {
+  const morning = /\b(de|por|en) la (mañana|madrugada)\b|\d\s*a\.?\s?m\b/i.test(said);
+  return actions.map((a) => {
+    if (a.type === "task" && a.time && !morning && /^0[1-7]:/.test(a.time)) return { ...a, time: `${Number(a.time.slice(0, 2)) + 12}${a.time.slice(2)}` };
+    if ((a.type === "trade" || a.type === "workout") && a.date && a.date > today && a.date <= addDaysKey(today, 7) && !/\bmañana\b/i.test(said)) return { ...a, date: addDaysKey(a.date, -7) };
+    return a;
+  });
+}
+
 export async function understand(ai: WorkersAI, said: string, today: string, now: string): Promise<VoiceAction[]> {
   const out = await ai.run(BRAIN, {
     messages: [
@@ -94,5 +107,5 @@ export async function understand(ai: WorkersAI, said: string, today: string, now
     chat_template_kwargs: { enable_thinking: false },
     response_format: { type: "json_schema", json_schema: { name: "orden", schema: SCHEMA, strict: true } },
   });
-  return readActions(out);
+  return fixDates(readActions(out), said, today);
 }
