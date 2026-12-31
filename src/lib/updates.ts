@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2026-12-31";
+export const CURRENT_UPDATE = "2026-12-30f";
 
 export interface UpdateItem {
   /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
@@ -16,15 +16,6 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
-  {
-    release: "2026-12-31",
-    title: "Háblale a Penguin",
-    body: "Toca el micrófono y di lo que necesitas: crear una tarea con recordatorio, anotar tu operación, registrar un entreno, sumar agua, guardar una nota o abrir una sección. Penguin lo hace al momento y, si se equivoca, tocas Deshacer. Es gratis, con 40 órdenes al día por persona.",
-    image: "/updates/voice.webp",
-    alt: "Asistente de voz de Penguin escuchando una orden",
-    href: "/app",
-    cta: "Probar la voz",
-  },
   {
     release: "2026-12-30f",
     title: "Eventos y 3 marcos para todos",

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { LogoMark } from "@/components/brand";
 import { SyncBadge } from "./sync-badge";
 import { IgluButton } from "@/components/iglu/iglu";
-import { VoiceButton } from "@/components/voice/voice";
 import { ProfileMenu } from "./profile-menu";
 
 export function MobileHeader() {
@@ -16,7 +15,6 @@ export function MobileHeader() {
       </Link>
       <div className="flex items-center gap-3">
         <SyncBadge compact />
-        <VoiceButton />
         <IgluButton className="size-9" />
         <ProfileMenu className="[&>button]:size-9" />
       </div>

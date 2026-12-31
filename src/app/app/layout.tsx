@@ -9,7 +9,6 @@ import { FrameUnlocker, FramesDialog } from "@/components/iglu/frames-dialog";
 import { IgluDialog, IgluGate } from "@/components/iglu/iglu";
 import { TradingGate } from "@/components/shell/trading-gate";
 import { MusicHost } from "@/components/music/music-host";
-import { VoicePanel } from "@/components/voice/voice";
 import { PageTransition, WallpaperLayer } from "@/components/shell/wallpaper-layer";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -38,7 +37,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <IgluDialog />
       <FramesDialog />
       <FrameUnlocker />
-      <VoicePanel />
     </div>
   );
 }
