@@ -18,7 +18,7 @@ import { CheckButton } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-const KIND: Record<DayItemKind, { label: string; icon: LucideIcon; color: string; href?: string }> = {
+export const KIND: Record<DayItemKind, { label: string; icon: LucideIcon; color: string; href?: string }> = {
   note: { label: "Nota", icon: StickyNote, color: "246 196 70", href: "/app/notes" },
   reminder: { label: "Recordatorio", icon: Bell, color: "var(--cyan)", href: "/app/routines" },
   task: { label: "Tarea", icon: ListChecks, color: "var(--blue)" },

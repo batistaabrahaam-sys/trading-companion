@@ -57,7 +57,8 @@ function EventCard({ event, claim, phase, className }: { event: IgluEvent; claim
   const n = Math.min(done, event.target);
   const reached = done >= event.target;
   if (phase === "over" && !reached && !claim) return null;
-  const what = event.area === "gym" ? `Registra ${amount(event.target, "gym")}` : `Registra tu operación al menos ${event.target} ${event.target === 1 ? "día" : "días"}`;
+  const dayCount = `${event.target} ${event.target === 1 ? "día" : "días"}`;
+  const what = { gym: `Registra ${amount(event.target, "gym")}`, trading: `Registra tu operación al menos ${dayCount}`, station: `Añade algo nuevo a tus pizarras o blocs al menos ${dayCount}` }[event.area];
   const text =
     claim?.status === "approved"
       ? "Evento cumplido. Tu semana de Iglu Member ya se activó."
@@ -79,6 +80,7 @@ function EventCard({ event, claim, phase, className }: { event: IgluEvent; claim
           <p className="text-[11px] font-semibold tracking-[0.14em] text-[rgb(246_196_70)] uppercase">Evento</p>
           <h2 className="font-display text-lg font-semibold tracking-tight">{event.name}</h2>
           <p className="mt-0.5 text-sm">{text}</p>
+          {event.area === "station" && phase !== "over" && !reached && <p className="mt-0.5 text-xs text-muted">Un día cuenta con 75 letras, o con una imagen, un dibujo, un enlace o un vídeo.</p>}
           <div className="mt-3 flex items-center gap-3">
             <div className="flex flex-1 gap-1" role="progressbar" aria-label={`Avance de ${event.name}`} aria-valuenow={n} aria-valuemin={0} aria-valuemax={event.target}>
               {event.target <= 31 ? (
@@ -409,7 +411,9 @@ function Reviews({ rows, events, nameOf, onDecided }: { rows: PendingClaim[]; ev
               <p className="mt-0.5 text-xs text-muted">
                 {e.area === "gym"
                   ? `${amount(r.done, "gym")} en ${r.days} ${r.days === 1 ? "día" : "días"}. ${r.noted} se registraron el mismo día o el siguiente.`
-                  : `${amount(r.done, "trading")}. En ${r.noted} anotó si salió TP, SL o BE.`}
+                  : e.area === "station"
+                    ? `${amount(r.done, "station")}, con contenido nuevo en ${r.noted} ${r.noted === 1 ? "pizarra o bloc" : "pizarras o blocs"}.`
+                    : `${amount(r.done, "trading")}. En ${r.noted} anotó si salió TP, SL o BE.`}
                 {r.member ? " Ya es Iglu Member." : ""}
               </p>
               {r.days < r.done && r.days < e.target && <p className="mt-1 text-xs text-orange">Revisa bien: hay varios entrenos con la misma fecha.</p>}

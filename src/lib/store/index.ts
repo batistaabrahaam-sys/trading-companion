@@ -18,7 +18,7 @@ import { browserTimezone, dayKey } from "@/lib/time";
 import { counterPatch, countOn, isCounter, isDoneOn, isRecurring, isWeekly, targetOf, weekCheckDay, withCompletion } from "./task-logic";
 import { DEFAULT_PET, normalizePet } from "@/lib/pet/life";
 import { DEFAULT_WATER, normalizeWater, patchWater } from "@/lib/gym/water";
-import { DEFAULT_APPEARANCE, DEFAULT_MONTHLY, DEFAULT_TRADING, normalizeAppearance, normalizeMonthly, normalizeTheme, normalizeTrading } from "@/lib/appearance";
+import { DEFAULT_APPEARANCE, DEFAULT_MONTHLY, DEFAULT_TRADING, normalizeAppearance, normalizeHex, normalizeMonthly, normalizePinned, normalizeTheme, normalizeTrading } from "@/lib/appearance";
 import { DEFAULT_STATION, normalizeStation } from "@/lib/station/model";
 import { defaultWidgetStudio, normalizeWidgetStudio } from "@/lib/widgets/config";
 
@@ -74,7 +74,8 @@ export const defaultSettings = (): Settings => ({
   pet: DEFAULT_PET,
   station: DEFAULT_STATION,
   showTrading: true,
-  shareLocation: false,
+  pinned: null,
+  socialBg: null,
   seenUpdate: "",
   appearance: DEFAULT_APPEARANCE,
   updatedAt: new Date(0).toISOString(),
@@ -236,6 +237,7 @@ export const useAppStore = create<AppState>()(
             ...patch,
             ...(patch.appearance ? { appearance: normalizeAppearance(patch.appearance) } : {}),
             ...(patch.pet ? { pet: normalizePet(patch.pet) } : {}),
+            ...(patch.pinned ? { pinned: normalizePinned(patch.pinned) } : {}),
             ...(patch.station ? { station: normalizeStation(patch.station) } : {}),
             ...(patch.water ? { water: normalizeWater(patch.water) } : {}),
             ...(patch.trading ? { trading: normalizeTrading(patch.trading) } : {}),
@@ -275,7 +277,8 @@ export const useAppStore = create<AppState>()(
               pet: normalizePet(next.pet),
               station: normalizeStation(next.station),
               showTrading: next.showTrading !== false,
-              shareLocation: next.shareLocation === true,
+              pinned: normalizePinned(next.pinned),
+              socialBg: normalizeHex(next.socialBg),
               appearance: normalizeAppearance(next.appearance),
             },
           };
@@ -415,7 +418,8 @@ export const useAppStore = create<AppState>()(
         settings.pet = normalizePet(settings.pet);
         settings.station = normalizeStation(settings.station);
         settings.showTrading = settings.showTrading !== false;
-        settings.shareLocation = settings.shareLocation === true;
+        settings.pinned = normalizePinned(settings.pinned);
+        settings.socialBg = normalizeHex(settings.socialBg);
         settings.appearance = normalizeAppearance(settings.appearance);
         settings.theme = normalizeTheme(settings.theme);
         return { ...current, ...p, settings, pending: { ...emptyPending(), ...(p.pending ?? {}) } };

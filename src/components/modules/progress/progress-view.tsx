@@ -4,10 +4,10 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Award, BookOpen, ChevronLeft, ChevronRight, Dumbbell, Info, ListChecks, NotebookPen, Settings2, Target, TrendingUp, Trophy, type LucideIcon } from "lucide-react";
 import { useAppStore } from "@/lib/store";
-import { useHydrated, useShowTrading } from "@/lib/store/hooks";
+import { useHydrated, useShowTrading, useToday } from "@/lib/store/hooks";
 import { useMonthlyProgress } from "@/lib/progress/use-monthly";
 import { countsInScore, AREA_HELP, type AreaResult, type MonthResult } from "@/lib/progress/monthly";
-import { PIN_META, monthLabel, nextTaskPin } from "@/lib/progress/pins";
+import { PIN_META, addMonths, monthLabel, monthOf, monthStart, nextTaskPin } from "@/lib/progress/pins";
 import { PROGRESS_AREAS } from "@/lib/appearance";
 import type { ProgressArea } from "@/types/domain";
 import { PageHeader } from "@/components/shell/page-header";
@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Select } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { MonthAgenda } from "./month-agenda";
 import { ShareProgressButton } from "./share-dialog";
 
 export const AREA_ICON: Record<ProgressArea, LucideIcon> = {
@@ -30,14 +31,24 @@ export const AREA_ICON: Record<ProgressArea, LucideIcon> = {
 
 const pct = (v: number | null) => (v == null ? "—" : `${Math.round(v * 100)}%`);
 
+/** How far ahead a month can be planned. */
+const AHEAD = 12;
+
 export function ProgressView() {
   const hydrated = useHydrated();
   const history = useMonthlyProgress();
   const [sel, setSel] = useState<string | null>(null);
 
-  if (!hydrated || !history) return <PageSkeleton />;
-  const month = history.find((h) => h.month === sel) ?? history[0];
-  const idx = history.indexOf(month);
+  const today = useToday();
+
+  if (!hydrated || !history || !today) return <PageSkeleton />;
+  const now = monthOf(today);
+  const coming = Array.from({ length: AHEAD }, (_, i) => addMonths(now, AHEAD - i));
+  const months = [...coming, ...history.map((h) => h.month)];
+  const key = sel && months.includes(sel) ? sel : now;
+  const at = months.indexOf(key);
+  // null: a month that has not started, only to plan
+  const month = history.find((h) => h.month === key) ?? null;
 
   return (
     <div className="space-y-5">
@@ -45,39 +56,51 @@ export function ProgressView() {
         eyebrow="Mi progreso"
         title="Progreso mensual"
         description="Cada mes empieza de cero, se mide con lo que registras y gana sus propios pines."
-        actions={<ShareProgressButton month={month} />}
+        actions={month && <ShareProgressButton month={month} />}
       />
 
-      <div className="flex items-center gap-2">
-        <Button size="icon-sm" variant="glass" aria-label="Mes anterior" disabled={idx >= history.length - 1} onClick={() => setSel(history[idx + 1].month)}>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="icon-sm" variant="glass" aria-label="Mes anterior" disabled={at >= months.length - 1} onClick={() => setSel(months[at + 1])}>
           <ChevronLeft />
         </Button>
-        <Select value={month.month} onChange={(e) => setSel(e.target.value)} aria-label="Mes" className="w-auto min-w-44 capitalize">
-          {history.map((h) => (
-            <option key={h.month} value={h.month}>
-              {monthLabel(h.month)}
-              {h.current ? " (en curso)" : ""}
+        <Select value={key} onChange={(e) => setSel(e.target.value)} aria-label="Mes" className="w-auto min-w-44 capitalize">
+          {months.map((m) => (
+            <option key={m} value={m}>
+              {monthLabel(m)}
+              {m === now ? " (en curso)" : ""}
             </option>
           ))}
         </Select>
-        <Button size="icon-sm" variant="glass" aria-label="Mes siguiente" disabled={idx <= 0} onClick={() => setSel(history[idx - 1].month)}>
+        <Button size="icon-sm" variant="glass" aria-label="Mes siguiente" disabled={at <= 0} onClick={() => setSel(months[at - 1])}>
           <ChevronRight />
         </Button>
+        {key !== now && (
+          <Button size="sm" variant="glass" onClick={() => setSel(now)}>
+            Volver a {monthLabel(now, { year: false })}
+          </Button>
+        )}
       </div>
 
-      <MonthHero month={month} />
+      {month ? (
+        <>
+          <MonthHero month={month} />
+          <section aria-label="Áreas" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {month.areas.map((a, i) => (
+              <AreaCard key={a.id} area={a} index={i} />
+            ))}
+            {!month.areas.length && <p className="glass p-6 text-sm text-muted">Activa al menos un área en «Qué cuenta en tu progreso».</p>}
+          </section>
+        </>
+      ) : (
+        <ComingHero month={key} today={today} />
+      )}
 
-      <section aria-label="Áreas" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {month.areas.map((a, i) => (
-          <AreaCard key={a.id} area={a} index={i} />
-        ))}
-        {!month.areas.length && <p className="glass p-6 text-sm text-muted">Activa al menos un área en «Qué cuenta en tu progreso».</p>}
-      </section>
+      <MonthAgenda month={key} today={today} />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <GlassPanel>
           <PanelHeader title="Evolución" subtitle="Progreso total de cada mes" icon={<TrendingUp />} />
-          <MonthBars history={history} selected={month.month} onSelect={setSel} />
+          <MonthBars history={history} selected={key} onSelect={setSel} />
         </GlassPanel>
         <ProgressSettings />
       </div>
@@ -90,8 +113,8 @@ export function ProgressView() {
               <button
                 type="button"
                 onClick={() => setSel(h.month)}
-                aria-pressed={h.month === month.month}
-                className={cn("glass-inset flex w-full flex-col items-center gap-1.5 rounded-2xl p-3 text-center transition hover:border-white/15", h.month === month.month && "ring-1 ring-accent/50")}
+                aria-pressed={h.month === key}
+                className={cn("glass-inset flex w-full flex-col items-center gap-1.5 rounded-2xl p-3 text-center transition hover:border-white/15", h.month === key && "ring-1 ring-accent/50")}
               >
                 <PinBadge tier={h.pin ?? "bronze"} locked={!h.pin} icon={Trophy} size={60} label={h.pin ? `${monthLabel(h.month)}: pin ${PIN_META[h.pin].name}` : `${monthLabel(h.month)}: sin pin`} />
                 <span className="text-xs font-medium first-letter:uppercase">{monthLabel(h.month)}</span>
@@ -112,6 +135,19 @@ export function ProgressView() {
         </ul>
       </GlassPanel>
     </div>
+  );
+}
+
+function ComingHero({ month, today }: { month: string; today: string }) {
+  const left = Math.round((Date.parse(monthStart(month)) - Date.parse(today)) / 86_400_000);
+  return (
+    <GlassPanel aria-label="Mes por empezar">
+      <p className="text-[11px] font-semibold tracking-[0.16em] text-accent uppercase">Por empezar</p>
+      <h2 className="font-display text-2xl font-semibold tracking-tight first-letter:uppercase">{monthLabel(month)}</h2>
+      <p className="mt-1 text-sm text-muted">
+        {left === 1 ? "Empieza mañana" : `Faltan ${left} días`}. Deja listas tus tareas, objetivos y recordatorios. El porcentaje y el pin empiezan a contar el día 1.
+      </p>
+    </GlassPanel>
   );
 }
 

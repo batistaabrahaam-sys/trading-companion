@@ -20,6 +20,7 @@ import { EmptyState, GlassPanel, PageSkeleton } from "@/components/ui/panel";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { Segmented } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils";
+import { EventCards } from "@/components/iglu/events";
 import { TrialNote } from "@/components/iglu/iglu";
 import { BoardCard } from "./board-card";
 import { DECOR_BOXES, Desk, type DeskHandle, type DeskThing } from "./desk";
@@ -152,6 +153,7 @@ export function StationView({ initialTab, initialFolder }: { initialTab: Tab; in
         }
       />
       <TrialNote />
+      <EventCards area="station" />
       <PointsCard p={points} tomorrow={tomorrow} />
       {onlyHere && (
         <p className="flex items-start gap-2 rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-3 text-xs text-muted">

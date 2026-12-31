@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2026-12-30f";
+export const CURRENT_UPDATE = "2026-12-31b";
 
 export interface UpdateItem {
   /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
@@ -16,6 +16,15 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    release: "2026-12-31b",
+    title: "Planifica enero desde hoy",
+    body: "En Mi progreso ya puedes pasar al mes que viene y dejar listas tus tareas, objetivos y recordatorios, o volver a un mes anterior y ver todo lo que hiciste. En Inicio, el «+» junto a la hora deja a la vista lo que no quieres olvidar. Social Hub tiene un botón para leer sobre negro o el color que elijas. Y Station estrena evento: añade algo nuevo 10 días de enero y gana una semana de Iglu Member.",
+    image: "/updates/plan.webp",
+    alt: "Mi progreso en enero de 2027 con tareas, un objetivo y un recordatorio planificados",
+    href: "/app/progress",
+    cta: "Planificar enero",
+  },
   {
     release: "2026-12-30f",
     title: "Eventos y 3 marcos para todos",
@@ -157,14 +166,6 @@ export const UPDATES: UpdateItem[] = [
     alt: "Inicio sin opciones de trading",
     href: "/app/settings",
     cta: "Ir a Configuración",
-  },
-  {
-    title: "Personas cerca, en desarrollo",
-    body: "Pronto podrás ver a quienes usan la app en tu zona. Ya puedes elegir si quieres aparecer. Por ahora no usamos tu ubicación.",
-    image: "/updates/nearby.webp",
-    alt: "Sección Personas cerca con el interruptor de ubicación",
-    href: "/app/nearby",
-    cta: "Ver la sección",
   },
   {
     title: "Tu agua de cada día",

@@ -5,6 +5,7 @@ import { create } from "zustand";
 import { getSupabase } from "@/lib/supabase/client";
 import { downscaleImage } from "@/lib/image-tools";
 import { isTrained } from "@/lib/gym/progress";
+import { stationDays } from "@/lib/station/points";
 import { alive, uid, useAppStore } from "@/lib/store";
 import { useToday } from "@/lib/store/hooks";
 import { useSyncStatus } from "@/lib/sync/status";
@@ -13,12 +14,13 @@ import type { ISODate } from "@/types/domain";
 
 /**
  * Events: reaching a target between two dates gives one week of Iglu Member. The founding team makes them in the
- * administration panel (migration 0026). The person asks for the prize with screenshots and the team approves it.
+ * administration panel (migrations 0026 and 0027). The person asks for the prize with screenshots and the team approves it.
  */
-export type EventArea = "gym" | "trading";
+export type EventArea = "gym" | "trading" | "station";
 export const AREAS: Record<EventArea, { href: string; section: string; unit: [one: string, many: string]; goal: string }> = {
   gym: { href: "/app/gym", section: "Gym Zone", unit: ["entreno", "entrenos"], goal: "Entrenos que hay que registrar" },
   trading: { href: "/app/trading", section: "Días tradeados", unit: ["día de trading", "días de trading"], goal: "Días con operación registrada" },
+  station: { href: "/app/station", section: "Station", unit: ["día en Station", "días en Station"], goal: "Días con algo nuevo en Station" },
 };
 export const MAX_FILES = 10;
 /** it is announced these days before it starts, and the screenshots can be sent these days after it ends */
@@ -48,7 +50,7 @@ export interface PendingClaim {
   files: string[];
   done: number;
   days: number;
-  /** workouts written down on the day or the next one, or days traded with TP, SL or BE */
+  /** workouts written down on the day or the next one, days traded with TP, SL or BE, or boards and notepads with something new */
   noted: number;
   member: boolean;
 }
@@ -134,7 +136,11 @@ export function useEventPages(): Set<string> {
 export function useDone(event: IgluEvent): number {
   const today = useToday() ?? "";
   const within = (d: ISODate) => d >= event.starts && d <= event.ends && d <= today;
-  return useAppStore((s) => (event.area === "gym" ? alive(s.gymWorkouts).filter((w) => within(w.date) && isTrained(w)).length : new Set(s.settings.trading.days.filter(within)).size));
+  return useAppStore((s) => {
+    if (event.area === "gym") return alive(s.gymWorkouts).filter((w) => within(w.date) && isTrained(w)).length;
+    if (event.area === "station") return stationDays(alive(s.stationBoards), event.starts, event.ends < today ? event.ends : today);
+    return new Set(s.settings.trading.days.filter(within)).size;
+  });
 }
 
 export async function sendClaim(event: string, files: File[]) {

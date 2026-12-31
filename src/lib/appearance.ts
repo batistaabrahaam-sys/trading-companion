@@ -1,4 +1,4 @@
-import type { AppearanceSettings, FontName, MonthlySettings, ProgressArea, ThemeMode, ThemeName, TradingLog } from "@/types/domain";
+import type { AppearanceSettings, FontName, MonthlySettings, Pinned, ProgressArea, ThemeMode, ThemeName, TradingLog } from "@/types/domain";
 
 /* Pure defaults + normalizers (safe on server and client). */
 
@@ -148,6 +148,42 @@ export function normalizeAppearance(a: Partial<AppearanceSettings> | undefined |
     perfProfile: oneOf(x.perfProfile, ["performance", "balanced", "ultra"] as const, d.perfProfile),
     rev: 2,
   };
+}
+
+export const normalizeHex = (v: unknown): string | null => (typeof v === "string" && HEX.test(v) ? v.toLowerCase() : null);
+
+export const PINNED_MAX = 140;
+export function normalizePinned(v: unknown): Pinned | null {
+  const p = v as { type?: unknown; text?: unknown; id?: unknown } | null | undefined;
+  if (p?.type === "text" && typeof p.text === "string" && p.text.trim()) return { type: "text", text: p.text.trim().slice(0, PINNED_MAX) };
+  if ((p?.type === "task" || p?.type === "note") && typeof p.id === "string" && p.id) return { type: p.type, id: p.id };
+  return null;
+}
+
+const lumOf = (hex: string) => {
+  const [r, g, b] = hexToRgb(hex).split(" ").map(Number);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+/** The look of Social Hub over a plain background: the light or dark theme that reads well on it, with solid cards. */
+export function readingLook<S extends { theme: ThemeName; appearance: AppearanceSettings }>(s: S, hex: string): S {
+  const light = lumOf(hex) > 140;
+  // the user's colours may be too dark for a dark background (the light theme already darkens the clear ones)
+  const clear = (h: string | null) => {
+    if (!h || light || lumOf(h) >= 110) return h;
+    const k = (150 - lumOf(h)) / (255 - lumOf(h));
+    return `#${hexToRgb(h).split(" ").map((v) => Math.round(Number(v) + (255 - Number(v)) * k).toString(16).padStart(2, "0")).join("")}`;
+  };
+  return {
+    ...s,
+    theme: light ? "light" : "carbon",
+    appearance: { ...s.appearance, background: "solid", card: "solid", textHex: null, brightness: 0, grid: false, noise: false, accentHex: clear(s.appearance.accentHex), accent2Hex: clear(s.appearance.accent2Hex) },
+  };
+}
+/** The background itself, and cards a step apart from it. */
+export function readingSurfaces(hex: string): Record<"--bg" | "--bg-2", string> {
+  const bg = hexToRgb(hex).split(" ").map(Number);
+  const to = lumOf(hex) > 140 ? [15, 23, 42, 0.035] : [255, 255, 255, 0.085];
+  return { "--bg": bg.join(" "), "--bg-2": bg.map((v, i) => Math.round(v + (to[i] - v) * to[3])).join(" ") };
 }
 
 export function normalizeMonthly(m: Partial<MonthlySettings> | undefined | null): MonthlySettings {

@@ -30,6 +30,7 @@ import { profileHref } from "@/lib/social/format";
 import { PageTransition } from "@/components/shell/wallpaper-layer";
 import { Skeleton } from "@/components/ui/panel";
 import { Avatar } from "./avatar";
+import { BackgroundButton } from "./background-button";
 import { SocialSetupState } from "./setup-state";
 import { SocialOnboarding } from "./onboarding";
 import { SocialAside } from "./aside";
@@ -250,6 +251,7 @@ function TopBar({ pathname }: { pathname: string }) {
         </div>
       </div>
       <div className="flex items-center gap-1.5">
+        <BackgroundButton />
         <Link
           href="/app/social/explore"
           aria-label="Buscar"

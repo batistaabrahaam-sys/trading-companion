@@ -204,7 +204,7 @@ function Inbox({ selected }: { selected?: string }) {
 export function MessengerView({ id }: { id?: string }) {
   return (
     <div
-      className="glass flex h-[calc(100dvh-15.5rem)] min-h-[440px] overflow-hidden !rounded-3xl p-0 lg:h-[calc(100dvh-8.5rem)]"
+      className="glass no-lift flex h-[calc(100dvh-15.5rem)] min-h-[440px] overflow-hidden !rounded-3xl p-0 lg:h-[calc(100dvh-8.5rem)]"
       data-testid="messenger"
     >
       <aside

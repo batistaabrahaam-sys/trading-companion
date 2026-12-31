@@ -8,6 +8,7 @@ import { useCollection, useNow, ruleOfDay, tasksForDay, isDoneOn, useShowTrading
 import { dayKey, formatCountdown, hourInTz } from "@/lib/time";
 import { useMonthlyProgress } from "@/lib/progress/use-monthly";
 import { PIN_META, monthLabel, nextTaskPin } from "@/lib/progress/pins";
+import { PinnedChip } from "./pinned-chip";
 import { PinBadge } from "@/components/ui/pin-badge";
 import { rankSessions } from "@/lib/widgets/snapshot";
 import { ProgressRing } from "@/components/ui/progress-ring";
@@ -59,12 +60,12 @@ export function DashboardTopbar() {
     : "";
   return (
     <div className="mb-6 flex items-center gap-3">
-      <div className="glass flex h-11 items-center gap-2.5 !rounded-2xl px-4 text-sm">
+      <div className="glass flex h-11 shrink-0 items-center gap-2.5 !rounded-2xl px-4 text-sm">
         <CalendarDays className="size-4 text-accent" />
         <span className="first-letter:uppercase">{date || " "}</span>
       </div>
       {top && top.st.kind !== "none" && (
-        <Link href="/app/sessions" className="glass hidden h-11 items-center gap-2.5 !rounded-2xl px-4 text-sm hover:border-white/15 sm:flex">
+        <Link href="/app/sessions" className="glass hidden h-11 shrink-0 items-center gap-2.5 !rounded-2xl px-4 text-sm hover:border-white/15 sm:flex">
           <span className="size-2 rounded-full pulse-dot" style={{ background: `rgb(${ACCENT_RGB[top.s.color]})` }} />
           <span className="font-medium">{top.s.name}</span>
           <span className="font-mono text-xs text-muted tabular-nums">
@@ -72,6 +73,7 @@ export function DashboardTopbar() {
           </span>
         </Link>
       )}
+      <PinnedChip />
       <div className="ml-auto hidden items-center gap-2.5 lg:flex">
         <IgluButton />
         <ProfileMenu />

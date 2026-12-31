@@ -352,6 +352,9 @@ export type WidgetId =
   | "habits"
   | "activity";
 
+/** A text of its own, or a task or note of the user. */
+export type Pinned = { type: "text"; text: string } | { type: "task" | "note"; id: ID };
+
 export interface Settings {
   displayName: string;
   timezone: string;
@@ -380,8 +383,10 @@ export interface Settings {
   pet: PetSettings;
   /** false hides every trading page, widget and figure (see lib/trading-mode.ts) */
   showTrading: boolean;
-  /** the user wants to appear in "Personas cerca" once it exists; no location is collected yet */
-  shareLocation: boolean;
+  /** what the user wants to keep in sight at the top of Inicio; null = nothing */
+  pinned: Pinned | null;
+  /** plain background of Social Hub "#rrggbb", to read the posts better; null = the wallpaper of the app */
+  socialBg: string | null;
   /** id of the last "Novedades" card the user closed (synced, so it shows once) */
   seenUpdate: string;
   /** Backgrounds, cards and colors */

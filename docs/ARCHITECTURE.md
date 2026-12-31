@@ -125,10 +125,11 @@ esqueletos, nunca datos distintos a los del cliente. Fechas/horas "ahora" sólo 
 - `navTree`, `navItems` y `dock` (`src/lib/nav.ts`) dan el menú de cada modo. «Revisión semanal» se queda: trata de hábitos.
 - `TradingGate` explica por qué no está una página de trading abierta desde un enlace antiguo.
 
-## Personas cerca (en desarrollo)
+## Nota fijada y fondo de Social Hub
 
-`/app/nearby` sólo guarda la elección del usuario en `settings.shareLocation` (apagada por defecto). No pide,
-guarda ni envía la ubicación. Al desarrollarla: pedir permiso de nuevo, guardar sólo una zona aproximada y borrarla al apagar.
+`settings.pinned` es lo que se ve junto al reloj de Inicio: un texto propio, o una tarea o nota por su id (si se borra,
+la tarjeta vuelve a ser el «+»). `settings.socialBg` es el color liso de Social Hub: `ThemeSync` aplica el tema claro u
+oscuro que le toca mientras se está en `/app/social`, y al salir vuelve el del usuario.
 
 ## Mascota (Mi pingüino)
 

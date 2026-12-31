@@ -1,7 +1,6 @@
 import {
   Home,
   LineChart,
-  MapPin,
   CalendarRange,
   Clock3,
   CalendarCheck2,
@@ -58,7 +57,6 @@ export const NAV_TREE: NavEntry[] = [
   { href: "/app/progress", label: "Mi progreso", short: "Progreso", icon: Trophy, hint: "Progreso mensual, pines e historial" },
   { href: "/app/pet", label: "Mi pingüino", short: "Pingüino", icon: Bird, hint: "Tu mascota crece con lo que haces" },
   { href: "/app/social", label: "Social Hub", short: "Social", icon: UsersRound, hint: "Feed, Moments, mensajes y comunidades" },
-  { href: "/app/nearby", label: "Personas cerca", short: "Cerca", icon: MapPin, hint: "En desarrollo: gente de tu zona con la app" },
   {
     id: "trading",
     label: "Mi trading",

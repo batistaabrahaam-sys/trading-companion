@@ -51,7 +51,8 @@ function Pad({ board, back }: { board: StationBoard; back: string }) {
     full.current = false;
     const old = cur.pad ?? newPad();
     const day = dayKey(new Date(), s.settings.timezone);
-    const from = addDaysKey(day, -14);
+    // the points look at two weeks; an event can last three months
+    const from = addDaysKey(day, -100);
     const days: PadContent["days"] = Object.fromEntries(Object.entries(old.days).filter(([d]) => d >= from));
     days[day] = [days[day]?.[0] ?? padLetters(old.text), padLetters(text)];
     known.current = text;

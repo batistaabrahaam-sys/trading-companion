@@ -101,3 +101,20 @@ export function stationPoints(boards: StationBoard[], folders: StationFolder[], 
   const habit = Math.min(10, days) * 3;
   return { total: Math.min(100, Math.round(content + order + habit)), content: Math.round(content), order, habit, days, boards: real, folders: used.size };
 }
+
+/**
+ * Days between two dates with something new: 75 letters, or a picture, link, video or drawing. It is what the events of
+ * Station count; the database counts it the same way (admin_int.station_count, migration 0027).
+ */
+export function stationDays(boards: StationBoard[], from: ISODate, to: ISODate): number {
+  const byDay = new Map<ISODate, number>();
+  const add = (day: ISODate, letters: number) => day >= from && day <= to && byDay.set(day, (byDay.get(day) ?? 0) + letters);
+  for (const b of boards) {
+    for (const i of b.items) {
+      if (i.t === "note" || i.t === "text") add(i.at, [...i.text.replace(/\s+/g, " ").trim()].length);
+      else if (i.t === "image" || i.t === "video" || i.t === "link" || (i.t === "pen" && i.d.length >= 120)) add(i.at, 75);
+    }
+    for (const [day, [start, end]] of Object.entries(b.pad?.days ?? {})) add(day, Math.max(0, end - start));
+  }
+  return [...byDay.values()].filter((n) => n >= 75).length;
+}

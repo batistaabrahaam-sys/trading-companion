@@ -316,6 +316,35 @@ body {
       0 0 0 1px rgb(var(--accent) / calc(0.12 * var(--glow-k)));
   }
 }
+/* Every card of a page floats up under the pointer. It uses `translate`, so it adds to the transform an animation or a
+   drag may have. Not what is fixed in place, nor a card inside another one; .no-lift leaves one out. */
+@media (hover: hover) {
+  [data-hover="true"] #main .glass:not(.glass .glass, button, label, p, .absolute, .fixed, .sticky, .glass-strong, .glass-floating, .no-lift) {
+    transition:
+      translate 0.4s var(--ease-glass),
+      box-shadow 0.4s var(--ease-glass),
+      border-color 0.4s var(--ease-glass);
+  }
+  [data-hover="true"] #main .glass:not(.glass .glass, button, label, p, .absolute, .fixed, .sticky, .glass-strong, .glass-floating, .no-lift):hover {
+    transform: none;
+    translate: 0 calc(-5px * var(--motion-k));
+    border-color: rgb(var(--accent) / 0.38);
+    box-shadow:
+      inset 0 1px 0 0 rgb(var(--glass-tint) / calc(0.14 * var(--refl-k))),
+      0 26px 44px -20px rgb(var(--shadow-rgb) / calc(var(--shadow-a) * max(var(--shadow-k), 0.6))),
+      0 0 34px -10px rgb(var(--accent) / calc(0.5 * max(var(--glow-k), 0.5)));
+  }
+  [data-hover="true"] #main :is(a, button).glass-inset {
+    transition:
+      translate 0.35s var(--ease-glass),
+      background-color 0.35s var(--ease-glass),
+      border-color 0.35s var(--ease-glass);
+  }
+  [data-hover="true"] #main :is(a, button).glass-inset:not(:disabled):hover {
+    translate: 0 calc(-3px * var(--motion-k));
+    border-color: rgb(var(--accent) / 0.38);
+  }
+}
 :is(a, button).glass:active,
 .glass-lift:active {
   transform: translateY(0) scale(0.985);

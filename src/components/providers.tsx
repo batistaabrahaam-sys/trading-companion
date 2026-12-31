@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { MotionConfig } from "framer-motion";
 import { Toaster } from "sonner";
 import { useAppStore } from "@/lib/store";
 import { hydrateStore, useHydrated } from "@/lib/store/hooks";
 import { useChat } from "@/lib/ai/chat";
-import { applyLook, themeMode } from "@/lib/appearance";
+import { applyLook, readingLook, readingSurfaces, themeMode } from "@/lib/appearance";
+import { isSocialPath } from "@/lib/social/nav";
 import { useUserWallpaper } from "@/lib/wallpaper-store";
 import { publishWallpaper } from "@/lib/wallpaper-url";
 import { PerformanceManager } from "@/components/perf-manager";
@@ -21,15 +23,19 @@ function ThemeSync() {
   const reduceMotion = useAppStore((s) => s.settings.reduceMotion);
   const appearance = useAppStore((s) => s.settings.appearance);
   const photo = useUserWallpaper();
+  const path = usePathname();
+  const plain = useAppStore((s) => (isSocialPath(path) ? s.settings.socialBg : null));
   useEffect(() => {
     if (!hydrated) return;
     const d = document.documentElement;
-    const url = applyLook(d, { theme, accent, reduceMotion, appearance }, photo.url);
+    const look = { theme, accent, reduceMotion, appearance };
+    const url = applyLook(d, plain ? readingLook(look, plain) : look, photo.url);
+    if (plain) for (const [k, v] of Object.entries(readingSurfaces(plain))) d.style.setProperty(k, v);
     publishWallpaper(url);
     // browser chrome (mobile address bar, PWA title bar) follows the mode
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", `rgb(${getComputedStyle(d).getPropertyValue("--bg").trim().replace(/ +/g, ",")})`);
-  }, [hydrated, theme, accent, reduceMotion, appearance, photo.url]);
+  }, [hydrated, theme, accent, reduceMotion, appearance, photo.url, plain]);
   return null;
 }
 
