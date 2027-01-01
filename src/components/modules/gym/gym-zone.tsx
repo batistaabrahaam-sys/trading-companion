@@ -18,7 +18,7 @@ import { ensureProfile, deleteGoal, markGoal, updateProfile, GYM_PROFILE_ID } fr
 import { cardioSummary, entryName } from "@/lib/gym/catalog";
 import type { GymGoal, GymProfile, GymWorkout, ISODate } from "@/types/domain";
 import { PinBadge } from "@/components/ui/pin-badge";
-import { PIN_META, monthEnd, monthLabel } from "@/lib/progress/pins";
+import { PIN_META, monthEnd, monthLabel, monthOf } from "@/lib/progress/pins";
 import { dayKey, formatDayKey } from "@/lib/time";
 import { MuscleMap } from "./muscle-map";
 import { WeeklyActivityChart } from "./gym-charts";
@@ -201,6 +201,19 @@ function Dashboard({
   const pinColor = mp.pin ? PIN_META[mp.pin].color : "var(--emerald)";
   const month = monthLabel(mp.month, { year: false });
   const name = profile?.username || "Atleta";
+  // the panel starts from zero every month; the level, the XP and the achievements stay
+  const ms = useMemo(
+    () =>
+      computeStats(
+        workouts.filter((w) => monthOf(w.date) === mp.month),
+        [],
+        today,
+        weekStartsOn,
+        tz,
+      ),
+    [workouts, mp.month, today, weekStartsOn, tz],
+  );
+  const worked = useMemo(() => ms.muscles.map((m) => ({ ...m, setsRecent: m.sets })), [ms]);
   const recentUnlocked = stats.achievements.filter((a) => a.unlocked).slice(-4).reverse();
   const exerciseNames = [...stats.exerciseHistory.values()].map((h) => h.name);
   const sortedGoals = [...goals].sort((a, b) => Number(!!a.achievedAt) - Number(!!b.achievedAt) || b.createdAt.localeCompare(a.createdAt));
@@ -234,17 +247,17 @@ function Dashboard({
                 </div>
                 <p className="mt-1.5 text-[11px] text-muted">
                   {stats.xp} XP en total · {mp.xp} XP este mes
-                  {mp.next ? ` · ${Math.max(0, mp.next.xp - mp.xp)} XP para ${PIN_META[mp.next.id].name}` : " · Pin máximo del mes"}
+                  {mp.next ? (mp.next.xp > mp.xp ? ` · ${mp.next.xp - mp.xp} XP para ${PIN_META[mp.next.id].name}` : ` · Completa los retos para ${PIN_META[mp.next.id].name}`) : " · Pin máximo del mes"}
                 </p>
               </div>
             </div>
           </div>
           <div className="flex flex-col items-center gap-3">
             <div className="grid grid-cols-4 gap-2 sm:gap-6">
-              <Ring value={stats.thisWeek / weekTarget} label="Esta semana" big={`${stats.thisWeek}/${weekTarget}`} />
+              <Ring value={ms.thisWeek / weekTarget} label="Esta semana" big={`${ms.thisWeek}/${weekTarget}`} />
               <Ring value={mp.workouts / monthTarget} label="Este mes" big={`${mp.workouts}/${monthTarget}`} color="rgb(var(--accent))" />
-              <Ring value={(stats.techniqueRecent ?? 0) / 5} label="Técnica reciente" big={stats.techniqueRecent != null ? stats.techniqueRecent.toFixed(1) : "—"} color="rgb(var(--cyan))" />
-              <Ring value={Math.min(1, stats.weekStreak / 4)} label="Semanas seguidas" big={String(stats.weekStreak)} color="rgb(246 196 70)" />
+              <Ring value={(ms.techniqueRecent ?? 0) / 5} label="Técnica del mes" big={ms.techniqueRecent != null ? ms.techniqueRecent.toFixed(1) : "—"} color="rgb(var(--cyan))" />
+              <Ring value={Math.min(1, ms.weekStreak / 4)} label="Semanas seguidas" big={String(ms.weekStreak)} color="rgb(246 196 70)" />
             </div>
             <div className="flex flex-wrap justify-center gap-2">
               <Button size="sm" variant="glass" onClick={() => setTargetOpen(true)} data-testid="gym-target">
@@ -263,27 +276,27 @@ function Dashboard({
       <WaterCard today={today} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile icon={<Dumbbell />} label="Entrenamientos" value={stats.workouts} />
-        <Tile icon={<ClipboardList />} label="Series registradas" value={stats.sets} />
-        <Tile icon={<Activity />} label="Repeticiones" value={stats.reps} />
-        <Tile icon={<HeartPulse />} label="Mejoras con buena técnica" value={stats.improvements} />
+        <Tile icon={<Dumbbell />} label={`Entrenamientos de ${month}`} value={mp.workouts} />
+        <Tile icon={<ClipboardList />} label="Series registradas" value={ms.sets} />
+        <Tile icon={<Activity />} label="Repeticiones" value={ms.reps} />
+        <Tile icon={<HeartPulse />} label="Mejoras con buena técnica" value={mp.improvements} />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
         {/* last workout */}
         <GlassPanel>
           <PanelHeader title="Último entrenamiento" icon={<CalendarDays />} />
-          {stats.lastWorkout ? (
+          {ms.lastWorkout ? (
             <div className="space-y-3">
               <div>
-                <p className="font-display text-lg font-semibold">{stats.lastWorkout.title}</p>
+                <p className="font-display text-lg font-semibold">{ms.lastWorkout.title}</p>
                 <p className="text-xs text-muted">
-                  {stats.lastWorkout.date}
-                  {stats.lastWorkout.durationMin ? ` · ${stats.lastWorkout.durationMin} min` : ""} · {stats.lastWorkout.exercises.length} ejercicios
+                  {ms.lastWorkout.date}
+                  {ms.lastWorkout.durationMin ? ` · ${ms.lastWorkout.durationMin} min` : ""} · {ms.lastWorkout.exercises.length} ejercicios
                 </p>
               </div>
               <ul className="space-y-1.5">
-                {stats.lastWorkout.exercises.slice(0, 5).map((e) => (
+                {ms.lastWorkout.exercises.slice(0, 5).map((e) => (
                   <li key={e.id} className="flex items-center justify-between gap-2 text-[13px]">
                     <span className="truncate">{entryName(e)}</span>
                     <span className="shrink-0 text-xs text-muted tabular-nums">
@@ -302,14 +315,14 @@ function Dashboard({
                 ))}
               </ul>
               <div className="flex flex-wrap gap-2">
-                <ShareWorkoutButton workout={stats.lastWorkout} variant="glass" />
-                <Button size="sm" variant="glass" onClick={() => onLog({ template: stats.lastWorkout! })}>
+                <ShareWorkoutButton workout={ms.lastWorkout} variant="glass" />
+                <Button size="sm" variant="glass" onClick={() => onLog({ template: ms.lastWorkout! })}>
                   <Repeat2 /> Repetir rutina
                 </Button>
               </div>
             </div>
           ) : (
-            <EmptyState compact icon={<Dumbbell />} title="Aún no hay entrenamientos" description="Registra tu primer entrenamiento para empezar a ganar XP." action={<Button size="sm" variant="primary" onClick={() => onLog({})}>Registrar</Button>} />
+            <EmptyState compact icon={<Dumbbell />} title={`Aún no entrenaste en ${month}`} description="Registra el primero del mes para ganar XP y tu pin." action={<Button size="sm" variant="primary" onClick={() => onLog({})}>Registrar</Button>} />
           )}
         </GlassPanel>
 
@@ -317,7 +330,7 @@ function Dashboard({
         <GlassPanel>
           <PanelHeader
             title="Grupos trabajados"
-            subtitle="Últimos 14 días"
+            subtitle={`En ${month}`}
             icon={<Flame />}
             action={
               <Button size="sm" variant="ghost" onClick={() => onTab("muscles")}>
@@ -325,9 +338,9 @@ function Dashboard({
               </Button>
             }
           />
-          <MuscleMap muscles={stats.muscles} compact />
+          <MuscleMap muscles={worked} compact period={month} />
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {stats.muscles
+            {worked
               .filter((m) => m.setsRecent > 0)
               .map((m) => (
                 <span key={m.id} className="rounded-full border border-[rgb(var(--emerald)/0.3)] bg-[rgb(var(--emerald)/0.08)] px-2 py-0.5 text-[11px]">

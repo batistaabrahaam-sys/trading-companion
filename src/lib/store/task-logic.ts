@@ -150,7 +150,15 @@ export function taskState(t: Task, day: ISODate, ws: WeekStart): TaskState {
 
 export const TASK_STATE_LABEL: Record<TaskState, string> = { progress: "En progreso", done: "Hecho", suspended: "Suspendido" };
 
-/** Tasks relevant for a day: due/undated open one-offs + today's recurring + done today. Suspended tasks are left out. */
+/**
+ * The only month ("YYYY-MM") a one-off task belongs to: the one it was done in or, while pending, the one it
+ * is due in (the one it was created in when it has no date). Every month starts clean.
+ */
+export function taskMonth(t: Task, tz: string) {
+  return (t.completedAt ? dayKey(new Date(t.completedAt), tz) : (t.dueDate ?? createdDay(t, tz))).slice(0, 7);
+}
+
+/** Tasks relevant for a day: due/undated open one-offs of its month + today's recurring + done today. Suspended tasks are left out. */
 export function tasksForDay(tasks: Task[], day: ISODate, tz: string, ws: WeekStart) {
   return tasks.filter((t) => {
     if (isSuspended(t)) return false;
@@ -165,7 +173,7 @@ export function tasksForDay(tasks: Task[], day: ISODate, tz: string, ws: WeekSta
     }
     if (isRecurring(t)) return occursOn(t, day, ws, tz);
     if (t.completedAt) return dayKey(new Date(t.completedAt), tz) === day;
-    return !t.dueDate || t.dueDate <= day;
+    return taskMonth(t, tz) === day.slice(0, 7) && (!t.dueDate || t.dueDate <= day);
   });
 }
 

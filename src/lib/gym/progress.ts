@@ -142,6 +142,8 @@ export function computeStats(workoutsIn: GymWorkout[], goals: GymGoal[], today: 
   const best = new Map<string, number>();
   const history: GymStats["exerciseHistory"] = new Map();
   const weekCount = new Map<ISODate, number>();
+  /** days trained in each week, in order */
+  const weekDays = new Map<ISODate, ISODate[]>();
   let exercises = 0,
     sets = 0,
     reps = 0,
@@ -163,7 +165,10 @@ export function computeStats(workoutsIn: GymWorkout[], goals: GymGoal[], today: 
     const trained = w.durationMin != null || w.exercises.some(hasData);
     if (trained && n <= MAX_COUNTED_WORKOUTS_PER_DAY) events.push({ date: w.date, label: "Entrenamiento completado", xp: XP.workout, kind: "workout" });
     const wk = weekStart(w.date, weekStartsOn);
-    if (trained) weekCount.set(wk, (weekCount.get(wk) ?? 0) + 1);
+    if (trained) {
+      weekCount.set(wk, (weekCount.get(wk) ?? 0) + 1);
+      weekDays.set(wk, [...(weekDays.get(wk) ?? []), w.date]);
+    }
     if (w.notes.trim()) withNotes++;
     w.exercises.forEach((e, i) => {
       if (e.muscle === "cardio") {
@@ -218,8 +223,9 @@ export function computeStats(workoutsIn: GymWorkout[], goals: GymGoal[], today: 
     const c = weekCount.get(wk)!;
     if (c >= 2) {
       consistentWeeks++;
-      events.push({ date: addDays(wk, 6) > today ? today : addDays(wk, 6), label: "Semana constante (2+ entrenamientos)", xp: XP.consistentWeek, kind: "week" });
-      if (c >= 3) events.push({ date: addDays(wk, 6) > today ? today : addDays(wk, 6), label: "Semana sólida (3+ entrenamientos)", xp: XP.strongWeek, kind: "week" });
+      // on the day it was reached: a week across two months gives its XP to the month that earned it
+      events.push({ date: weekDays.get(wk)![1], label: "Semana constante (2+ entrenamientos)", xp: XP.consistentWeek, kind: "week" });
+      if (c >= 3) events.push({ date: weekDays.get(wk)![2], label: "Semana sólida (3+ entrenamientos)", xp: XP.strongWeek, kind: "week" });
       run = prevWk && daysBetween(prevWk, wk) === 7 ? run + 1 : 1;
       prevWk = wk;
       bestWeekStreak = Math.max(bestWeekStreak, run);

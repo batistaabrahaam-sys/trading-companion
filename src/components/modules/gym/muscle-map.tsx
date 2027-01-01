@@ -125,7 +125,7 @@ function Figure({
           const active = st.setsRecent > 0;
           const fill = active ? `rgb(var(--emerald) / ${(0.3 + 0.65 * t).toFixed(2)})` : "rgb(var(--line) / 0.13)";
           const sel = selected === g;
-          const label = `${st.label}: ${st.setsRecent} series en los últimos 14 días`;
+          const label = `${st.label}: ${st.setsRecent} series`;
           return (
             <g
               key={g}
@@ -171,11 +171,13 @@ export function MuscleMap({
   selected,
   onSelect,
   compact,
+  period = "14 días",
 }: {
   muscles: MuscleStat[];
   selected?: MuscleGroup | null;
   onSelect?: (g: MuscleGroup) => void;
   compact?: boolean;
+  period?: string;
 }) {
   const stats = new Map(muscles.map((m) => [m.id, m]));
   const max = Math.max(0, ...muscles.map((m) => m.setsRecent));
@@ -188,7 +190,7 @@ export function MuscleMap({
       <div className="mt-2 flex items-center justify-center gap-2 text-[10px] text-muted" aria-hidden>
         <span>Menos</span>
         <span className="h-1.5 w-24 rounded-full bg-gradient-to-r from-[rgb(var(--emerald)/0.3)] to-[rgb(var(--emerald)/0.95)]" />
-        <span>Más series (14 días)</span>
+        <span>Más series ({period})</span>
       </div>
     </div>
   );

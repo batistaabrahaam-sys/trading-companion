@@ -5,10 +5,10 @@ import { CalendarDays, CalendarPlus, Plus, Repeat } from "lucide-react";
 import { toast } from "sonner";
 import { allow } from "@/lib/iglu/membership";
 import { useAppStore } from "@/lib/store";
-import { createdDay, isRecurring, isSuspended, useCollection, useShowTrading } from "@/lib/store/hooks";
+import { isRecurring, isSuspended, taskMonth, useCollection, useShowTrading } from "@/lib/store/hooks";
 import { buildCalendar, type DayItem } from "@/lib/calendar/day-items";
 import { monthEnd, monthLabel, monthOf, monthStart, type MonthKey } from "@/lib/progress/pins";
-import { addDaysKey, dayKey, formatDayKey } from "@/lib/time";
+import { addDaysKey, formatDayKey } from "@/lib/time";
 import type { ISODate, Task } from "@/types/domain";
 import { KIND } from "@/components/modules/calendar/calendar-view";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,7 @@ const daysOf = (m: MonthKey): ISODate[] => Array.from({ length: Number(monthEnd(
  * A one-off task is in a single month, the same one that counts it in the score: where it was done
  * or, while pending, where it is due. Done in another month than its due date, the due date gives way.
  */
-const inOneMonth = (t: Task, tz: string): Task => (t.dueDate && t.completedAt && monthOf(dayKey(new Date(t.completedAt), tz)) !== monthOf(t.dueDate) ? { ...t, dueDate: null } : t);
+const inOneMonth = (t: Task, tz: string): Task => (t.dueDate && t.completedAt && taskMonth(t, tz) !== monthOf(t.dueDate) ? { ...t, dueDate: null } : t);
 
 /** Everything of a month, by day: what was done in a past one, what is planned in a coming one. */
 export function MonthAgenda({ month, today }: { month: MonthKey; today: ISODate }) {
@@ -57,7 +57,7 @@ export function MonthAgenda({ month, today }: { month: MonthKey; today: ISODate 
     return {
       days: keys.map((day) => ({ day, items: map.get(day)!.filter((i) => !i.minor) })).filter((d) => d.items.length),
       repeated,
-      undated: tasks.filter((t) => !isRecurring(t) && !isSuspended(t) && !t.dueDate && !t.completedAt && monthOf(createdDay(t, tz)) === month),
+      undated: tasks.filter((t) => !isRecurring(t) && !isSuspended(t) && !t.dueDate && !t.completedAt && taskMonth(t, tz) === month),
     };
   }, [tasks, goals, notes, reminders, workouts, recaps, trading, traded, tz, weekStartsOn, month, past]);
 

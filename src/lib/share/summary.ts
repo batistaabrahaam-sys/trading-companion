@@ -39,7 +39,8 @@ export interface GymShare {
   minutes: number;
   sets: number;
   reps: number;
-  weekStreak: number;
+  /** weeks of the month with 2+ workouts */
+  strongWeeks: number;
   level: number;
   xpMonth: number;
   pin: PinTier | null;
@@ -126,7 +127,7 @@ export function buildGymShare(month: MonthResult, input: ShareInput): GymShare |
     minutes: trained.reduce((a, w) => a + (w.durationMin ?? 0), 0),
     sets,
     reps,
-    weekStreak: stats.weekStreak,
+    strongWeeks: gm?.consistentWeeks ?? 0,
     level: stats.level.level,
     xpMonth: gm?.xp ?? 0,
     pin: gm?.pin ?? null,

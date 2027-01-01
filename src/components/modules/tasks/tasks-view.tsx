@@ -2,12 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarClock, History, ListChecks, Minus, Pause, Pencil, Plus, Repeat, Search, StickyNote, Trash2 } from "lucide-react";
+import { CalendarClock, ChevronLeft, ChevronRight, CornerUpRight, History, ListChecks, Minus, Pause, Pencil, Plus, Repeat, Search, StickyNote, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { allow } from "@/lib/iglu/membership";
 import { useAppStore } from "@/lib/store";
-import { useCollection, useHydrated, useToday, tasksForDay, sortTasks, isDoneOn, isRecurring, occursOn, isSuspended, taskState, TASK_STATE_LABEL, countOn, targetOf, isCounter, isWeekly, weekApplies, preferredDay } from "@/lib/store/hooks";
+import { useCollection, useHydrated, useToday, tasksForDay, sortTasks, isDoneOn, isRecurring, occursOn, isSuspended, taskState, TASK_STATE_LABEL, countOn, targetOf, isCounter, isWeekly, weekApplies, preferredDay, taskMonth } from "@/lib/store/hooks";
 import { dayKey, formatDayKey, weekKeys, WEEKDAYS_SHORT } from "@/lib/time";
+import { addMonths, monthLabel, monthOf } from "@/lib/progress/pins";
 import { matches } from "@/lib/text";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
@@ -48,6 +49,8 @@ export function TasksView() {
   const [state, setState] = useState<TaskState | "all">("all");
   const [editing, setEditing] = useState<Task | null>(null);
   const [creating, setCreating] = useState(false);
+  // month of «Todas» and «Historial»; null = the current one
+  const [picked, setPicked] = useState<string | null>(null);
 
   const categories = useMemo(() => Array.from(new Set(tasks.map((t) => t.category))).sort(), [tasks]);
   const filter = (list: Task[], day = today ?? "") =>
@@ -74,6 +77,39 @@ export function TasksView() {
   }, [tasks, tz]);
 
   if (!hydrated || !today) return <PageSkeleton />;
+
+  const now = monthOf(today);
+  const month = picked ?? now;
+  const open = (t: Task) => !isRecurring(t) && !isSuspended(t) && !t.completedAt;
+  // every month keeps its own tasks; the ones that repeat are of the month that is running
+  const ofMonth = tasks.filter((t) => (isRecurring(t) ? month === now : taskMonth(t, tz) === month));
+  const left = tasks.filter((t) => open(t) && taskMonth(t, tz) < now);
+  const leftHere = month < now ? left.filter((t) => taskMonth(t, tz) === month) : [];
+  const monthHistory = history.filter(([d]) => monthOf(d) === month);
+  const bring = () => {
+    for (const t of leftHere) update("tasks", t.id, { dueDate: today });
+    toast.success(`${leftHere.length === 1 ? "1 tarea pasada" : `${leftHere.length} tareas pasadas`} a ${monthLabel(now, { year: false })}`, {
+      action: { label: "Deshacer", onClick: () => leftHere.forEach((t) => update("tasks", t.id, { dueDate: t.dueDate })) },
+    });
+    setPicked(null);
+  };
+
+  const monthNav = (
+    <div className="mb-3 flex flex-wrap items-center gap-2" data-testid="tasks-month">
+      <Button size="icon-sm" variant="ghost" aria-label="Mes anterior" onClick={() => setPicked(addMonths(month, -1))}>
+        <ChevronLeft />
+      </Button>
+      <h2 className="min-w-32 text-center font-display font-semibold first-letter:uppercase">{monthLabel(month)}</h2>
+      <Button size="icon-sm" variant="ghost" aria-label="Mes siguiente" disabled={month >= addMonths(now, 12)} onClick={() => setPicked(addMonths(month, 1))}>
+        <ChevronRight />
+      </Button>
+      {tab === "all" && leftHere.length > 0 && (
+        <Button size="sm" className="ml-auto" onClick={bring}>
+          <CornerUpRight /> Pasar {leftHere.length === 1 ? "la pendiente" : `las ${leftHere.length} pendientes`} a {monthLabel(now, { year: false })}
+        </Button>
+      )}
+    </div>
+  );
 
   const save = (d: TaskDraft) => {
     if (editing) {
@@ -170,7 +206,7 @@ export function TasksView() {
   // Paused tasks that would be due today stay visible (dimmed, last) so they can be resumed.
   const pausedToday = filter(tasks.filter((t) => isSuspended(t) && tasksForDay([{ ...t, status: "active" }], today, tz, weekStartsOn).length > 0));
   // done once per week: weekly habits and one-off tasks of the week
-  const weekly = filter(tasks.filter((t) => !isSuspended(t) && (isRecurring(t) ? isWeekly(t) && weekApplies(t, today, weekStartsOn, tz) : t.scope === "weekly")));
+  const weekly = filter(tasks.filter((t) => !isSuspended(t) && (isRecurring(t) ? isWeekly(t) && weekApplies(t, today, weekStartsOn, tz) : t.scope === "weekly" && taskMonth(t, tz) === now)));
 
   return (
     <div>
@@ -187,7 +223,10 @@ export function TasksView() {
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <Segmented<Tab>
           value={tab}
-          onChange={setTab}
+          onChange={(t) => {
+            setTab(t);
+            setPicked(null);
+          }}
           options={[
             { value: "today", label: "Hoy" },
             { value: "week", label: "Semana" },
@@ -222,6 +261,22 @@ export function TasksView() {
           </Select>
         </div>
       </div>
+
+      {left.length > 0 && month === now && (
+        <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted" data-testid="left-behind">
+          {left.length === 1 ? "1 tarea quedó" : `${left.length} tareas quedaron`} sin terminar en meses anteriores.
+          <button
+            type="button"
+            className="font-medium text-accent hover:underline"
+            onClick={() => {
+              setPicked(left.map((t) => taskMonth(t, tz)).sort().at(-1)!);
+              setTab("all");
+            }}
+          >
+            Ver
+          </button>
+        </p>
+      )}
 
       {tab === "today" && (
         <GlassPanel>
@@ -290,17 +345,19 @@ export function TasksView() {
 
       {tab === "all" && (
         <GlassPanel>
-          {list_(sortTasks(filter(tasks), today, weekStartsOn), today)}
+          {monthNav}
+          {list_(sortTasks(filter(ofMonth), today, weekStartsOn), today)}
         </GlassPanel>
       )}
 
       {tab === "history" && (
         <GlassPanel>
-          {!history.length ? (
-            <EmptyState compact icon={<History />} title="Aún no has completado tareas" />
+          {monthNav}
+          {!monthHistory.length ? (
+            <EmptyState compact icon={<History />} title={`Sin tareas completadas en ${monthLabel(month, { year: false })}`} />
           ) : (
             <ol className="space-y-5">
-              {history.map(([d, list]) => {
+              {monthHistory.map(([d, list]) => {
                 const f = filter(list);
                 if (!f.length) return null;
                 return (

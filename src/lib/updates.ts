@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2027-01-01";
+export const CURRENT_UPDATE = "2027-01-01b";
 
 export interface UpdateItem {
   /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
@@ -16,6 +16,15 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    release: "2027-01-01b",
+    title: "Cada mes empieza de cero",
+    body: "Tareas, Inicio, Mi progreso y el panel de Gym Zone muestran solo el mes en curso, y cada mes ganas sus pines. Lo que hiciste antes queda guardado en su mes: en Tareas, abre «Todas» o «Historial» y cambia de mes con las flechas. Si te quedó algo pendiente, pásalo al mes actual con un toque. Tu nivel, tu XP y tus logros de Gym Zone no se pierden.",
+    image: "/updates/month.webp",
+    alt: "Panel de Gym Zone en enero, con el pin y los contadores del mes a cero y el nivel guardado",
+    href: "/app/tasks",
+    cta: "Ver mis tareas",
+  },
   {
     release: "2027-01-01",
     title: "Tus sesiones y tu estado mental",

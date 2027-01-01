@@ -1,6 +1,6 @@
 import type { Book, DailyGoal, GymWorkout, ISODate, MonthlySettings, ProgressArea, Recap, Task, TradingLog, TradingSession } from "@/types/domain";
-import { dayKey, weekdayOfKey } from "@/lib/time";
-import { createdDay, isDoneOn, isRecurring, isSuspended, occursOn } from "@/lib/store/task-logic";
+import { weekdayOfKey } from "@/lib/time";
+import { createdDay, taskMonth, isDoneOn, isRecurring, isSuspended, occursOn } from "@/lib/store/task-logic";
 import { doneSessions, mentalState, type Mental } from "@/lib/sessions/log";
 import { isTrained } from "@/lib/gym/progress";
 import { PROGRESS_AREAS, gymMonthTarget } from "@/lib/appearance";
@@ -95,18 +95,10 @@ function tasksArea(tasks: Task[], m: MonthKey, days: ISODate[], today: ISODate, 
         total++;
         if (isDoneOn(t, d, weekStartsOn)) done++;
       }
-    } else if (t.completedAt) {
-      if (monthOf(dayKey(new Date(t.completedAt), tz)) === m) {
-        total++;
-        done++;
-      }
-    } else if (t.dueDate) {
-      // pending with a due date: it was owed in the month it was due
-      if (monthOf(t.dueDate) === m && t.dueDate <= today) total++;
-    } else {
-      // pending without a due date: it belongs to the month it was created in and is
-      // never carried to the next one, so months do not mix
-      if (monthOf(createdDay(t, tz)) === m) total++;
+    } else if (taskMonth(t, tz) === m) {
+      // never carried to the next month, so months do not mix; one that is not due yet does not count
+      if (t.completedAt) done++;
+      if (t.completedAt || !t.dueDate || t.dueDate <= today) total++;
     }
   }
   return { done, total, detail: total ? `${done} de ${total} completadas` : "Sin tareas este mes" };

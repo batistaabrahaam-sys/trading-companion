@@ -125,6 +125,14 @@ esqueletos, nunca datos distintos a los del cliente. Fechas/horas "ahora" sólo 
 - `navTree`, `navItems` y `dock` (`src/lib/nav.ts`) dan el menú de cada modo. «Revisión semanal» se queda: trata de hábitos.
 - `TradingGate` explica por qué no está una página de trading abierta desde un enlace antiguo.
 
+## Cada mes empieza de cero
+
+- `taskMonth` (`src/lib/store/task-logic.ts`) da el único mes de una tarea puntual: en el que se hizo o, pendiente, el de
+  su fecha (sin fecha, el de su creación). Lo usan Tareas, Inicio, los widgets y Mi progreso. Nada pasa solo al mes
+  siguiente: desde Tareas se pueden mover las pendientes.
+- El panel de Gym Zone calcula sus cifras solo con los entrenos del mes. Nivel, XP y logros son de siempre. Una semana
+  entre dos meses da su XP al mes en que se logró.
+
 ## Sesiones realizadas y estado mental
 
 - `sessions.log` (0028) guarda por día del mercado si la sesión se hizo y el sentimiento. Nulo hasta la primera marca.

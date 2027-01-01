@@ -660,9 +660,9 @@ export async function drawCard(
         ],
         ["Series", String(g.sets), `${g.reps.toLocaleString("es")} repeticiones`, "#46d39a"],
         [
-          "Racha",
-          String(g.weekStreak),
-          g.weekStreak === 1 ? "semana seguida" : "semanas seguidas",
+          "Semanas",
+          String(g.strongWeeks),
+          "con 2 o más entrenos",
           "#f2c94c",
         ],
         ["Nivel", String(g.level), `${g.xpMonth} XP este mes`, p.ring[0]],
