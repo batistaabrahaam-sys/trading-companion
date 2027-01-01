@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { FIRST_MEDAL, loadMedalReviews, periodLabel, periodOf, reportProgress, useMedals, useStanding } from "@/lib/medals";
+import { FIRST_MEDAL, periodLabel, periodOf, reportProgress, useMedals, useStanding } from "@/lib/medals";
 import { addMonths, monthLabel, type MonthKey } from "@/lib/progress/pins";
 import { useMonthlyProgress } from "@/lib/progress/use-monthly";
-import { canAdmin, useMyRole } from "@/lib/roles";
 import { useToday } from "@/lib/store/hooks";
 import { useSyncStatus } from "@/lib/sync/status";
 import { Button } from "@/components/ui/button";
@@ -100,12 +98,11 @@ export function MedalPanel({ now }: { now: MonthKey }) {
             ))}
             <Cell label="Tu puesto" value={standing?.place ? `${standing.place} de ${standing.of}` : "—"} />
           </dl>
-          {standing && (
+          {standing && !standing.place && left > 0 && (
             <p className="mt-3 text-xs text-muted">
-              {left > 0 ? `Para ganarla necesitas ${standing.need} días distintos con algo nuevo. Llevas ${standing.done}.` : `Ya cumples los ${standing.need} días distintos con algo nuevo.`} Solo cuenta lo que registras en su momento, y el equipo revisa al ganador.
+              Para participar necesitas {standing.need} registros en los dos meses, entre tareas hechas, entrenos, días tradeados y días de lectura. Llevas {standing.done}.
             </p>
           )}
-          <Waiting />
         </div>
       </div>
       {won.length > 0 && (
@@ -122,21 +119,6 @@ export function MedalPanel({ now }: { now: MonthKey }) {
         </ul>
       )}
     </GlassPanel>
-  );
-}
-
-/** Only for the founding team, when a medal waits for them. */
-function Waiting() {
-  const admin = canAdmin(useMyRole());
-  const [wait, setWait] = useState(false);
-  useEffect(() => {
-    if (admin) loadMedalReviews().then((l) => setWait(l.some((r) => r.status === "review")), () => {});
-  }, [admin]);
-  if (!admin || !wait) return null;
-  return (
-    <Button asChild size="sm" variant="primary" className="mt-3">
-      <Link href="/app/admin">Hay una medalla por entregar</Link>
-    </Button>
   );
 }
 

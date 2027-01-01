@@ -142,12 +142,9 @@ esqueletos, nunca datos distintos a los del cliente. Fechas/horas "ahora" sólo 
 ## Medallas
 
 - Cada dos meses (enero-febrero, marzo-abril…) gana el mejor promedio del progreso del mes. `0029_medals.sql`: la app
-  envía el porcentaje (`app_progress_report`) y la base cuenta los registros.
-- Contra trampas (0030): `month_actions` solo cuenta lo anotado en su momento, con tope diario. Para ganar hacen falta 15
-  días distintos con algo nuevo (`medal_min`), contados con el reloj del servidor en `progress_days`.
-- El cron `medals` (13:20 UTC) cierra el periodo al cuarto día del mes siguiente y lo deja en revisión. El equipo fundador
-  lo decide en el panel de administrador (`app_medal_decide`): entregar da la medalla y 7 días de Iglu Member; descartar
-  sube al siguiente. Nadie decide sobre la suya.
+  envía el porcentaje (`app_progress_report`) y la base cuenta los registros reales; hacen falta 20 (`medal_min`).
+- El cron `medals` ejecuta `admin_int.medals_close()` cada día a las 13:20 UTC. Cierra el periodo al cuarto día del mes
+  siguiente, una sola vez, y da la medalla y 7 días de Iglu Member. En empate gana quien hizo más cosas.
 - `src/lib/medals.ts` y `src/components/iglu/medal.tsx`: envío, panel de Mi progreso, aviso y perfil. La imagen sale de
   `scripts/medal.py`.
 

@@ -28,7 +28,7 @@ export const UPDATES: UpdateItem[] = [
   {
     release: "2027-01-01c",
     title: "Llega la Medalla de Penguin",
-    body: "Cada dos meses, quien tenga el mejor promedio de progreso gana una medalla de oro cromado y una semana de Iglu Member. La primera es la de enero y febrero, y se entrega a partir del 4 de marzo. Para ganarla hacen falta 15 días distintos con algo nuevo: solo cuenta lo que registras en su momento, y el equipo revisa al ganador. En Mi progreso ves cómo vas y tu puesto.",
+    body: "Cada dos meses, quien tenga el mejor promedio de progreso gana una medalla de oro cromado y una semana de Iglu Member. La primera es la de enero y febrero, y se entrega el 4 de marzo. Para participar necesitas 20 registros entre tareas hechas, entrenos, días tradeados y días de lectura. En Mi progreso ves cómo vas y tu puesto.",
     image: "/updates/medal.webp",
     alt: "Medalla de oro cromado con el pingüino de Penguin y cinta azul",
     href: "/app/progress",
