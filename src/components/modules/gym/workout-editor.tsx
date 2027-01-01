@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { AlertTriangle, Copy, HeartPulse, Plus, Trash2, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { AlertTriangle, Copy, HeartPulse, Plus, Timer, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -9,27 +9,13 @@ import { Input, Select, Textarea, Field } from "@/components/ui/input";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { CATALOG, ENTRY_GROUPS, INTENSITY_LABEL, MUSCLE_LABEL, TECHNIQUE_LABEL, catalogFind } from "@/lib/gym/catalog";
 import { cleanEntries, newEntryId, saveWorkout } from "@/lib/gym/actions";
+import { MIN_MINUTES, clearLive, minutesOf, patchLive, secondsLeft, useLive, type EntryDraft } from "@/lib/gym/live";
+import { useNow } from "@/lib/store/hooks";
+import { formatDayKey } from "@/lib/time";
 import { bestWeight, exKey, type GymStats } from "@/lib/gym/progress";
 import type { GymExerciseEntry, GymWorkout, ISODate, MuscleGroup } from "@/types/domain";
 
 /* Form values keep raw strings so inputs can be empty while typing. */
-interface SetDraft {
-  reps: string;
-  weight: string;
-}
-interface EntryDraft {
-  id: string;
-  name: string;
-  muscle: MuscleGroup;
-  calisthenics: boolean;
-  sets: SetDraft[];
-  technique: number;
-  notes: string;
-  minutes: string;
-  distance: string;
-  intensity: 1 | 2 | 3 | null;
-}
-
 const toDraft = (e: GymExerciseEntry): EntryDraft => ({
   id: newEntryId(),
   name: e.name,
@@ -60,27 +46,38 @@ const num = (v: string) => {
   return v.trim() && Number.isFinite(n) ? n : NaN;
 };
 
-export type EditorSeed = { workout?: GymWorkout; template?: GymWorkout; date: ISODate } | null;
+/** What a new workout starts with. */
+export const draftsOf = (w?: GymWorkout): EntryDraft[] => (w?.exercises.length ? w.exercises.map(toDraft) : [emptyEntry()]);
+
+/** `workout`: one to edit. Without it, the one that is going on (see lib/gym/live.ts). */
+export type EditorSeed = { workout?: GymWorkout } | null;
 
 export function WorkoutEditor({ seed, onClose, stats }: { seed: EditorSeed; onClose: () => void; stats: GymStats }) {
   return (
     <Dialog open={!!seed} onOpenChange={(o) => !o && onClose()}>
       {seed && (
-        <DialogContent title={seed.workout ? "Editar entrenamiento" : "Registrar entrenamiento"} description="Anota cada ejercicio con sus series. La técnica cuenta más que el peso." className="max-w-2xl">
-          <EditorForm key={seed.workout?.id ?? seed.template?.id ?? "new"} seed={seed} onClose={onClose} stats={stats} />
+        <DialogContent title={seed.workout ? "Editar entrenamiento" : "Registrar entrenamiento"} description={seed.workout ? "Corrige lo que anotaste ese día." : "Anota mientras entrenas. Puedes cerrar y volver: no se pierde nada."} className="max-w-2xl">
+          <EditorForm key={seed.workout?.id ?? "live"} workout={seed.workout} onClose={onClose} stats={stats} />
         </DialogContent>
       )}
     </Dialog>
   );
 }
 
-function EditorForm({ seed, onClose, stats }: { seed: NonNullable<EditorSeed>; onClose: () => void; stats: GymStats }) {
-  const src = seed.workout ?? seed.template;
-  const [date, setDate] = useState<ISODate>(seed.workout?.date ?? seed.date);
-  const [title, setTitle] = useState(src?.title ?? "");
-  const [duration, setDuration] = useState(src?.durationMin != null ? String(src.durationMin) : "");
-  const [notes, setNotes] = useState(seed.workout?.notes ?? "");
-  const [entries, setEntries] = useState<EntryDraft[]>(src?.exercises.length ? src.exercises.map(toDraft) : [emptyEntry()]);
+function EditorForm({ workout, onClose, stats }: { workout?: GymWorkout; onClose: () => void; stats: GymStats }) {
+  const live = useLive();
+  const now = useNow(1000)?.getTime() ?? 0;
+  const [title, setTitle] = useState(workout?.title ?? live?.title ?? "");
+  const [duration, setDuration] = useState(workout ? String(workout.durationMin ?? "") : (live?.duration ?? ""));
+  const [notes, setNotes] = useState(workout?.notes ?? live?.notes ?? "");
+  const [entries, setEntries] = useState<EntryDraft[]>(() => (workout ? draftsOf(workout) : (live?.entries ?? draftsOf())));
+  const date: ISODate | undefined = workout?.date ?? live?.date;
+  const passed = live && now ? minutesOf(live, now) : 0;
+  const wait = workout ? 0 : live && now ? secondsLeft(live, now) : MIN_MINUTES * 60;
+
+  useEffect(() => {
+    if (!workout) patchLive({ title, duration, notes, entries });
+  }, [workout, title, duration, notes, entries]);
 
   const patch = (id: string, p: Partial<EntryDraft>) => setEntries((es) => es.map((e) => (e.id === id ? { ...e, ...p } : e)));
 
@@ -103,19 +100,23 @@ function EditorForm({ seed, onClose, stats }: { seed: NonNullable<EditorSeed>; o
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
+        if (!date || wait > 0) return;
         const exercises = build();
-        const d = num(duration);
+        const typed = num(duration);
+        const d = Number.isNaN(typed) || typed <= 0 ? null : Math.min(600, Math.round(typed));
         saveWorkout(
           {
             date,
             title: title.trim() || defaultTitle(exercises),
             notes,
-            durationMin: Number.isNaN(d) || d <= 0 ? null : Math.min(600, Math.round(d)),
+            // never more than what really passed
+            durationMin: workout ? d : Math.min(600, passed, d ?? passed),
             exercises,
           },
-          seed.workout?.id,
+          workout?.id,
         );
-        toast.success(seed.workout ? "Entrenamiento actualizado" : "Entrenamiento registrado");
+        if (!workout) clearLive();
+        toast.success(workout ? "Entrenamiento actualizado" : "Entrenamiento registrado");
         onClose();
       }}
     >
@@ -124,12 +125,19 @@ function EditorForm({ seed, onClose, stats }: { seed: NonNullable<EditorSeed>; o
           <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ej. Empuje · Pecho y tríceps" maxLength={80} />
         </Field>
         <Field label="Fecha">
-          <Input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+          <Input value={date ? formatDayKey(date, { day: "numeric", month: "short", year: "numeric" }) : ""} disabled title="Un entreno se registra el mismo día" />
         </Field>
         <Field label="Duración (min)">
-          <Input inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="Opcional" />
+          <Input inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder={workout ? "Opcional" : String(passed)} />
         </Field>
       </div>
+
+      {!workout && (
+        <p className="flex items-center gap-2.5 rounded-xl border border-[rgb(var(--emerald)/0.3)] bg-[rgb(var(--emerald)/0.08)] px-3 py-2.5 text-xs" data-testid="live-clock">
+          <Timer className="size-4 shrink-0 text-[rgb(var(--emerald))]" />
+          <span>{wait > 0 ? `Entreno en curso. Podrás guardarlo cuando pasen ${MIN_MINUTES} minutos.` : `Llevas ${passed} minutos entrenando. Guárdalo cuando termines.`}</span>
+        </p>
+      )}
 
       <ol className="space-y-3">
         {entries.map((e, i) => (
@@ -156,14 +164,27 @@ function EditorForm({ seed, onClose, stats }: { seed: NonNullable<EditorSeed>; o
         <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={1000} placeholder="Sensaciones, descanso, qué mejorar la próxima vez…" />
       </Field>
 
-      <div className="flex items-center justify-between gap-2 border-t border-white/6 pt-3">
-        <p className="text-[11px] text-muted">Ningún campo es obligatorio. Progresa poco a poco: Gym Zone nunca premia intentos de máximo.</p>
-        <div className="flex gap-2">
-          <Button variant="ghost" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button type="submit" variant="primary">
-            Guardar
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/6 pt-3">
+        <p className="min-w-0 flex-1 basis-48 text-[11px] text-muted">Ningún campo es obligatorio. Progresa poco a poco: Gym Zone nunca premia intentos de máximo.</p>
+        <div className="ml-auto flex gap-2">
+          {workout ? (
+            <Button variant="ghost" onClick={onClose}>
+              Cancelar
+            </Button>
+          ) : (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                clearLive();
+                onClose();
+                toast("Entreno descartado");
+              }}
+            >
+              Descartar
+            </Button>
+          )}
+          <Button type="submit" variant="primary" disabled={wait > 0} className="tabular-nums">
+            {wait > 0 ? `Guardar en ${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, "0")}` : "Guardar"}
           </Button>
         </div>
       </div>

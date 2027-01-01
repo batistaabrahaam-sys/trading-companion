@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Activity, CalendarDays, Check, ClipboardList, Dumbbell, Flame, HeartPulse, Plus, ShieldCheck, Target, Trash2, Trophy, Repeat2 } from "lucide-react";
+import { Activity, CalendarDays, Check, ClipboardList, Dumbbell, Flame, HeartPulse, Plus, ShieldCheck, Target, Timer, Trash2, Trophy, Repeat2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/shell/page-header";
@@ -12,19 +12,20 @@ import { ProgressRing } from "@/components/ui/progress-ring";
 import { allow } from "@/lib/iglu/membership";
 import { EventCards } from "@/components/iglu/events";
 import { useAppStore } from "@/lib/store";
-import { useCollection, useHydrated, useToday } from "@/lib/store/hooks";
+import { useCollection, useHydrated, useNow, useToday } from "@/lib/store/hooks";
 import { computeStats, goalProgress, type GymStats } from "@/lib/gym/progress";
 import { ensureProfile, deleteGoal, markGoal, updateProfile, GYM_PROFILE_ID } from "@/lib/gym/actions";
 import { cardioSummary, entryName } from "@/lib/gym/catalog";
 import type { GymGoal, GymProfile, GymWorkout, ISODate } from "@/types/domain";
 import { PinBadge } from "@/components/ui/pin-badge";
+import { minutesOf, startLive, useLive } from "@/lib/gym/live";
 import { GYM_RANKS, rankInfo, rankInk } from "@/lib/gym/ranks";
 import { RankFrame } from "./rank-frame";
 import { PIN_META, monthEnd, monthLabel, monthOf } from "@/lib/progress/pins";
 import { dayKey, formatDayKey } from "@/lib/time";
 import { MuscleMap } from "./muscle-map";
 import { WeeklyActivityChart } from "./gym-charts";
-import { WorkoutEditor, type EditorSeed } from "./workout-editor";
+import { WorkoutEditor, draftsOf, type EditorSeed } from "./workout-editor";
 import { GoalDialog } from "./goal-dialog";
 import { ShareProgressButton, ShareWorkoutButton } from "@/components/modules/progress/share-dialog";
 import { useMonthlyProgress } from "@/lib/progress/use-monthly";
@@ -60,6 +61,8 @@ export function GymZone() {
   });
   const [tab, setTab] = useState<Tab>("panel");
   const [editor, setEditor] = useState<EditorSeed>(null);
+  const live = useLive();
+  const now = useNow(20_000);
 
   useEffect(() => {
     if (hydrated) ensureProfile(displayName);
@@ -104,7 +107,14 @@ export function GymZone() {
 
   if (!hydrated || !stats || !today) return <PageSkeleton />;
 
-  const open = (seed: Omit<NonNullable<EditorSeed>, "date">) => (seed.workout || allow("workouts")) && setEditor({ ...seed, date: today });
+  const open = ({ workout, template }: { workout?: GymWorkout; template?: GymWorkout }) => {
+    if (workout) return setEditor({ workout });
+    if (!live && !allow("workouts")) return;
+    const how = startLive(today, template, () => draftsOf(template));
+    if (how === "going" && template) toast("Ya tienes un entreno en curso", { description: "Guárdalo o descártalo para empezar otro." });
+    if (how === "restarted") toast("El entreno anterior era de otro día", { description: "Lo que anotaste sigue aquí, y el tiempo empieza de nuevo hoy." });
+    setEditor({});
+  };
 
   return (
     <div className="space-y-5">
@@ -114,7 +124,7 @@ export function GymZone() {
         description="Registra tus entrenamientos, sigue cada grupo muscular y gana un pin nuevo cada mes."
         actions={
           <Button variant="primary" onClick={() => open({})}>
-            <Plus /> Registrar entrenamiento
+            {live ? <Timer /> : <Plus />} {live ? `Seguir entreno · ${now ? minutesOf(live, now.getTime()) : 0} min` : "Registrar entrenamiento"}
           </Button>
         }
       />

@@ -133,6 +133,12 @@ esqueletos, nunca datos distintos a los del cliente. Fechas/horas "ahora" sólo 
 - El panel de Gym Zone calcula sus cifras solo con los entrenos del mes. Nivel, XP y logros son de siempre. Una semana
   entre dos meses da su XP al mes en que se logró.
 
+## Entreno en vivo
+
+`src/lib/gym/live.ts` guarda en el dispositivo el entreno que está en curso (`tc-gym-live`). Se puede guardar a los 10
+minutos (`MIN_MINUTES`), con la fecha en que empezó; uno que pasa de medianoche se guarda hasta 6 horas después. Al editar
+uno ya guardado no se cambia la fecha. Son reglas de la app: la base no las comprueba.
+
 ## Rangos de Gym Zone
 
 `src/lib/gym/ranks.ts` da el rango según la XP total (0, 500, 2000, 5000, 12 000 y 25 000). No se guarda ni se reinicia.

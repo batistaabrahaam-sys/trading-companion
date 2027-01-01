@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2027-01-01d";
+export const CURRENT_UPDATE = "2027-01-01e";
 
 export interface UpdateItem {
   /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
@@ -16,6 +16,15 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    release: "2027-01-01e",
+    title: "Registra tu entreno en vivo",
+    body: "Pulsa «Registrar entrenamiento» cuando empieces a entrenar. El tiempo corre solo, puedes cerrar la app y seguir después, y se guarda a partir de los 10 minutos. Cada entreno cuenta en el día en que lo haces: ya no se pueden añadir de otras fechas. Los que ya tenías se quedan como están.",
+    image: "/updates/live.webp",
+    alt: "Gym Zone con un entreno en curso y su tiempo",
+    href: "/app/gym",
+    cta: "Ir a Gym Zone",
+  },
   {
     release: "2027-01-01d",
     title: "Rangos en Gym Zone",
