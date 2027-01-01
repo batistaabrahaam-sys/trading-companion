@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Select } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { MedalPanel } from "@/components/iglu/medal";
 import { MonthAgenda } from "./month-agenda";
 import { ShareProgressButton } from "./share-dialog";
 
@@ -97,6 +98,8 @@ export function ProgressView() {
       )}
 
       <MonthAgenda month={key} today={today} />
+
+      <MedalPanel now={now} />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <GlassPanel>

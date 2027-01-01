@@ -133,6 +133,15 @@ esqueletos, nunca datos distintos a los del cliente. Fechas/horas "ahora" sólo 
 - El panel de Gym Zone calcula sus cifras solo con los entrenos del mes. Nivel, XP y logros son de siempre. Una semana
   entre dos meses da su XP al mes en que se logró.
 
+## Medallas
+
+- Cada dos meses (enero-febrero, marzo-abril…) gana el mejor promedio del progreso del mes. `0029_medals.sql`: la app
+  envía el porcentaje (`app_progress_report`) y la base cuenta los registros reales; hacen falta 20 (`medal_min`).
+- El cron `medals` ejecuta `admin_int.medals_close()` cada día a las 13:20 UTC. Cierra el periodo al cuarto día del mes
+  siguiente, una sola vez, y da la medalla y 7 días de Iglu Member. En empate gana quien hizo más cosas.
+- `src/lib/medals.ts` y `src/components/iglu/medal.tsx`: envío, panel de Mi progreso, aviso y perfil. La imagen sale de
+  `scripts/medal.py`.
+
 ## Sesiones realizadas y estado mental
 
 - `sessions.log` (0028) guarda por día del mercado si la sesión se hizo y el sentimiento. Nulo hasta la primera marca.

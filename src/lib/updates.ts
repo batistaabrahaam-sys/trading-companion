@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2027-01-01b";
+export const CURRENT_UPDATE = "2027-01-01c";
 
 export interface UpdateItem {
   /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
@@ -16,6 +16,15 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    release: "2027-01-01c",
+    title: "Llega la Medalla de Penguin",
+    body: "Cada dos meses, quien tenga el mejor promedio de progreso gana una medalla de oro cromado y una semana de Iglu Member. La primera es la de enero y febrero, y se entrega el 4 de marzo. Para participar necesitas 20 registros entre tareas hechas, entrenos, días tradeados y días de lectura. En Mi progreso ves cómo vas y tu puesto.",
+    image: "/updates/medal.webp",
+    alt: "Medalla de oro cromado con el pingüino de Penguin y cinta azul",
+    href: "/app/progress",
+    cta: "Ver cómo voy",
+  },
   {
     release: "2027-01-01b",
     title: "Cada mes empieza de cero",

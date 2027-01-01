@@ -40,6 +40,7 @@ import { topicLabel } from "@/lib/social/topics";
 import type { SocialProfile } from "@/lib/social/types";
 import { MemberFrame } from "@/components/iglu/frame";
 import { openFrames } from "@/components/iglu/frames-dialog";
+import { ProfileMedals } from "@/components/iglu/medal";
 import { ProfileIgluCard } from "@/components/iglu/iglu";
 import { Avatar } from "../avatar";
 import { FollowButton } from "../follow-button";
@@ -296,6 +297,7 @@ function Profile({ p }: { p: SocialProfile }) {
               year: "numeric",
             })}
           </p>
+          <ProfileMedals id={p.id} />
           <ProfileIgluCard own={own} id={p.id} name={p.display_name} />
           <div className="mt-4 flex gap-5 text-[13px]">
             <span>
