@@ -3,6 +3,13 @@
 @custom-variant dark (&:where([data-mode="dark"], [data-mode="dark"] *, [data-mode="gray"], [data-mode="gray"] *));
 @custom-variant light (&:where([data-mode="light"], [data-mode="light"] *));
 
+@layer base {
+  /* a long title in one line is cut inside its card, it never makes the column wider than the screen */
+  .grid > * {
+    min-width: 0;
+  }
+}
+
 /* ----------------------------------------------------------------------------
    Penguin Companion — Liquid Glass tokens
 ---------------------------------------------------------------------------- */
