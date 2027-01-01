@@ -13,7 +13,7 @@ import { allow } from "@/lib/iglu/membership";
 import { EventCards } from "@/components/iglu/events";
 import { useAppStore } from "@/lib/store";
 import { useCollection, useHydrated, useToday } from "@/lib/store/hooks";
-import { computeStats, goalProgress, type GymStats } from "@/lib/gym/progress";
+import { computeStats, goalMonth, goalProgress, type GymStats } from "@/lib/gym/progress";
 import { ensureProfile, deleteGoal, markGoal, updateProfile, GYM_PROFILE_ID } from "@/lib/gym/actions";
 import { cardioSummary, entryName } from "@/lib/gym/catalog";
 import type { GymGoal, GymProfile, GymWorkout, ISODate } from "@/types/domain";
@@ -69,7 +69,7 @@ export function GymZone() {
   useEffect(() => {
     if (!stats || !today) return;
     for (const g of goals) {
-      if (g.achievedAt || g.kind === "custom") continue;
+      if (g.achievedAt || g.kind === "custom" || goalMonth(g, tz) !== today.slice(0, 7)) continue;
       if (goalProgress(g, workouts, today, weekStartsOn, tz).ratio >= 1) {
         markGoal(g.id, true);
         toast.success(`Objetivo cumplido: ${g.title}`, { description: "+100 XP" });
@@ -203,7 +203,8 @@ function Dashboard({
   const name = profile?.username || "Atleta";
   const recentUnlocked = stats.achievements.filter((a) => a.unlocked).slice(-4).reverse();
   const exerciseNames = [...stats.exerciseHistory.values()].map((h) => h.name);
-  const sortedGoals = [...goals].sort((a, b) => Number(!!a.achievedAt) - Number(!!b.achievedAt) || b.createdAt.localeCompare(a.createdAt));
+  const pastGoals = goals.filter((g) => goalMonth(g, tz) < mp.month).sort((a, b) => goalMonth(b, tz).localeCompare(goalMonth(a, tz)));
+  const sortedGoals = goals.filter((g) => goalMonth(g, tz) === mp.month).sort((a, b) => Number(!!a.achievedAt) - Number(!!b.achievedAt) || b.createdAt.localeCompare(a.createdAt));
 
   return (
     <div className="space-y-5">
@@ -263,10 +264,10 @@ function Dashboard({
       <WaterCard today={today} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile icon={<Dumbbell />} label="Entrenamientos" value={stats.workouts} />
-        <Tile icon={<ClipboardList />} label="Series registradas" value={stats.sets} />
-        <Tile icon={<Activity />} label="Repeticiones" value={stats.reps} />
-        <Tile icon={<HeartPulse />} label="Mejoras con buena técnica" value={stats.improvements} />
+        <Tile icon={<Dumbbell />} label="Entrenamientos este mes" value={mp.workouts} />
+        <Tile icon={<ClipboardList />} label="Series este mes" value={mp.sets} />
+        <Tile icon={<Activity />} label="Repeticiones este mes" value={mp.reps} />
+        <Tile icon={<HeartPulse />} label="Mejoras con técnica este mes" value={mp.improvements} />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
@@ -340,7 +341,7 @@ function Dashboard({
         {/* goals */}
         <GlassPanel>
           <PanelHeader
-            title="Objetivos"
+            title={`Objetivos de ${month}`}
             icon={<Target />}
             action={
               <Button size="sm" variant="ghost" onClick={() => setGoalOpen(true)} aria-label="Nuevo objetivo">
@@ -349,7 +350,7 @@ function Dashboard({
             }
           />
           {!sortedGoals.length ? (
-            <EmptyState compact icon={<Target />} title="Sin objetivos" description="Ponte metas personales: constancia, repeticiones o técnica." />
+            <EmptyState compact icon={<Target />} title={`Sin objetivos en ${month}`} description="Ponte metas personales: constancia, repeticiones o técnica." />
           ) : (
             <ul className="space-y-3">
               {sortedGoals.slice(0, 6).map((g) => {
@@ -392,6 +393,21 @@ function Dashboard({
                 );
               })}
             </ul>
+          )}
+          {pastGoals.length > 0 && (
+            <details className="mt-4 border-t border-white/6 pt-3 text-xs">
+              <summary className="cursor-pointer text-muted hover:text-fg">Meses anteriores ({pastGoals.length})</summary>
+              <ul className="mt-2 space-y-1.5">
+                {pastGoals.map((g) => (
+                  <li key={g.id} className="flex items-center justify-between gap-3">
+                    <span className="min-w-0 truncate">{g.title}</span>
+                    <span className="shrink-0 text-muted">
+                      {g.achievedAt ? "Cumplido" : "Sin cumplir"} · {monthLabel(goalMonth(g, tz), { year: false })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
           )}
         </GlassPanel>
       </div>

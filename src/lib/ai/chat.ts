@@ -4,7 +4,7 @@ import { allow } from "@/lib/iglu/membership";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { useAppStore, alive, uid, nowISO } from "@/lib/store";
-import { isDoneOn, isRecurring } from "@/lib/store/hooks";
+import { inMonth, isDoneOn, isRecurring } from "@/lib/store/hooks";
 import { dayKey } from "@/lib/time";
 import type { AIAction, AIRequest, AIResponse, AISnapshot } from "./types";
 
@@ -34,6 +34,7 @@ export function buildSnapshot(): AISnapshot {
     timezone: tz,
     now: now.toISOString(),
     tasks: alive(s.tasks)
+      .filter((t) => inMonth(t, today.slice(0, 7), tz) || (!isRecurring(t) && !!t.dueDate && t.dueDate >= today))
       .filter((t) => isRecurring(t) || !t.completedAt || dayKey(new Date(t.completedAt), tz) >= today)
       .slice(0, 120)
       .map((t) => ({

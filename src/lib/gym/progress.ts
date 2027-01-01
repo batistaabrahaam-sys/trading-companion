@@ -384,6 +384,8 @@ export interface Challenge {
 
 export interface GymMonthMetrics {
   workouts: number;
+  sets: number;
+  reps: number;
   consistentWeeks: number;
   muscles: number;
   techniqueAvg: number | null;
@@ -474,6 +476,8 @@ function monthMetrics(workouts: GymWorkout[], events: XpEvent[], month: MonthKey
   const ev = events.filter((e) => monthOf(e.date) === month && e.kind !== "achievement");
   return {
     workouts: ws.length,
+    sets: strength.reduce((a, e) => a + e.sets.length, 0),
+    reps: strength.reduce((a, e) => a + totalReps(e), 0),
     consistentWeeks: [...perWeek.values()].filter((n) => n >= 2).length,
     muscles: new Set(strength.map((e) => e.muscle)).size,
     techniqueAvg: strength.length ? strength.reduce((a, e) => a + e.technique, 0) / strength.length : null,
@@ -512,6 +516,9 @@ export interface GoalProgress {
   ratio: number;
   label: string;
 }
+
+/** Goals start over every month: a goal belongs to the one it was set in and, once achieved, to the one it was achieved in. */
+export const goalMonth = (g: GymGoal, tz: string): MonthKey => monthOf(dayKey(new Date(g.achievedAt ?? g.createdAt), tz));
 
 /** Progress of a goal, measured only from workouts logged since the goal was created. */
 export function goalProgress(g: GymGoal, workouts: GymWorkout[], today: ISODate, weekStartsOn: 0 | 1, tz: string): GoalProgress {

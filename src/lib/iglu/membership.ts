@@ -121,8 +121,12 @@ function countOf(kind: Exclude<Limited, "challenges">): number {
       return alive(s.sessions).length;
     case "books":
       return alive(s.books).length;
-    case "tasks":
-      return alive(s.tasks).filter((t) => month(t.createdAt) === now).length;
+    case "tasks": {
+      // a routine repeated from an earlier month is not a new task
+      const all = alive(s.tasks);
+      const before = new Set(all.filter((t) => t.recurrence.type !== "none" && month(t.createdAt) < now).map((t) => t.title));
+      return all.filter((t) => month(t.createdAt) === now && !(t.recurrence.type !== "none" && before.has(t.title))).length;
+    }
     case "workouts":
       return alive(s.gymWorkouts).filter((w) => w.date.slice(0, 7) === now).length;
   }

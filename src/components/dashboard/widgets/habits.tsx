@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Flame } from "lucide-react";
 import { useAppStore } from "@/lib/store";
-import { useCollection, useToday, isRecurring, isSuspended, isWeekly, occursOn } from "@/lib/store/hooks";
+import { useCollection, useToday, isRecurring, isSuspended, isWeekly, occursOn, weekApplies } from "@/lib/store/hooks";
 import { weekKeys, weekdayOfKey, WEEKDAYS_SHORT } from "@/lib/time";
 import { WidgetFrame } from "../widget-frame";
 import { EmptyState } from "@/components/ui/panel";
@@ -11,14 +11,16 @@ import { WeeklyHabitRow } from "@/components/modules/habits/weekly-habit-row";
 import { cn } from "@/lib/utils";
 
 export function HabitsWidget() {
-  const tasks = useCollection("tasks").filter((t) => isRecurring(t) && !isSuspended(t));
-  const weekly = tasks.filter(isWeekly);
-  const daily = tasks.filter((t) => !isWeekly(t));
   const today = useToday();
   const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
   const tz = useAppStore((s) => s.settings.timezone);
   const toggle = useAppStore((s) => s.toggleTask);
   const days = today ? weekKeys(today, weekStartsOn) : [];
+  const all = useCollection("tasks").filter((t) => isRecurring(t) && !isSuspended(t));
+  // the ones of this month; in the week a month ends, also the ones it leaves behind
+  const weekly = today ? all.filter((t) => isWeekly(t) && weekApplies(t, today, weekStartsOn, tz)) : [];
+  const daily = all.filter((t) => !isWeekly(t) && days.some((d) => occursOn(t, d, weekStartsOn, tz)));
+  const tasks = [...daily, ...weekly];
 
   return (
     <WidgetFrame title="Hábitos de la semana" icon={<Flame />} href="/app/review">

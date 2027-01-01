@@ -1,5 +1,6 @@
 import type { ISODate, Task, TaskState } from "@/types/domain";
 import { addDaysKey, dayKey, weekdayOfKey, weekKeys } from "@/lib/time";
+import { monthOf, type MonthKey } from "@/lib/progress/pins";
 
 /* Pure domain helpers (safe on server and client). Re-exported by hooks.ts. */
 
@@ -18,6 +19,40 @@ export function createdDay(t: { createdAt: string }, tz: string): ISODate {
     createdDays.set(key, day);
   }
   return day;
+}
+
+/**
+ * Each month has its own tasks: from this month on, a recurring task repeats only in the month it
+ * was created in, and a pending one is not carried to the next. Before it they ran on, and those
+ * months keep reading as they were lived.
+ */
+export const OWN_MONTH_FROM: MonthKey = "2027-01";
+
+/** A recurring task runs on `day`: same month it was created in (any later one before OWN_MONTH_FROM). */
+const runsOn = (t: Task, day: ISODate, tz: string) => monthOf(day) < OWN_MONTH_FROM || monthOf(createdDay(t, tz)) === monthOf(day);
+
+/**
+ * The task belongs to `month`: a one-off one to the month it was done in or, while pending, the one it is
+ * due (else created) in; a recurring one to the month it was created in and any other it was done in.
+ */
+export function inMonth(t: Task, month: MonthKey, tz: string) {
+  const created = monthOf(createdDay(t, tz));
+  if (isRecurring(t)) return created === month || (month < OWN_MONTH_FROM && created < month) || t.completions.some((d) => monthOf(d) === month);
+  return (t.completedAt ? monthOf(dayKey(new Date(t.completedAt), tz)) : t.dueDate ? monthOf(t.dueDate) : created) === month;
+}
+
+/** Recurring tasks of the latest earlier month that has any, to repeat them in `month`. None once `month` has its own. */
+export function routinesToRepeat(tasks: Task[], month: MonthKey, tz: string): { from: MonthKey; tasks: Task[] } | null {
+  const list = tasks.filter((t) => isRecurring(t) && !isSuspended(t));
+  const last = addDaysKey(`${OWN_MONTH_FROM}-01`, -1).slice(0, 7);
+  /** last month it ran in */
+  const ran = (t: Task) => {
+    const m = monthOf(createdDay(t, tz));
+    return m < last ? last : m;
+  };
+  if (list.some((t) => ran(t) === month)) return null;
+  const from = list.map(ran).filter((m) => m < month).sort().at(-1);
+  return from ? { from, tasks: list.filter((t) => ran(t) === from) } : null;
 }
 
 /** First day of the week (0 = Sunday, 1 = Monday), from the user's settings. */
@@ -45,21 +80,24 @@ export function weekCompletion(t: Task, day: ISODate, ws: WeekStart): ISODate | 
 
 /** A weekly habit exists from the week it was created in (or first done in). */
 export function weekApplies(t: Task, day: ISODate, ws: WeekStart, tz: string) {
-  return createdDay(t, tz) <= weekKeys(day, ws)[6] || weekCompletion(t, day, ws) !== null;
+  const w = weekKeys(day, ws);
+  return (createdDay(t, tz) <= w[6] && w.some((d) => runsOn(t, d, tz))) || weekCompletion(t, day, ws) !== null;
 }
 
 /**
  * The one day of the week that stands for a weekly habit: the day it was done or, while pending,
- * its preferred day (else the last day of the week). Totals per day, week and month count it once.
+ * its preferred day (else the last day of the week, within the month of the task). Totals per day, week and month count it once.
  */
 export function weekSlot(t: Task, day: ISODate, ws: WeekStart, tz: string): ISODate | null {
   const done = weekCompletion(t, day, ws);
   if (done) return done;
   if (!weekApplies(t, day, ws, tz)) return null;
-  const w = weekKeys(day, ws);
+  const week = weekKeys(day, ws);
+  // the week OWN_MONTH_FROM starts in keeps its slot, so the month before it does not change
+  const w = week[0] < `${OWN_MONTH_FROM}-01` && runsOn(t, week[0], tz) ? week : week.filter((d) => runsOn(t, d, tz));
   const pref = preferredDay(t);
-  const slot = pref == null ? w[6] : w.find((d) => weekdayOfKey(d) === pref)!;
-  return slot < createdDay(t, tz) ? w[6] : slot;
+  const slot = w.find((d) => weekdayOfKey(d) === pref);
+  return !slot || slot < createdDay(t, tz) ? w[w.length - 1] : slot;
 }
 
 /** Day to record when the user checks a weekly habit for the week of `day`: never a day ahead of today in the current week. */
@@ -82,8 +120,8 @@ export function weekStreak(t: Task, today: ISODate, ws: WeekStart) {
 export function occursOn(t: Task, day: ISODate, ws: WeekStart, tz: string) {
   const r = t.recurrence;
   if (r.type === "none") return false;
-  if (isWeekly(t)) return weekSlot(t, day, ws, tz) === day;
-  if (createdDay(t, tz) > day) return false;
+  if (isWeekly(t)) return weekSlot(t, day, ws, tz) === day && (runsOn(t, day, tz) || t.completions.includes(day));
+  if (createdDay(t, tz) > day || !runsOn(t, day, tz)) return t.completions.includes(day);
   if (r.type === "daily") return true;
   if (r.type === "weekdays") {
     const wd = weekdayOfKey(day);
@@ -150,7 +188,7 @@ export function taskState(t: Task, day: ISODate, ws: WeekStart): TaskState {
 
 export const TASK_STATE_LABEL: Record<TaskState, string> = { progress: "En progreso", done: "Hecho", suspended: "Suspendido" };
 
-/** Tasks relevant for a day: due/undated open one-offs + today's recurring + done today. Suspended tasks are left out. */
+/** Tasks relevant for a day: due/undated open one-offs of its month + today's recurring + done today. Suspended tasks are left out. */
 export function tasksForDay(tasks: Task[], day: ISODate, tz: string, ws: WeekStart) {
   return tasks.filter((t) => {
     if (isSuspended(t)) return false;
@@ -160,11 +198,12 @@ export function tasksForDay(tasks: Task[], day: ISODate, tz: string, ws: WeekSta
       const done = weekCompletion(t, day, ws);
       if (done) return done === day;
       const slot = weekSlot(t, day, ws, tz);
-      if (!slot || day < createdDay(t, tz)) return false;
+      if (!slot || day < createdDay(t, tz) || !runsOn(t, day, tz)) return false;
       return preferredDay(t) == null || slot <= day;
     }
     if (isRecurring(t)) return occursOn(t, day, ws, tz);
     if (t.completedAt) return dayKey(new Date(t.completedAt), tz) === day;
+    if (monthOf(day) >= OWN_MONTH_FROM && !inMonth(t, monthOf(day), tz)) return false;
     return !t.dueDate || t.dueDate <= day;
   });
 }

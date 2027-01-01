@@ -119,6 +119,8 @@ export interface AppState extends Tables {
 
   /** domain helpers */
   toggleTask: (id: ID, day: ISODate) => void;
+  /** Creates again, as tasks of this month, the recurring tasks given. What they already have done this month moves with them. */
+  repeatRoutines: (ids: ID[]) => void;
   /** Counter tasks: adds `delta` (+1 / -1) to the count of `day`; reaching the target completes the task. */
   stepTask: (id: ID, day: ISODate, delta: number) => void;
   /** En progreso / Hecho / Suspendido. "done" completes the task (for `day` if it is recurring). */
@@ -325,6 +327,21 @@ export const useAppStore = create<AppState>()(
           get().update("tasks", id, { completions: withCompletion(task, day, !done, ws) });
         } else {
           get().update("tasks", id, { completedAt: done ? null : nowISO() });
+        }
+      },
+
+      repeatRoutines: (ids) => {
+        const month = dayKey(new Date(), get().settings.timezone).slice(0, 7);
+        const split = (t: Task, mine: boolean) => ({
+          completions: t.completions.filter((d) => d.startsWith(month) === mine),
+          progress: Object.fromEntries(Object.entries(t.progress ?? {}).filter(([d]) => d.startsWith(month) === mine)),
+        });
+        for (const id of ids) {
+          const t = get().tasks[id];
+          if (!t || t.deletedAt) continue;
+          const { title, priority, category, scope, recurrence, target, notes } = t;
+          get().create("tasks", { title, priority, category, scope, recurrence, target, notes, dueDate: null, completedAt: null, status: "active", ...split(t, true) });
+          if (t.completions.some((d) => d.startsWith(month)) || Object.keys(t.progress ?? {}).some((d) => d.startsWith(month))) get().update("tasks", id, split(t, false));
         }
       },
 

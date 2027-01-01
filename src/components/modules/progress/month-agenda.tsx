@@ -27,14 +27,14 @@ const daysOf = (m: MonthKey): ISODate[] => Array.from({ length: Number(monthEnd(
 const inOneMonth = (t: Task, tz: string): Task => (t.dueDate && t.completedAt && monthOf(dayKey(new Date(t.completedAt), tz)) !== monthOf(t.dueDate) ? { ...t, dueDate: null } : t);
 
 /** Everything of a month, by day: what was done in a past one, what is planned in a coming one. */
-export function MonthAgenda({ month, today }: { month: MonthKey; today: ISODate }) {
+export function MonthAgenda({ month, today, only }: { month: MonthKey; today: ISODate; only?: "tasks" }) {
   const tasks = useCollection("tasks");
   const goals = useCollection("goals");
   const notes = useCollection("notes");
   const reminders = useCollection("reminders");
   const workouts = useCollection("gymWorkouts");
   const recaps = useCollection("recaps");
-  const trading = useShowTrading();
+  const trading = useShowTrading() && !only;
   const traded = useAppStore((s) => s.settings.trading.days);
   const tz = useAppStore((s) => s.settings.timezone);
   const weekStartsOn = useAppStore((s) => s.settings.weekStartsOn);
@@ -46,7 +46,7 @@ export function MonthAgenda({ month, today }: { month: MonthKey; today: ISODate 
   const { days, repeated, undated } = useMemo(() => {
     const keys = daysOf(month);
     const none = { goals: [], notes: [], reminders: [], workouts: [], recaps: [], tz, weekStartsOn };
-    const map = buildCalendar({ ...none, tasks: tasks.filter((t) => !isRecurring(t)).map((t) => inOneMonth(t, tz)), goals, notes, reminders, workouts, recaps }, keys);
+    const map = buildCalendar({ ...none, tasks: tasks.filter((t) => !isRecurring(t)).map((t) => inOneMonth(t, tz)), ...(only ? null : { goals, notes, reminders, workouts, recaps }) }, keys);
     if (trading) for (const d of traded) if (!recaps.some((r) => r.date === d)) map.get(d)?.push({ kind: "recap", id: `t${d}`, title: "Día tradeado", done: true });
     // what repeats would fill every day: it goes once, with how many times
     const repeated = tasks.filter(isRecurring).flatMap((t) => {
@@ -59,7 +59,7 @@ export function MonthAgenda({ month, today }: { month: MonthKey; today: ISODate 
       repeated,
       undated: tasks.filter((t) => !isRecurring(t) && !isSuspended(t) && !t.dueDate && !t.completedAt && monthOf(createdDay(t, tz)) === month),
     };
-  }, [tasks, goals, notes, reminders, workouts, recaps, trading, traded, tz, weekStartsOn, month, past]);
+  }, [tasks, goals, notes, reminders, workouts, recaps, trading, traded, tz, weekStartsOn, month, past, only]);
 
   // the current month opens on today, with the last days before it when there is room
   const next = days.findIndex((d) => d.day >= today);
@@ -89,8 +89,8 @@ export function MonthAgenda({ month, today }: { month: MonthKey; today: ISODate 
 
   return (
     <GlassPanel data-testid="month-agenda">
-      <PanelHeader title={month > monthOf(today) ? `Planificado para ${name}` : `Todo lo de ${name}`} subtitle="Tareas, objetivos, notas con aviso, entrenos y trading" icon={<CalendarDays />} />
-      {!past && <AddForm key={month} month={month} first={current ? today : monthStart(month)} />}
+      <PanelHeader title={only ? `Tareas de ${name}` : month > monthOf(today) ? `Planificado para ${name}` : `Todo lo de ${name}`} subtitle={only ? undefined : "Tareas, objetivos, notas con aviso, entrenos y trading"} icon={<CalendarDays />} />
+      {!past && <AddForm key={month} month={month} first={current ? today : monthStart(month)} only={only} />}
       {!count && <EmptyState compact icon={<CalendarPlus />} title={past ? "No hay nada registrado" : "Todavía no hay nada"} description={past ? undefined : `Añade arriba lo primero de ${name}.`} />}
       {repeated.length > 0 && (
         <section className="mb-4 rounded-2xl border border-white/8 p-3.5">
@@ -132,7 +132,7 @@ export function MonthAgenda({ month, today }: { month: MonthKey; today: ISODate 
 
 type What = "tasks" | "goals" | "reminders";
 
-function AddForm({ month, first }: { month: MonthKey; first: ISODate }) {
+function AddForm({ month, first, only }: { month: MonthKey; first: ISODate; only?: "tasks" }) {
   const create = useAppStore((s) => s.create);
   const [what, setWhat] = useState<What>("tasks");
   const [title, setTitle] = useState("");
@@ -158,11 +158,13 @@ function AddForm({ month, first }: { month: MonthKey; first: ISODate }) {
       }}
     >
       <Input value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} placeholder={`Añadir algo a ${monthLabel(month, { year: false })}`} aria-label="Qué quieres añadir" className="col-span-2 min-w-0 sm:flex-1" />
-      <Select value={what} onChange={(e) => setWhat(e.target.value as What)} aria-label="Tipo" className="sm:w-40">
-        <option value="tasks">Tarea</option>
-        <option value="goals">Objetivo</option>
-        <option value="reminders">Recordatorio</option>
-      </Select>
+      {!only && (
+        <Select value={what} onChange={(e) => setWhat(e.target.value as What)} aria-label="Tipo" className="sm:w-40">
+          <option value="tasks">Tarea</option>
+          <option value="goals">Objetivo</option>
+          <option value="reminders">Recordatorio</option>
+        </Select>
+      )}
       <Input type="date" value={date} min={first} max={monthEnd(month)} onChange={(e) => setDate(e.target.value)} aria-label="Día" className="sm:w-40" />
       {what === "reminders" && <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Hora" className="sm:w-36" />}
       <Button type="submit" variant="primary" disabled={!ok} className={what === "reminders" ? "" : "col-span-2"}>

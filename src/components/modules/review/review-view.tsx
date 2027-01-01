@@ -67,7 +67,7 @@ export function ReviewView() {
     const elapsed = perDay.filter((x) => !x.future);
     const sched = elapsed.reduce((a, x) => a + x.scheduled, 0);
     const done = elapsed.reduce((a, x) => a + Math.min(x.done, Math.max(x.scheduled, x.done)), 0);
-    const habits = tasks.filter((t) => isRecurring(t) && !isWeekly(t) && !isSuspended(t)).map((t) => {
+    const habits = tasks.filter((t) => isRecurring(t) && !isWeekly(t) && !isSuspended(t) && days.some((d) => occursOn(t, d, weekStartsOn, tz))).map((t) => {
       const applicable = elapsed.filter((x) => occursOn(t, x.d, weekStartsOn, tz));
       const hits = applicable.filter((x) => t.completions.includes(x.d)).length;
       return { t, applicable: applicable.length, hits, days };

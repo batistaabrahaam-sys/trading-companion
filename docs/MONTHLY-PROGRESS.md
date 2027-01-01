@@ -14,6 +14,11 @@ progreso de cualquier mes se recalcula a partir de los mismos datos, así que es
 | Lectura | Días con al menos 1 minuto de lectura medida en Book Companion frente a tu meta semanal (4 por defecto). |
 | Diario de trading | Días con recap frente a los días de mercado del mes (según tus sesiones; lunes a viernes si no hay). |
 
+- Desde enero de 2027 cada mes tiene sus propias tareas (`OWN_MONTH_FROM` en `task-logic.ts`): las
+  recurrentes sólo se repiten en el mes en que se crearon y las pendientes no pasan al siguiente. En
+  Tareas se puede ver cualquier mes, y «Repetir rutinas» vuelve a crear las del mes anterior.
+- En Gym Zone empiezan de cero cada mes el pin, los objetivos y los totales del panel. El nivel, la XP
+  total, los logros y las estadísticas se conservan.
 - Un área sólo cuenta cuando hay algo que medir: si un mes no tienes tareas, o todavía no usabas
   Gym, Lectura o el Diario, el área aparece como «No cuenta este mes» y no baja la media.
 - El porcentaje del mes es la media de las áreas que cuentan.
