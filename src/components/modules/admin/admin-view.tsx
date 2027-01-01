@@ -12,6 +12,7 @@ import { EmptyState, ErrorState, GlassPanel, PageSkeleton } from "@/components/u
 import { ROLE_LABEL, canAdmin, loadPeople, refreshRoles, setMember, setRole, useMemberOf, useMyRole, type Person, type Role } from "@/lib/roles";
 import { Switch } from "@/components/ui/switch";
 import { EventsPanel } from "@/components/iglu/events";
+import { MedalReviewPanel } from "@/components/iglu/medal-review";
 import { useSyncStatus } from "@/lib/sync/status";
 
 const DAY = 86_400_000;
@@ -128,6 +129,13 @@ export function AdminView() {
               </GlassPanel>
             ))}
           </div>
+          <MedalReviewPanel
+            nameOf={(id) => {
+              const p = people.find((x) => x.id === id);
+              return p ? nameOf(p) : "Alguien";
+            }}
+            onChange={() => void refreshRoles()}
+          />
           <EventsPanel
             nameOf={(id) => {
               const p = people.find((x) => x.id === id);

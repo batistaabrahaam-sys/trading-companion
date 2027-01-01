@@ -8,7 +8,8 @@ import { useSyncStatus } from "@/lib/sync/status";
 
 /**
  * Medals: every two months the best average of the month's progress wins one, with a week of Iglu Member. The database
- * decides (migration 0029); the app only sends how the month goes.
+ * counts what was noted in its moment and the founding team approves the winner (migrations 0029 and 0030); the app only
+ * sends how the month goes.
  */
 export const FIRST_MEDAL: MonthKey = "2027-01";
 /** first month of the two that `m` belongs to */
@@ -18,10 +19,10 @@ export const periodLabel = (p: MonthKey) => `${monthLabel(p, { year: false })} y
 
 export interface Standing {
   period: MonthKey;
-  /** things done in the two months, and how many are needed to take part */
+  /** different days with new records in the two months, and how many are needed to win */
   done: number;
   need: number;
-  /** null: not taking part yet */
+  /** null: nothing that counts yet */
   place: number | null;
   of: number;
 }
@@ -82,4 +83,51 @@ export function useMedals(id: string | null): Medal[] {
   const all = useStore((s) => s.medals);
   const who = id ?? me;
   return ready && who && all.length ? all.filter((m) => m.user_id === who) : NONE;
+}
+
+// ---- for the founding team
+export interface MedalRow {
+  user_id: string;
+  score: number;
+  days: number;
+  actions: number;
+  /** most records added in one day */
+  top_day: number | null;
+  /** workouts written down days later: they do not count */
+  late: number;
+  /** tasks made and finished within ten minutes: they do not count */
+  quick: number;
+}
+export interface MedalReview {
+  period: MonthKey;
+  status: "review" | "running";
+  need: number;
+  people: MedalRow[];
+}
+const MESSAGES: Record<string, string> = {
+  "admin:forbidden": "Solo el equipo fundador puede hacer esto.",
+  "medal:own": "No puedes decidir sobre tu propia medalla. Le toca a otra persona del equipo.",
+  "medal:not_pending": "Otra persona del equipo ya lo decidió.",
+  "medal:not_first": "Primero hay que decidir sobre quien va en primer puesto.",
+};
+const fail = (e: { message?: string }) => new Error(MESSAGES[e.message ?? ""] ?? "No se pudo conectar. Inténtalo de nuevo.");
+export async function loadMedalReviews(): Promise<MedalReview[]> {
+  const { data, error } = await getSupabase()!.rpc("app_medal_admin");
+  if (error) throw fail(error);
+  return data as MedalReview[];
+}
+/** What makes a row worth a second look. */
+export function warnings(r: MedalRow): string[] {
+  const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+  return [
+    ...(r.top_day && r.actions >= 10 && r.top_day / r.actions >= 0.3 ? [`${r.top_day} de sus ${r.actions} registros llegaron en un solo día`] : []),
+    ...(r.late ? [`${n(r.late, "entreno anotado", "entrenos anotados")} días después (no cuentan)`] : []),
+    ...(r.quick ? [`${n(r.quick, "tarea creada y terminada", "tareas creadas y terminadas")} en menos de 10 minutos (no cuentan)`] : []),
+  ];
+}
+export async function decideMedal(period: MonthKey, user: string, ok: boolean) {
+  const { error } = await getSupabase()!.rpc("app_medal_decide", { p_period: period, p_user: user, p_ok: ok });
+  if (error) throw fail(error);
+  const { email } = useSyncStatus.getState();
+  if (email) await load(email);
 }
