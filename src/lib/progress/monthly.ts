@@ -24,7 +24,7 @@ export const AREA_LABEL: Record<ProgressArea, string> = {
 };
 
 export const AREA_HELP: Record<ProgressArea, string> = {
-  tasks: "Tareas completadas sobre las que tocaban en el mes (recurrentes por día, semanales una vez por semana, puntuales con fecha y las pendientes sin fecha). Las suspendidas no cuentan. El pin del mes sale de las tareas completadas: 3 Bronce, 5 Plata, 7 Oro, 10 Diamante.",
+  tasks: "Tareas completadas sobre las que tocaban en el mes (recurrentes por día, semanales una vez por semana, puntuales con fecha y las pendientes sin fecha creadas ese mes). Las suspendidas no cuentan. El pin del mes sale de las tareas completadas: 3 Bronce, 5 Plata, 7 Oro, 10 Diamante.",
   goals: "Objetivos diarios cumplidos sobre los que te pusiste. Es solo informativo: no sube ni baja el porcentaje del mes.",
   gym: "Días entrenados frente a tu meta semanal. El pin es el de Gym Zone.",
   reading: "Días con al menos 1 minuto de lectura medida frente a tu meta semanal.",
@@ -97,11 +97,9 @@ function tasksArea(tasks: Task[], m: MonthKey, days: ISODate[], today: ISODate, 
       // pending with a due date: it was owed in the month it was due
       if (monthOf(t.dueDate) === m && t.dueDate <= today) total++;
     } else {
-      // pending without a due date: it counts in the month it was created, and keeps
-      // counting in the current month while it stays open (otherwise one finished task
-      // next to two open ones would read as 100 %)
-      const created = monthOf(createdDay(t, tz));
-      if (created === m || (m === monthOf(today) && created < m)) total++;
+      // pending without a due date: it belongs to the month it was created in and is
+      // never carried to the next one, so months do not mix
+      if (monthOf(createdDay(t, tz)) === m) total++;
     }
   }
   return { done, total, detail: total ? `${done} de ${total} completadas` : "Sin tareas este mes" };

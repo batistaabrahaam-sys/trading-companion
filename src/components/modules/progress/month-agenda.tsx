@@ -5,11 +5,11 @@ import { CalendarDays, CalendarPlus, Plus, Repeat } from "lucide-react";
 import { toast } from "sonner";
 import { allow } from "@/lib/iglu/membership";
 import { useAppStore } from "@/lib/store";
-import { isRecurring, isSuspended, useCollection, useShowTrading } from "@/lib/store/hooks";
+import { createdDay, isRecurring, isSuspended, useCollection, useShowTrading } from "@/lib/store/hooks";
 import { buildCalendar, type DayItem } from "@/lib/calendar/day-items";
 import { monthEnd, monthLabel, monthOf, monthStart, type MonthKey } from "@/lib/progress/pins";
-import { addDaysKey, formatDayKey } from "@/lib/time";
-import type { ISODate } from "@/types/domain";
+import { addDaysKey, dayKey, formatDayKey } from "@/lib/time";
+import type { ISODate, Task } from "@/types/domain";
 import { KIND } from "@/components/modules/calendar/calendar-view";
 import { Button } from "@/components/ui/button";
 import { CheckButton } from "@/components/ui/checkbox";
@@ -19,6 +19,12 @@ import { cn } from "@/lib/utils";
 
 const FEW = 8;
 const daysOf = (m: MonthKey): ISODate[] => Array.from({ length: Number(monthEnd(m).slice(8)) }, (_, i) => addDaysKey(monthStart(m), i));
+
+/**
+ * A one-off task is in a single month, the same one that counts it in the score: where it was done
+ * or, while pending, where it is due. Done in another month than its due date, the due date gives way.
+ */
+const inOneMonth = (t: Task, tz: string): Task => (t.dueDate && t.completedAt && monthOf(dayKey(new Date(t.completedAt), tz)) !== monthOf(t.dueDate) ? { ...t, dueDate: null } : t);
 
 /** Everything of a month, by day: what was done in a past one, what is planned in a coming one. */
 export function MonthAgenda({ month, today }: { month: MonthKey; today: ISODate }) {
@@ -40,7 +46,7 @@ export function MonthAgenda({ month, today }: { month: MonthKey; today: ISODate 
   const { days, repeated, undated } = useMemo(() => {
     const keys = daysOf(month);
     const none = { goals: [], notes: [], reminders: [], workouts: [], recaps: [], tz, weekStartsOn };
-    const map = buildCalendar({ ...none, tasks: tasks.filter((t) => !isRecurring(t)), goals, notes, reminders, workouts, recaps }, keys);
+    const map = buildCalendar({ ...none, tasks: tasks.filter((t) => !isRecurring(t)).map((t) => inOneMonth(t, tz)), goals, notes, reminders, workouts, recaps }, keys);
     if (trading) for (const d of traded) if (!recaps.some((r) => r.date === d)) map.get(d)?.push({ kind: "recap", id: `t${d}`, title: "Día tradeado", done: true });
     // what repeats would fill every day: it goes once, with how many times
     const repeated = tasks.filter(isRecurring).flatMap((t) => {
@@ -51,9 +57,9 @@ export function MonthAgenda({ month, today }: { month: MonthKey; today: ISODate 
     return {
       days: keys.map((day) => ({ day, items: map.get(day)!.filter((i) => !i.minor) })).filter((d) => d.items.length),
       repeated,
-      undated: current ? tasks.filter((t) => !isRecurring(t) && !isSuspended(t) && !t.dueDate && !t.completedAt) : [],
+      undated: tasks.filter((t) => !isRecurring(t) && !isSuspended(t) && !t.dueDate && !t.completedAt && monthOf(createdDay(t, tz)) === month),
     };
-  }, [tasks, goals, notes, reminders, workouts, recaps, trading, traded, tz, weekStartsOn, month, past, current]);
+  }, [tasks, goals, notes, reminders, workouts, recaps, trading, traded, tz, weekStartsOn, month, past]);
 
   // the current month opens on today, with the last days before it when there is room
   const next = days.findIndex((d) => d.day >= today);
@@ -83,7 +89,7 @@ export function MonthAgenda({ month, today }: { month: MonthKey; today: ISODate 
 
   return (
     <GlassPanel data-testid="month-agenda">
-      <PanelHeader title={past ? `Lo que hiciste en ${name}` : current ? `Todo lo de ${name}` : `Planificado para ${name}`} subtitle="Tareas, objetivos, notas con aviso, entrenos y trading" icon={<CalendarDays />} />
+      <PanelHeader title={month > monthOf(today) ? `Planificado para ${name}` : `Todo lo de ${name}`} subtitle="Tareas, objetivos, notas con aviso, entrenos y trading" icon={<CalendarDays />} />
       {!past && <AddForm key={month} month={month} first={current ? today : monthStart(month)} />}
       {!count && <EmptyState compact icon={<CalendarPlus />} title={past ? "No hay nada registrado" : "Todavía no hay nada"} description={past ? undefined : `Añade arriba lo primero de ${name}.`} />}
       {repeated.length > 0 && (
