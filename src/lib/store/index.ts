@@ -13,8 +13,10 @@ import {
   type TaskState,
   type WidgetId,
   type TradeResult,
+  type SessionLogEntry,
 } from "@/types/domain";
 import { browserTimezone, dayKey } from "@/lib/time";
+import { entryOf } from "@/lib/sessions/log";
 import { counterPatch, countOn, isCounter, isDoneOn, isRecurring, isWeekly, targetOf, weekCheckDay, withCompletion } from "./task-logic";
 import { DEFAULT_PET, normalizePet } from "@/lib/pet/life";
 import { DEFAULT_WATER, normalizeWater, patchWater } from "@/lib/gym/water";
@@ -129,6 +131,8 @@ export interface AppState extends Tables {
   addPages: (day: ISODate, pages: number) => void;
   /** Adds water to a day or changes its temperature or the base goal. */
   patchWater: (day: ISODate, patch: Parameters<typeof patchWater>[2]) => void;
+  /** marks a session of a market day as done and how it felt */
+  logSession: (sessionId: ID, day: ISODate, patch: Partial<SessionLogEntry>) => void;
   toggleSessionItem: (sessionId: ID, itemId: ID, day: ISODate) => void;
 }
 
@@ -362,6 +366,12 @@ export const useAppStore = create<AppState>()(
       setTradeResult: (day, result) => {
         const { trading } = get().settings;
         get().setSettings({ trading: { ...trading, days: [...trading.days, day], results: { ...trading.results, [day]: result } } });
+      },
+
+      logSession: (sessionId, day, patch) => {
+        const s = get().sessions[sessionId];
+        if (!s) return;
+        get().update("sessions", sessionId, { log: { ...s.log, [day]: { ...entryOf(s, day), ...patch } } });
       },
 
       toggleSessionItem: (sessionId, itemId, day) => {

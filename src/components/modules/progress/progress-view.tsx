@@ -8,6 +8,7 @@ import { useHydrated, useShowTrading, useToday } from "@/lib/store/hooks";
 import { useMonthlyProgress } from "@/lib/progress/use-monthly";
 import { countsInScore, AREA_HELP, type AreaResult, type MonthResult } from "@/lib/progress/monthly";
 import { PIN_META, addMonths, monthLabel, monthOf, monthStart, nextTaskPin } from "@/lib/progress/pins";
+import type { Mental } from "@/lib/sessions/log";
 import { PROGRESS_AREAS } from "@/lib/appearance";
 import type { ProgressArea } from "@/types/domain";
 import { PageHeader } from "@/components/shell/page-header";
@@ -86,7 +87,7 @@ export function ProgressView() {
           <MonthHero month={month} />
           <section aria-label="Áreas" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {month.areas.map((a, i) => (
-              <AreaCard key={a.id} area={a} index={i} />
+              <AreaCard key={a.id} area={a} index={i} mental={a.id === "journal" ? month.mental : null} />
             ))}
             {!month.areas.length && <p className="glass p-6 text-sm text-muted">Activa al menos un área en «Qué cuenta en tu progreso».</p>}
           </section>
@@ -198,7 +199,7 @@ function MonthHero({ month }: { month: MonthResult }) {
   );
 }
 
-function AreaCard({ area, index }: { area: AreaResult; index: number }) {
+function AreaCard({ area, index, mental }: { area: AreaResult; index: number; mental: Mental | null }) {
   const Icon = AREA_ICON[area.id];
   return (
     <motion.article
@@ -231,6 +232,12 @@ function AreaCard({ area, index }: { area: AreaResult; index: number }) {
       <div className="h-1.5 overflow-hidden rounded-full bg-white/8" role="progressbar" aria-valuenow={Math.round((area.score ?? 0) * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={`Progreso de ${area.label}`}>
         <motion.div className="h-full rounded-full bg-accent" initial={{ width: 0 }} animate={{ width: `${(area.score ?? 0) * 100}%` }} transition={{ duration: 0.8, ease: [0.2, 0.8, 0.2, 1] }} />
       </div>
+      {mental && (
+        <p className="flex items-center justify-between gap-2 border-t border-white/6 pt-3 text-xs" data-testid="month-mental">
+          <span className="text-muted">{mental.label}</span>
+          <span className="font-semibold tabular-nums">{mental.value}%</span>
+        </p>
+      )}
     </motion.article>
   );
 }
@@ -343,5 +350,5 @@ const AREA_LABEL_SHORT: Record<ProgressArea, string> = {
   goals: "Objetivos diarios",
   gym: "Gym",
   reading: "Lectura",
-  journal: "Diario de trading (recaps)",
+  journal: "Días tradeados",
 };

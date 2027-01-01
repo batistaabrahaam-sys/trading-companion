@@ -3,7 +3,7 @@
 import { TRADING_COLLECTIONS } from "@/lib/trading-mode";
 import { useMemo, useSyncExternalStore } from "react";
 import { useAppStore, alive } from "./index";
-import type { CollectionName, EntityCollections, ISODate } from "@/types/domain";
+import type { CollectionName, EntityCollections, ISODate, TradingSession } from "@/types/domain";
 import { dayKey } from "@/lib/time";
 
 const hydrationListeners = new Set<() => void>();
@@ -37,6 +37,13 @@ export function useCollection<K extends CollectionName>(col: K): EntityCollectio
   // with trading turned off, its records are treated as if there were none, everywhere at once
   const off = useAppStore((s) => !s.settings.showTrading) && TRADING_COLLECTIONS.has(col);
   return useMemo(() => (off ? [] : alive(table)), [table, off]);
+}
+
+/** Every session with its log, the deleted ones too: removing a schedule does not erase what was done. */
+export function useLoggedSessions(): TradingSession[] {
+  const table = useAppStore((s) => s.sessions);
+  const on = useAppStore((s) => s.settings.showTrading);
+  return useMemo(() => (on ? Object.values(table) : []), [table, on]);
 }
 
 /** Whether the user wants the trading options (Configuración). */

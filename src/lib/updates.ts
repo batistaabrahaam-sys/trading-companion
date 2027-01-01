@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2026-12-31b";
+export const CURRENT_UPDATE = "2027-01-01";
 
 export interface UpdateItem {
   /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
@@ -16,6 +16,15 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    release: "2027-01-01",
+    title: "Tus sesiones y tu estado mental",
+    body: "Marca cada sesión como realizada, hoy o en un día anterior, revisa qué reglas cumpliste y elige cómo te sentiste: confiado, falta de confianza, exceso de confianza o miedo. Con eso ves tu estado mental en porcentaje. Mi progreso y la imagen para compartir muestran ahora tus días tradeados. Además, cada mes de Mi progreso enseña solo lo suyo.",
+    image: "/updates/sessions.webp",
+    alt: "Sesiones de Londres y Nueva York marcadas como realizadas, con un estado mental del 85 %",
+    href: "/app/sessions",
+    cta: "Ver mis sesiones",
+  },
   {
     release: "2026-12-31b",
     title: "Planifica enero desde hoy",

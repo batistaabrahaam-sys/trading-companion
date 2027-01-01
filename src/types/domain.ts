@@ -69,6 +69,12 @@ export interface ChecklistItem {
   text: string;
 }
 
+export type SessionFeeling = "confident" | "doubt" | "over" | "fear";
+export interface SessionLogEntry {
+  done: boolean;
+  feeling: SessionFeeling | null;
+}
+
 export interface TradingSession extends BaseEntity {
   name: string;
   timezone: string; // IANA zone of the market
@@ -79,6 +85,8 @@ export interface TradingSession extends BaseEntity {
   checklist: ChecklistItem[];
   /** checklist progress keyed by day → item ids done */
   checklistDone: Record<ISODate, ID[]>;
+  /** sessions done and how they felt, keyed by day in market tz; missing until the first one */
+  log?: Record<ISODate, SessionLogEntry> | null;
   reminderMinutes: number | null;
   enabled: boolean;
 }

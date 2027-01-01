@@ -1,24 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Clock3, Pencil, Plus, Trash2, Sparkles, BellRing } from "lucide-react";
+import { Brain, CheckCheck, ChevronLeft, ChevronRight, Clock3, Pencil, Plus, Trash2, Sparkles, BellRing } from "lucide-react";
 import { toast } from "sonner";
 import { allow } from "@/lib/iglu/membership";
 import { useAppStore } from "@/lib/store";
-import { useCollection, useHydrated, useNow } from "@/lib/store/hooks";
-import { convertSchedule, dayKey, formatCountdown, formatTime, sessionState, WEEKDAYS_SHORT, occurrenceOn, zoneCity } from "@/lib/time";
+import { useCollection, useHydrated, useLoggedSessions, useNow } from "@/lib/store/hooks";
+import { addDaysKey, convertSchedule, dayKey, formatDayKey, formatCountdown, formatTime, sessionState, WEEKDAYS_SHORT, occurrenceOn, zoneCity } from "@/lib/time";
+import { FEELINGS, doneSessions, entryOf, mentalState, rulesKept, type DoneSession } from "@/lib/sessions/log";
 import { SESSION_PRESETS } from "@/lib/presets";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { EmptyState, GlassPanel, PageSkeleton, PanelHeader } from "@/components/ui/panel";
 import { Switch } from "@/components/ui/switch";
+import { ProgressRing } from "@/components/ui/progress-ring";
 import { CheckButton } from "@/components/ui/checkbox";
 import { ACCENT_RGB } from "@/components/ui/badge";
 import { SessionForm, emptySession, type SessionDraft } from "./session-form";
 import { cn } from "@/lib/utils";
-import type { TradingSession } from "@/types/domain";
+import type { ISODate, TradingSession } from "@/types/domain";
 import { TZDate } from "@date-fns/tz";
 
 function Timeline({ sessions, tz, now }: { sessions: TradingSession[]; tz: string; now: Date }) {
@@ -87,12 +89,102 @@ function Timeline({ sessions, tz, now }: { sessions: TradingSession[]; tz: strin
   );
 }
 
+const daysBetween = (a: ISODate, b: ISODate) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
+
+/** State of mind over every session done. */
+function MentalPanel({ done }: { done: DoneSession[] }) {
+  const mental = mentalState(done);
+  return (
+    <GlassPanel className="mb-6" data-testid="mental">
+      <div className="flex items-center gap-5">
+        <ProgressRing value={(mental?.value ?? 0) / 100} size={84} stroke={7}>
+          <span className="font-display text-lg font-semibold tabular-nums">{mental ? `${mental.value}%` : "—"}</span>
+        </ProgressRing>
+        <div className="min-w-0 flex-1">
+          <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
+            <Brain className="size-4.5 text-accent" /> {mental?.label ?? "Estado mental"}
+          </h2>
+          <p className="mt-0.5 text-sm text-muted">{mental ? `${done.length === 1 ? "1 sesión realizada" : `${done.length} sesiones realizadas`} en total` : "Marca una sesión como realizada y elige cómo te sentiste."}</p>
+          {mental && (
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+              {FEELINGS.map((f) => {
+                const n = done.filter((x) => x.feeling === f.id).length;
+                return n ? (
+                  <li key={f.id} className="flex items-center gap-1.5">
+                    <span className="size-1.5 rounded-full" style={{ background: `rgb(${f.color})` }} />
+                    {f.label} <span className="font-semibold text-fg tabular-nums">{n}</span>
+                  </li>
+                ) : null;
+              })}
+            </ul>
+          )}
+        </div>
+      </div>
+    </GlassPanel>
+  );
+}
+
+const FEW = 6;
+
+function DoneList({ done, onPick }: { done: DoneSession[]; onPick: (x: DoneSession) => void }) {
+  const [all, setAll] = useState(false);
+  return (
+    <GlassPanel className="mt-6" data-testid="done-sessions">
+      <PanelHeader title="Sesiones realizadas" icon={<CheckCheck />} subtitle="Toca una para ver o cambiar ese día" />
+      <ul className="divide-y divide-white/6">
+        {(all ? done : done.slice(0, FEW)).map((x) => {
+          const f = FEELINGS.find((y) => y.id === x.feeling);
+          const body = (
+            <>
+              <span className="size-2 shrink-0 rounded-full" style={{ background: `rgb(${ACCENT_RGB[x.session.color]})` }} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{x.session.name}</span>
+                <span className="block text-xs text-muted first-letter:uppercase">{formatDayKey(x.day, { weekday: "long", day: "numeric", month: "short", year: "numeric" })}</span>
+              </span>
+              <span className="text-right text-xs">
+                <span className="block" style={f && { color: `rgb(${f.color})` }}>
+                  {f?.label ?? "Sin sentimiento"}
+                </span>
+                {x.session.checklist.length > 0 && (
+                  <span className="block text-muted tabular-nums">
+                    {rulesKept(x.session, x.day)} de {x.session.checklist.length} reglas
+                  </span>
+                )}
+              </span>
+            </>
+          );
+          return (
+            <li key={`${x.session.id}-${x.day}`}>
+              {x.session.deletedAt ? (
+                <div className="flex items-center gap-3 py-2.5">{body}</div>
+              ) : (
+                <button type="button" onClick={() => onPick(x)} className="flex w-full items-center gap-3 rounded-lg py-2.5 text-left hover:bg-white/[0.03]">
+                  {body}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {done.length > FEW && (
+        <Button size="sm" className="mt-3" onClick={() => setAll((v) => !v)}>
+          {all ? "Ver menos" : `Ver las ${done.length}`}
+        </Button>
+      )}
+    </GlassPanel>
+  );
+}
+
 export function SessionsView() {
   const hydrated = useHydrated();
   const sessions = useCollection("sessions").sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const tz = useAppStore((s) => s.settings.timezone);
-  const { create, update, remove, restore, toggleSessionItem } = useAppStore.getState();
+  const { create, update, remove, restore, toggleSessionItem, logSession } = useAppStore.getState();
   const now = useNow(1000);
+  const logged = useLoggedSessions();
+  const doneList = useMemo(() => doneSessions(logged), [logged]);
+  // 0 = today, in each market's own day; negative = a past day
+  const [offset, setOffset] = useState(0);
   const [editing, setEditing] = useState<TradingSession | null>(null);
   const [creating, setCreating] = useState(false);
 
@@ -153,6 +245,28 @@ export function SessionsView() {
         </div>
       )}
 
+      {(sessions.length > 0 || doneList.length > 0) && <MentalPanel done={doneList} />}
+
+      {now && sessions.length > 0 && (
+        <div className="mb-3 flex items-center gap-2" id="session-day">
+          <Button size="icon-sm" variant="glass" aria-label="Día anterior" onClick={() => setOffset((o) => o - 1)}>
+            <ChevronLeft />
+          </Button>
+          <p className="min-w-40 text-center text-sm font-medium first-letter:uppercase" aria-live="polite" data-testid="session-day">
+            {offset === 0 ? "Hoy, " : ""}
+            {formatDayKey(addDaysKey(dayKey(now, tz), offset), { weekday: offset ? "long" : undefined, day: "numeric", month: "long" })}
+          </p>
+          <Button size="icon-sm" variant="glass" aria-label="Día siguiente" disabled={offset >= 0} onClick={() => setOffset((o) => o + 1)}>
+            <ChevronRight />
+          </Button>
+          {offset !== 0 && (
+            <Button size="sm" variant="glass" onClick={() => setOffset(0)}>
+              Hoy
+            </Button>
+          )}
+        </div>
+      )}
+
       {!sessions.length ? (
         <GlassPanel>
           <EmptyState
@@ -172,8 +286,9 @@ export function SessionsView() {
             {sessions.map((s) => {
               const st = now ? sessionState(s, now) : { kind: "none" as const };
               const color = `rgb(${ACCENT_RGB[s.color]})`;
-              const today = now ? dayKey(now, s.timezone) : "";
+              const today = now ? addDaysKey(dayKey(now, s.timezone), offset) : "";
               const done = s.checklistDone[today] ?? [];
+              const entry = entryOf(s, today);
               const occ = st.kind !== "none" ? st.occurrence : null;
               return (
                 <motion.article layout key={s.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} className={cn("glass p-5", !s.enabled && "opacity-60")}>
@@ -230,9 +345,9 @@ export function SessionsView() {
 
                   <div className="relative mt-4">
                     <div className="mb-2 flex items-center justify-between">
-                      <p className="text-xs font-medium text-muted">Checklist de hoy</p>
+                      <p className="text-xs font-medium text-muted">{offset ? "Reglas cumplidas" : "Checklist de hoy"}</p>
                       <span className="font-mono text-xs text-muted">
-                        {done.filter((id) => s.checklist.some((c) => c.id === id)).length}/{s.checklist.length}
+                        {rulesKept(s, today)}/{s.checklist.length}
                       </span>
                     </div>
                     {s.checklist.length === 0 ? (
@@ -253,11 +368,47 @@ export function SessionsView() {
                       </ul>
                     )}
                   </div>
+
+                  <div className="relative mt-4 border-t border-white/6 pt-4">
+                    <div className="flex items-center gap-3">
+                      <CheckButton checked={entry.done} onChange={() => today && logSession(s.id, today, { done: !entry.done })} label={`${s.name} realizada`} />
+                      <span className="text-sm font-medium">Sesión realizada</span>
+                    </div>
+                    {entry.done && (
+                      <div className="mt-3 grid grid-cols-2 gap-1.5" role="group" aria-label={`Cómo te sentiste en ${s.name}`}>
+                        {FEELINGS.map((f) => {
+                          const on = entry.feeling === f.id;
+                          return (
+                            <button
+                              key={f.id}
+                              type="button"
+                              aria-pressed={on}
+                              onClick={() => logSession(s.id, today, { feeling: on ? null : f.id })}
+                              className={cn("min-h-9 rounded-lg border px-2 text-xs transition-colors", on ? "font-semibold" : "border-white/8 text-muted hover:border-white/20 hover:text-fg")}
+                              style={on ? { borderColor: `rgb(${f.color} / 0.5)`, background: `rgb(${f.color} / 0.12)`, color: `rgb(${f.color})` } : undefined}
+                            >
+                              {f.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </motion.article>
               );
             })}
           </AnimatePresence>
         </div>
+      )}
+
+      {now && doneList.length > 0 && (
+        <DoneList
+          done={doneList}
+          onPick={(x) => {
+            setOffset(Math.min(0, daysBetween(dayKey(now, x.session.timezone), x.day)));
+            document.getElementById("session-day")?.scrollIntoView({ block: "center", behavior: "smooth" });
+          }}
+        />
       )}
 
       <Dialog open={creating || !!editing} onOpenChange={(o) => !o && (setCreating(false), setEditing(null))}>

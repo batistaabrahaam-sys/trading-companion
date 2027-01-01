@@ -103,8 +103,7 @@ function WorkoutContent({ workout }: { workout: GymWorkout }) {
 
 function ShareContent({ month, initialKind }: { month: MonthResult; initialKind: CardKind }) {
   const workouts = useCollection("gymWorkouts");
-  const recaps = useCollection("recaps");
-  const sessions = useCollection("sessions");
+  const traded = useAppStore((s) => s.settings.trading.days);
   const books = useCollection("books");
   const goals = useCollection("gymGoals");
   const monthly = useAppStore((s) => s.settings.monthly);
@@ -117,9 +116,9 @@ function ShareContent({ month, initialKind }: { month: MonthResult; initialKind:
 
   const draw = useMemo<Draw | null>(() => {
     if (!today) return null;
-    const summary = buildShareSummary(month, { workouts, recaps, sessions, books, today, name, goals, monthly, weekStartsOn, tz });
+    const summary = buildShareSummary(month, { workouts, traded, books, today, name, goals, monthly, weekStartsOn, tz });
     return (c, o) => drawCard(c, summary, { ...o, kind });
-  }, [month, workouts, recaps, sessions, books, today, name, goals, monthly, weekStartsOn, tz, kind]);
+  }, [month, workouts, traded, books, today, name, goals, monthly, weekStartsOn, tz, kind]);
 
   return (
     <ShareDialogContent

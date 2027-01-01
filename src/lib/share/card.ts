@@ -683,7 +683,7 @@ export async function drawCard(
     [
       "Trading",
       String(s.tradingDays),
-      s.tradingDays === 1 ? "sesión registrada" : "sesiones registradas",
+      `${s.tradingDays === 1 ? "día tradeado" : "días tradeados"}${s.mental == null ? "" : ` · mental ${s.mental}%`}`,
       "#46d39a",
     ],
     [

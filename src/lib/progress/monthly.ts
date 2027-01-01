@@ -1,6 +1,7 @@
-import type { Book, DailyGoal, GymWorkout, ISODate, MonthlySettings, ProgressArea, Recap, Task, TradingSession } from "@/types/domain";
+import type { Book, DailyGoal, GymWorkout, ISODate, MonthlySettings, ProgressArea, Recap, Task, TradingLog, TradingSession } from "@/types/domain";
 import { dayKey, weekdayOfKey } from "@/lib/time";
 import { createdDay, isDoneOn, isRecurring, isSuspended, occursOn } from "@/lib/store/task-logic";
+import { doneSessions, mentalState, type Mental } from "@/lib/sessions/log";
 import { isTrained } from "@/lib/gym/progress";
 import { PROGRESS_AREAS, gymMonthTarget } from "@/lib/appearance";
 import { elapsedDays, monthEnd, monthOf, monthRange, pinForScore, pinForTasks, type MonthKey, type PinTier } from "./pins";
@@ -28,7 +29,7 @@ export const AREA_HELP: Record<ProgressArea, string> = {
   goals: "Objetivos diarios cumplidos sobre los que te pusiste. Es solo informativo: no sube ni baja el porcentaje del mes.",
   gym: "Días entrenados frente a tu meta semanal. El pin es el de Gym Zone.",
   reading: "Días con al menos 1 minuto de lectura medida frente a tu meta semanal.",
-  journal: "Días con recap escrito frente a los días de mercado del mes.",
+  journal: "Días tradeados frente a tu objetivo mensual o, si no tienes, a los días de mercado. El estado mental sale de lo que sentiste en las sesiones realizadas y no cambia el porcentaje.",
 };
 
 /** Daily goals are shown but never move the month's score: setting one must not cost anything. */
@@ -55,6 +56,8 @@ export interface MonthResult {
   /** tasks completed in the month */
   tasksDone: number;
   areas: AreaResult[];
+  /** state of mind of the sessions done in the month, null without feelings */
+  mental: Mental | null;
   daysElapsed: number;
   daysInMonth: number;
 }
@@ -68,6 +71,10 @@ export interface MonthlyInput {
   books: Book[];
   recaps: Recap[];
   sessions: TradingSession[];
+  /** sessions with what was done in them, deleted ones included */
+  logged: TradingSession[];
+  /** days marked as traded and the monthly goal */
+  trading: TradingLog;
   tz: string;
   today: ISODate;
   weekStartsOn: 0 | 1;
@@ -123,7 +130,7 @@ export function computeMonth(input: MonthlyInput, m: MonthKey): MonthResult {
   const since = (dates: string[]) => dates.reduce<string | null>((a, d) => (a == null || d < a ? d : a), null);
   const gymSince = since(input.workouts.filter(isTrained).map((w) => w.date));
   const readSince = since(input.books.flatMap((b) => Object.keys(b.readingLog ?? {})));
-  const journalSince = since(input.recaps.map((r) => r.date));
+  const journalSince = since(input.trading.days.filter((d) => d <= today));
   const started = (first: string | null) => first != null && monthOf(first) <= m;
   const taskStats = tasksArea(input.tasks, m, days, today, input.tz, input.weekStartsOn);
 
@@ -170,10 +177,11 @@ export function computeMonth(input: MonthlyInput, m: MonthKey): MonthResult {
       }
       case "journal": {
         if (!started(journalSince)) break;
-        const td = tradingDays(input.sessions, days);
-        total = td.length;
-        done = new Set(input.recaps.filter((r) => monthOf(r.date) === m && r.date <= today).map((r) => r.date)).size;
-        detail = total ? `${plural(done, "recap", "recaps")} · ${total} días de mercado` : "Sin días de mercado aún";
+        const { goal } = input.trading;
+        done = input.trading.days.filter((d) => monthOf(d) === m && d <= today).length;
+        // like the gym: the goal counts up to today while the month is running
+        total = goal ? Math.max(1, Math.round((goal * days.length) / daysInMonth)) : tradingDays(input.sessions, days).length;
+        detail = `${plural(done, "día tradeado", "días tradeados")} · ${goal ? `meta ${goal} al mes` : plural(total, "día de mercado", "días de mercado")}`;
         break;
       }
     }
@@ -183,7 +191,7 @@ export function computeMonth(input: MonthlyInput, m: MonthKey): MonthResult {
 
   const scored = areas.filter((a) => countsInScore(a.id) && a.score != null);
   const score = scored.length ? scored.reduce((s, a) => s + a.score!, 0) / scored.length : null;
-  return { month: m, current: m === monthOf(today), score, pin: pinForTasks(taskStats.done), tasksDone: taskStats.done, areas, daysElapsed: days.length, daysInMonth };
+  return { month: m, current: m === monthOf(today), score, pin: pinForTasks(taskStats.done), tasksDone: taskStats.done, areas, mental: mentalState(doneSessions(input.logged).filter((x) => monthOf(x.day) === m)), daysElapsed: days.length, daysInMonth };
 }
 
 /** First month with any data, so the history starts where the user started. */
@@ -195,6 +203,7 @@ function firstMonth(input: MonthlyInput): MonthKey {
     ...input.workouts.map((w) => w.date),
     ...input.books.flatMap((b) => Object.keys(b.readingLog ?? {})),
     ...input.recaps.map((r) => r.date),
+    ...input.trading.days,
   ].filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && k <= input.today);
   return keys.length ? monthOf(keys.sort()[0]) : cur;
 }

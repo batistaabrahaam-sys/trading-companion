@@ -125,6 +125,14 @@ esqueletos, nunca datos distintos a los del cliente. Fechas/horas "ahora" sólo 
 - `navTree`, `navItems` y `dock` (`src/lib/nav.ts`) dan el menú de cada modo. «Revisión semanal» se queda: trata de hábitos.
 - `TradingGate` explica por qué no está una página de trading abierta desde un enlace antiguo.
 
+## Sesiones realizadas y estado mental
+
+- `sessions.log` (0028) guarda por día del mercado si la sesión se hizo y el sentimiento. Nulo hasta la primera marca.
+- `src/lib/sessions/log.ts`: lista de sesiones realizadas y estado mental. Confiado vale 100, falta o exceso de confianza
+  50 y miedo 0; el promedio es bueno desde 70, regular desde 40 y malo por debajo. Las sesiones borradas siguen contando.
+- Sesiones muestra el total; Mi progreso y la imagen para compartir, solo el del mes. El área «Diario de trading» mide
+  los días tradeados (`settings.trading.days`) contra el objetivo mensual o los días de mercado.
+
 ## Nota fijada y fondo de Social Hub
 
 `settings.pinned` es lo que se ve junto al reloj de Inicio: un texto propio, o una tarea o nota por su id (si se borra,

@@ -1,4 +1,4 @@
-import type { Book, GymExerciseEntry, GymGoal, GymWorkout, ISODate, MonthlySettings, Recap, TradingSession } from "@/types/domain";
+import type { Book, GymExerciseEntry, GymGoal, GymWorkout, ISODate, MonthlySettings } from "@/types/domain";
 import { bestWeight, computeStats, isTrained, totalReps } from "@/lib/gym/progress";
 import { MUSCLE_LABEL, cardioSummary, entryName } from "@/lib/gym/catalog";
 import { formatDayKey } from "@/lib/time";
@@ -21,9 +21,10 @@ export interface ShareSummary {
   workouts: number;
   workoutMinutes: number;
   gymPin: PinTier | null;
-  /** days with a trading session logged: a session checklist ticked or a recap written */
+  /** days marked as traded */
   tradingDays: number;
-  recaps: number;
+  /** 0-100, state of mind of the month's sessions */
+  mental: number | null;
   readingMinutes: number;
   /** pins earned this month, overall first */
   pins: { label: string; tier: PinTier }[];
@@ -50,8 +51,8 @@ export interface GymShare {
 
 export interface ShareInput {
   workouts: GymWorkout[];
-  recaps: Recap[];
-  sessions: TradingSession[];
+  /** days marked as traded */
+  traded: ISODate[];
   books: Book[];
   today: ISODate;
   tz: string;
@@ -69,10 +70,6 @@ export function buildShareSummary(month: MonthResult, input: ShareInput): ShareS
   const { today } = input;
 
   const trained = input.workouts.filter((w) => inMonth(w.date, m, today) && isTrained(w));
-  const recapDays = new Set(input.recaps.filter((r) => inMonth(r.date, m, today)).map((r) => r.date));
-  const tradingDays = new Set(recapDays);
-  for (const s of input.sessions)
-    for (const [d, ids] of Object.entries(s.checklistDone ?? {})) if (ids.length && inMonth(d, m, today)) tradingDays.add(d);
 
   let readingSeconds = 0;
   for (const b of input.books) for (const [d, s] of Object.entries(b.readingLog ?? {})) if (inMonth(d, m, today)) readingSeconds += s;
@@ -95,8 +92,8 @@ export function buildShareSummary(month: MonthResult, input: ShareInput): ShareS
     workouts: trained.length,
     workoutMinutes: trained.reduce((a, w) => a + (w.durationMin ?? 0), 0),
     gymPin: gym?.pin ?? null,
-    tradingDays: tradingDays.size,
-    recaps: recapDays.size,
+    tradingDays: input.traded.filter((d) => inMonth(d, m, today)).length,
+    mental: month.mental?.value ?? null,
     readingMinutes: Math.round(readingSeconds / 60),
     pins,
     name: input.name.trim(),
