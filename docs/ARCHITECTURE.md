@@ -133,6 +133,12 @@ esqueletos, nunca datos distintos a los del cliente. Fechas/horas "ahora" sólo 
 - El panel de Gym Zone calcula sus cifras solo con los entrenos del mes. Nivel, XP y logros son de siempre. Una semana
   entre dos meses da su XP al mes en que se logró.
 
+## Rangos de Gym Zone
+
+`src/lib/gym/ranks.ts` da el rango según la XP total (0, 500, 2000, 5000, 12 000 y 25 000). No se guarda ni se reinicia.
+`rank-frame.tsx` dibuja el marco del pin; las animaciones están en `globals.css` (`.rank-frame`) y se apagan con
+«reducir movimiento» y en el modo de rendimiento.
+
 ## Medallas
 
 - Cada dos meses (enero-febrero, marzo-abril…) gana el mejor promedio del progreso del mes. `0029_medals.sql`: la app

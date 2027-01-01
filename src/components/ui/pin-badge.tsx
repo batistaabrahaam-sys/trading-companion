@@ -88,7 +88,7 @@ export function PinBadge({
         )}
       </svg>
       <Glyph
-        className={cn("relative", locked ? "text-muted" : "text-snow drop-shadow-[0_1px_2px_rgb(0_0_0/0.6)]")}
+        className={cn("relative", locked ? "text-[rgb(176_184_200)]" : "text-snow drop-shadow-[0_1px_2px_rgb(0_0_0/0.6)]")}
         style={{ width: size * 0.34, height: size * 0.34, marginTop: tier === "diamond" ? -size * 0.12 : tier === "gold" ? -size * 0.04 : 0 }}
         aria-hidden
       />

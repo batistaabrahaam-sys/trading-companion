@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2027-01-01c";
+export const CURRENT_UPDATE = "2027-01-01d";
 
 export interface UpdateItem {
   /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
@@ -16,6 +16,15 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    release: "2027-01-01d",
+    title: "Rangos en Gym Zone",
+    body: "Además del nivel, ahora tienes un rango: Aprendiz, Novato, Dedicado, Especial, Maestro y Boss. Sube con toda la XP que ganas entrenando y nunca se reinicia. Cuanto más alto es, más luz y movimiento tiene el marco de tu pin del mes. En Gym Zone → Pines y logros ves los seis y cuánto te falta.",
+    image: "/updates/ranks.webp",
+    alt: "Los seis rangos de Gym Zone, de Aprendiz a Boss, con marcos cada vez más iluminados",
+    href: "/app/gym",
+    cta: "Ver mi rango",
+  },
   {
     release: "2027-01-01c",
     title: "Llega la Medalla de Penguin",

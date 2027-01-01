@@ -5,11 +5,15 @@ import { Dumbbell, Sparkles, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AchievementState } from "@/lib/gym/progress";
 import { PIN_META, monthLabel, type MonthKey, type PinTier } from "@/lib/progress/pins";
+import { GYM_RANKS } from "@/lib/gym/ranks";
+import { RankFrame } from "./rank-frame";
 import { PinBadge } from "@/components/ui/pin-badge";
 
 export interface CelebrationData {
   level?: number;
   pin?: { tier: PinTier; month: MonthKey };
+  /** index in GYM_RANKS */
+  rank?: number;
   achievements: AchievementState[];
 }
 
@@ -42,7 +46,7 @@ export function Celebration({ data, onClose }: { data: CelebrationData | null; o
               />
             ))}
           <motion.div
-            className="glass glass-strong relative w-full max-w-sm p-6 text-center"
+            className="glass glass-strong scrollbar-thin relative max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto p-6 text-center"
             initial={{ scale: reduce ? 1 : 0.7, y: 20 }}
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.9, opacity: 0 }}
@@ -50,7 +54,11 @@ export function Celebration({ data, onClose }: { data: CelebrationData | null; o
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-3 grid place-items-center">
-              {data.pin ? (
+              {data.rank ? (
+                <RankFrame rank={data.rank} size={150} className="my-6">
+                  <PinBadge tier={data.pin?.tier ?? "bronze"} locked={!data.pin} icon={Dumbbell} size={92} />
+                </RankFrame>
+              ) : data.pin ? (
                 <motion.div initial={{ rotate: reduce ? 0 : -20 }} animate={{ rotate: 0 }} transition={{ type: "spring", stiffness: 200 }}>
                   <PinBadge tier={data.pin.tier} icon={Dumbbell} size={96} label={`Pin ${PIN_META[data.pin.tier].name}`} />
                 </motion.div>
@@ -69,11 +77,13 @@ export function Celebration({ data, onClose }: { data: CelebrationData | null; o
               ¡Buen trabajo!
             </p>
             <h2 className="mt-1 font-display text-xl font-semibold">
-              {data.pin ? `Pin ${PIN_META[data.pin.tier].name} de ${monthLabel(data.pin.month, { year: false })}` : data.level ? `¡Nivel ${data.level}!` : data.achievements.length === 1 ? "Logro desbloqueado" : "Logros desbloqueados"}
+              {data.rank ? `Rango ${GYM_RANKS[data.rank].name}` : data.pin ? `Pin ${PIN_META[data.pin.tier].name} de ${monthLabel(data.pin.month, { year: false })}` : data.level ? `¡Nivel ${data.level}!` : data.achievements.length === 1 ? "Logro desbloqueado" : "Logros desbloqueados"}
             </h2>
-            {data.level && data.pin && <p className="mt-1 text-sm text-muted">Y has subido al nivel {data.level}.</p>}
+            {data.rank ? <p className="mt-1 text-sm text-muted">Con toda tu XP de Gym Zone. Tu pin brilla más desde ahora.</p> : null}
+            {data.rank && data.pin ? <p className="mt-1 text-sm text-muted">También ganaste el pin {PIN_META[data.pin.tier].name}.</p> : null}
+            {data.level && (data.pin || data.rank) && <p className="mt-1 text-sm text-muted">Y has subido al nivel {data.level}.</p>}
             {data.achievements.length > 0 && (
-              <ul className="mt-4 space-y-2 text-left">
+              <ul className="scrollbar-thin mt-4 max-h-[26dvh] space-y-2 overflow-y-auto text-left">
                 {data.achievements.map((a) => (
                   <li key={a.id} className="glass-inset flex items-center gap-3 rounded-xl px-3 py-2">
                     <Trophy className="size-4 shrink-0 text-[rgb(246,196,70)]" />

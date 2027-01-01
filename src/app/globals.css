@@ -931,3 +931,141 @@ input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) 
 [data-reduce-motion="true"] .frame-helmet {
   transition: none;
 }
+
+/* ---------------------------------------------------------------- rank frame of Gym Zone
+   Aprendiz (0) is still; every rank adds light and movement. */
+.rank-frame {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  isolation: isolate;
+}
+.rank-frame > span {
+  position: absolute;
+  pointer-events: none;
+}
+.rank-halo {
+  inset: -6%;
+  z-index: -2;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgb(var(--r) / 0.55), rgb(var(--r) / 0.18) 62%, transparent);
+  opacity: 0.55;
+}
+.rank-frame[data-rank="2"] .rank-halo {
+  opacity: 0.8;
+}
+.rank-frame:is([data-rank="3"], [data-rank="4"]) .rank-halo {
+  inset: -14%;
+  animation: rank-breathe 3.6s ease-in-out infinite;
+}
+.rank-frame[data-rank="5"] .rank-halo {
+  inset: -24%;
+  background: radial-gradient(closest-side, rgb(255 244 200 / 0.75), rgb(var(--r) / 0.5) 45%, rgb(255 96 20 / 0.22) 72%, transparent);
+  animation: rank-breathe 2.6s ease-in-out infinite;
+}
+.rank-rays {
+  inset: -16%;
+  z-index: -1;
+  border-radius: 9999px;
+  background: repeating-conic-gradient(rgb(var(--r) / 0.55) 0 4deg, transparent 4deg 15deg);
+  mask: radial-gradient(closest-side, transparent 58%, #000 64%, transparent 100%);
+  animation: rank-spin 26s linear infinite;
+}
+.rank-frame[data-rank="5"] .rank-rays {
+  inset: -22%;
+  background: repeating-conic-gradient(rgb(255 226 140 / 0.8) 0 3deg, transparent 3deg 9deg, rgb(255 120 30 / 0.55) 9deg 11deg, transparent 11deg 20deg);
+  animation-duration: 18s;
+}
+/* a light that runs over the ring */
+.rank-sweep {
+  inset: 7%;
+  border-radius: 9999px;
+  background: conic-gradient(transparent 0 68%, rgb(var(--r) / 0.7) 86%, rgb(255 255 255 / 0.98) 97%, transparent);
+  mask: radial-gradient(closest-side, transparent 90%, #000 92%, #000 99%, transparent);
+  animation: rank-spin 6s linear infinite;
+}
+.rank-frame[data-rank="2"] .rank-sweep {
+  animation-duration: 4.6s;
+}
+.rank-frame:is([data-rank="3"], [data-rank="4"], [data-rank="5"]) .rank-sweep {
+  background: conic-gradient(transparent 0 26%, rgb(var(--r) / 0.8) 40%, white 48.5%, transparent 50% 76%, rgb(var(--r) / 0.8) 90%, white 98.5%, transparent);
+  animation-duration: 3.8s;
+}
+/* and another one inside, the other way */
+.rank-arc {
+  inset: 14.5%;
+  border-radius: 9999px;
+  background: conic-gradient(transparent 0 20%, rgb(var(--r)) 33%, transparent 34% 70%, rgb(var(--r)) 83%, transparent 84%);
+  mask: radial-gradient(closest-side, transparent 93%, #000 95%);
+  animation: rank-spin 5s linear infinite reverse;
+}
+.rank-orbit {
+  inset: -1%;
+  rotate: var(--a, 0deg);
+  animation: rank-orbit 6s linear infinite;
+}
+.rank-orbit > i {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 5%;
+  min-width: 4px;
+  aspect-ratio: 1;
+  translate: -50% 0;
+  border-radius: 9999px;
+  background: white;
+  box-shadow:
+    0 0 6px 2px rgb(var(--r)),
+    0 0 14px 4px rgb(var(--r) / 0.6);
+}
+.rank-crown {
+  position: absolute;
+  top: -11%;
+  left: 50%;
+  z-index: 11;
+  width: 42%;
+  translate: -50% 0;
+  filter: drop-shadow(0 2px 6px rgb(255 160 20 / 0.75));
+  animation: rank-float 3s ease-in-out infinite;
+}
+.rank-frame.is-still :is(span, svg) {
+  animation: none !important;
+}
+[data-perf="performance"] .rank-frame :is(span, svg) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rank-frame :is(span, svg) {
+    animation: none !important;
+  }
+}
+@keyframes rank-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes rank-orbit {
+  from {
+    rotate: var(--a, 0deg);
+  }
+  to {
+    rotate: calc(var(--a, 0deg) + 360deg);
+  }
+}
+@keyframes rank-breathe {
+  0%,
+  100% {
+    opacity: 0.6;
+    scale: 0.96;
+  }
+  50% {
+    opacity: 1;
+    scale: 1.05;
+  }
+}
+@keyframes rank-float {
+  50% {
+    translate: -50% -6%;
+  }
+}

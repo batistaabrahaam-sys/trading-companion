@@ -18,6 +18,8 @@ import { ensureProfile, deleteGoal, markGoal, updateProfile, GYM_PROFILE_ID } fr
 import { cardioSummary, entryName } from "@/lib/gym/catalog";
 import type { GymGoal, GymProfile, GymWorkout, ISODate } from "@/types/domain";
 import { PinBadge } from "@/components/ui/pin-badge";
+import { GYM_RANKS, rankInfo, rankInk } from "@/lib/gym/ranks";
+import { RankFrame } from "./rank-frame";
 import { PIN_META, monthEnd, monthLabel, monthOf } from "@/lib/progress/pins";
 import { dayKey, formatDayKey } from "@/lib/time";
 import { MuscleMap } from "./muscle-map";
@@ -85,15 +87,17 @@ export function GymZone() {
     const mp = stats.monthPin;
     const pin = mp.pin && !seen.has(`pin:${mp.month}:${mp.pin}`) ? { tier: mp.pin, month: mp.month } : undefined;
     const level = stats.level.level > profile.celebratedLevel ? stats.level.level : undefined;
-    if (!achievements.length && !pin && !level) return null;
-    return { achievements, pin, level };
+    const r = rankInfo(stats.xp).index;
+    const rank = r > 0 && !seen.has(`rank:${GYM_RANKS[r].id}`) ? r : undefined;
+    if (!achievements.length && !pin && !level && !rank) return null;
+    return { achievements, pin, level, rank };
   }, [stats, profile]);
   const closeCelebration = () => {
     if (!stats || !profile) return;
     updateProfile({
       celebratedLevel: Math.max(profile.celebratedLevel, stats.level.level),
       celebratedAchievements: [
-        ...new Set([...profile.celebratedAchievements, ...stats.achievements.filter((a) => a.unlocked).map((a) => a.id), ...(stats.monthPin.pin ? [`pin:${stats.monthPin.month}:${stats.monthPin.pin}`] : [])]),
+        ...new Set([...profile.celebratedAchievements, ...stats.achievements.filter((a) => a.unlocked).map((a) => a.id), ...(stats.monthPin.pin ? [`pin:${stats.monthPin.month}:${stats.monthPin.pin}`] : []), ...GYM_RANKS.slice(1, rankInfo(stats.xp).index + 1).map((r) => `rank:${r.id}`)]),
       ],
     });
   };
@@ -201,6 +205,7 @@ function Dashboard({
   const pinColor = mp.pin ? PIN_META[mp.pin].color : "var(--emerald)";
   const month = monthLabel(mp.month, { year: false });
   const name = profile?.username || "Atleta";
+  const rank = rankInfo(stats.xp);
   // the panel starts from zero every month; the level, the XP and the achievements stay
   const ms = useMemo(
     () =>
@@ -226,7 +231,9 @@ function Dashboard({
         <div className="pointer-events-none absolute -bottom-28 -left-10 size-72 rounded-full bg-[rgb(var(--emerald)/0.12)] blur-3xl" aria-hidden />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center">
           <div className="flex min-w-0 flex-1 items-center gap-4">
-            <PinBadge tier={mp.pin ?? "bronze"} locked={!mp.pin} icon={Dumbbell} size={84} label={mp.pin ? `Pin de ${month}: ${PIN_META[mp.pin].name}` : `Sin pin en ${month} todavía`} />
+            <RankFrame rank={rank.index} size={128} className="-ml-1">
+              <PinBadge tier={mp.pin ?? "bronze"} locked={!mp.pin} icon={Dumbbell} size={80} label={mp.pin ? `Pin de ${month}: ${PIN_META[mp.pin].name}` : `Sin pin en ${month} todavía`} />
+            </RankFrame>
             <div className="min-w-0 flex-1">
               <p className="text-[11px] font-semibold tracking-[0.16em] uppercase" style={{ color: `rgb(${pinColor})` }}>
                 {mp.pin ? `Pin ${PIN_META[mp.pin].name} · ${month}` : `Pin de ${month}: entrena para ganarlo`}
@@ -236,6 +243,12 @@ function Dashboard({
                 {profile ? `${EXPERIENCE_LABEL[profile.experience]} · ${TRAINING_LABEL[profile.trainingType]}` : "Completa tu perfil"}
               </p>
               <div className="mt-3 max-w-md">
+                <button type="button" onClick={() => onTab("ranks")} className="mb-2 flex flex-wrap items-baseline gap-x-2 text-left text-xs" data-testid="gym-rank">
+                  <span className="font-display text-sm font-semibold" style={{ color: rankInk(rank.rank) }}>
+                    Rango {rank.rank.name}
+                  </span>
+                  <span className="text-muted tabular-nums">{rank.next ? `${rank.left.toLocaleString("es")} XP para ${rank.next.name}` : "El rango más alto"}</span>
+                </button>
                 <div className="mb-1 flex items-baseline justify-between text-xs">
                   <span className="font-semibold">Nivel {level.level}</span>
                   <span className="text-muted tabular-nums">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Award, BarChart3, CheckCircle2, Circle, Dumbbell, Eye, EyeOff, Lock, Pencil, Repeat2, Save, Sparkles, Trash2, TrendingUp, Trophy, UserRound } from "lucide-react";
+import { Award, BarChart3, CheckCircle2, Circle, Dumbbell, Eye, EyeOff, Lock, Pencil, Repeat2, Save, Sparkles, Trash2, TrendingUp, Trophy, UserRound, Medal } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { GlassPanel, PanelHeader, EmptyState } from "@/components/ui/panel";
@@ -11,6 +11,8 @@ import { deleteWorkout, restoreWorkout, updateProfile, useGymPrivate } from "@/l
 import { MUSCLES, MUSCLE_LABEL, TECHNIQUE_LABEL, cardioSummary, entryName } from "@/lib/gym/catalog";
 import { GYM_PINS, XP, type GymMonth, type GymStats } from "@/lib/gym/progress";
 import { PIN_META, monthLabel, pinIndex } from "@/lib/progress/pins";
+import { GYM_RANKS, rankInfo, rankInk } from "@/lib/gym/ranks";
+import { RankFrame } from "./rank-frame";
 import { PinBadge } from "@/components/ui/pin-badge";
 import type { GymProfile, GymWorkout, MuscleGroup } from "@/types/domain";
 import { ShareWorkoutButton } from "@/components/modules/progress/share-dialog";
@@ -343,8 +345,31 @@ export function RanksTab({ stats }: { stats: GymStats }) {
   const mp = stats.monthPin;
   const curIdx = pinIndex(mp.pin);
   const past = stats.pinHistory.filter((h) => !h.current);
+  const rank = rankInfo(stats.xp);
   return (
     <div className="space-y-5">
+      <GlassPanel data-testid="gym-ranks">
+        <PanelHeader title="Tu rango" subtitle="Con toda tu XP de Gym Zone. No se reinicia. Cuanto más alto, más luz tiene el marco de tu pin." icon={<Medal />} />
+        <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+          {GYM_RANKS.map((r, i) => {
+            const reached = i <= rank.index;
+            return (
+              <li key={r.id} aria-current={i === rank.index ? "step" : undefined} className="glass-inset flex flex-col items-center rounded-2xl px-3 pt-7 pb-4 text-center" style={i === rank.index ? { boxShadow: `inset 0 0 0 1px rgb(${r.color} / 0.65)` } : undefined}>
+                <RankFrame rank={i} size={96} still={!reached} className={reached ? undefined : "opacity-60"}>
+                  <PinBadge tier={mp.pin ?? "bronze"} locked={!mp.pin} icon={Dumbbell} size={58} />
+                </RankFrame>
+                <p className="mt-5 font-display font-semibold" style={{ color: reached ? rankInk(r) : undefined }}>
+                  {r.name}
+                </p>
+                <p className="text-[11px] text-muted tabular-nums">{r.xp ? `${r.xp.toLocaleString("es")} XP en total` : "Desde el inicio"}</p>
+                {i === rank.index && <p className="mt-1 text-[11px] font-semibold text-[rgb(var(--emerald))]">Tu rango</p>}
+                {i === rank.index + 1 && <p className="mt-1 text-[11px] font-semibold tabular-nums">Te faltan {rank.left.toLocaleString("es")} XP</p>}
+              </li>
+            );
+          })}
+        </ol>
+      </GlassPanel>
+
       <GlassPanel>
         <PanelHeader
           title={`Pin de ${monthLabel(mp.month, { year: false })}`}
