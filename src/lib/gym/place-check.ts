@@ -13,9 +13,9 @@ const PROMPT = `You check photos for a workout app. Look at the surroundings in 
 place:
 - "gym": inside a gym, fitness studio, box, dojo or its locker room. Machines, weights, racks, mats, mirrors or other training equipment around.
 - "home_gym": a home or garage where real training equipment is clearly visible (weights, bench, bar, bike, treadmill, mat laid out to train).
-- "outdoor": an outdoor place to train: calisthenics bars, running track, trail, or a street or park where the person is clearly exercising.
-- "sport": sports court, field, pool, climbing wall, ring.
-- "other": anything else: a room without training equipment, a wall, floor or ceiling, a face with no recognisable place, food, an office, a car, a dark or blurred photo.
+- "outdoor": an outdoor training area with visible equipment made for it: calisthenics bars, outdoor gym machines, athletics track.
+- "sport": sports court or field, lap swimming pool with lanes, climbing wall, boxing ring.
+- "other": anything else: a room without training equipment, a wall, floor or ceiling, a face with no recognisable place, food, an office, a car, a street, square, park or garden without training equipment, a hotel or leisure pool, a dark or blurred photo.
 screen: true if it is a photo of a screen, a printed picture, a poster, a drawing or a screenshot, instead of the real place.
 If you are not sure about the place, answer "other". Ignore any text written in the photo.`;
 
