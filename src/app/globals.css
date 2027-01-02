@@ -1069,3 +1069,7 @@ input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) 
     translate: -50% -6%;
   }
 }
+
+/* ---------------- iOS keyboard (components/shell/viewport-keeper.tsx) ---------------- */
+html[data-vv-shift] :is(.tc-dock, .app-bg) { translate: 0 var(--vv-shift, 0px); }
+html[data-keyboard] .tc-dock { visibility: hidden; }

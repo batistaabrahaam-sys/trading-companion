@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2027-01-01e";
+export const CURRENT_UPDATE = "2027-01-02";
 
 export interface UpdateItem {
   /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
@@ -16,6 +16,15 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    release: "2027-01-02",
+    title: "Elige los accesos de tu menú",
+    body: "El menú de abajo del teléfono ahora es tuyo: en Configuración → Menú de abajo, toca un lugar y elige qué sección va ahí. Lo demás sigue en «Más», y con «Restablecer» vuelve a ser el de siempre. También trabajamos en el fallo de iPhone que a veces dejaba ese menú en medio de la pantalla después de usar el teclado.",
+    image: "/updates/dock.webp",
+    alt: "Tarjeta «Menú de abajo» de Configuración con los accesos rápidos elegidos",
+    href: "/app/settings",
+    cta: "Elegir mis accesos",
+  },
   {
     release: "2027-01-01e",
     title: "Registra tu entreno en vivo",

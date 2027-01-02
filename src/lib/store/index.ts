@@ -21,6 +21,7 @@ import { counterPatch, countOn, isCounter, isDoneOn, isRecurring, isWeekly, targ
 import { DEFAULT_PET, normalizePet } from "@/lib/pet/life";
 import { DEFAULT_WATER, normalizeWater, patchWater } from "@/lib/gym/water";
 import { DEFAULT_APPEARANCE, DEFAULT_MONTHLY, DEFAULT_TRADING, normalizeAppearance, normalizeHex, normalizeMonthly, normalizePinned, normalizeTheme, normalizeTrading } from "@/lib/appearance";
+import { normalizeDock } from "@/lib/nav";
 import { DEFAULT_STATION, normalizeStation } from "@/lib/station/model";
 import { defaultWidgetStudio, normalizeWidgetStudio } from "@/lib/widgets/config";
 
@@ -78,6 +79,7 @@ export const defaultSettings = (): Settings => ({
   showTrading: true,
   pinned: null,
   socialBg: null,
+  dock: null,
   seenUpdate: "",
   appearance: DEFAULT_APPEARANCE,
   updatedAt: new Date(0).toISOString(),
@@ -283,6 +285,7 @@ export const useAppStore = create<AppState>()(
               showTrading: next.showTrading !== false,
               pinned: normalizePinned(next.pinned),
               socialBg: normalizeHex(next.socialBg),
+              dock: normalizeDock(next.dock),
               appearance: normalizeAppearance(next.appearance),
             },
           };
@@ -430,6 +433,7 @@ export const useAppStore = create<AppState>()(
         settings.showTrading = settings.showTrading !== false;
         settings.pinned = normalizePinned(settings.pinned);
         settings.socialBg = normalizeHex(settings.socialBg);
+        settings.dock = normalizeDock(settings.dock);
         settings.appearance = normalizeAppearance(settings.appearance);
         settings.theme = normalizeTheme(settings.theme);
         return { ...current, ...p, settings, pending: { ...emptyPending(), ...(p.pending ?? {}) } };

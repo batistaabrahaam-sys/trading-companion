@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { MoreHorizontal, X } from "lucide-react";
 import { dock, navItems, navTree, isActive, isGroup, type NavItem } from "@/lib/nav";
 import { SOCIAL_DOCK, SOCIAL_EXTRA, SOCIAL_NAV, isSocialPath, socialActive } from "@/lib/social/nav";
+import { useAppStore } from "@/lib/store";
 import { useShowTrading } from "@/lib/store/hooks";
 import { isTradingPath } from "@/lib/trading-mode";
 import { EventDot } from "@/components/iglu/events";
@@ -20,18 +21,19 @@ export function MobileDock() {
   // Inside Social Hub the dock switches to its sections; "Más" keeps a way back.
   const social = isSocialPath(pathname);
   const trading = useShowTrading();
-  const DOCK = dock(trading);
+  const chosen = useAppStore((s) => s.settings.dock);
+  const DOCK = dock(trading, chosen);
   const NAV = navItems(trading);
   const NAV_TREE = navTree(trading);
   const active = social ? socialActive : isActive;
-  const items = social ? SOCIAL_NAV.filter((n) => SOCIAL_DOCK.includes(n.href)) : NAV.filter((n) => DOCK.includes(n.href));
+  const items = social ? SOCIAL_NAV.filter((n) => SOCIAL_DOCK.includes(n.href)) : DOCK.flatMap((h) => NAV.find((n) => n.href === h) ?? []);
   const rest = social ? [...SOCIAL_NAV, ...SOCIAL_EXTRA].filter((n) => !SOCIAL_DOCK.includes(n.href) && (trading || !isTradingPath(n.href))) : NAV.filter((n) => !DOCK.includes(n.href));
   const moreActive = rest.some((n) => active(pathname, n.href));
   // "Más" sheet keeps the same grouping as the desktop sidebar
   const sections: { label: string; items: NavItem[] }[] = social
     ? [
         { label: "Social Hub", items: rest },
-        { label: "Penguin Companion", items: NAV.filter((n) => DOCK.includes(n.href)) },
+        { label: "Penguin Companion", items: DOCK.flatMap((h) => NAV.find((n) => n.href === h) ?? []) },
       ]
     : [
         { label: "General", items: NAV_TREE.filter((e): e is NavItem => !isGroup(e) && !DOCK.includes(e.href)) },
@@ -54,7 +56,7 @@ export function MobileDock() {
             />
             <motion.nav
               aria-label="Más módulos"
-              className="glass glass-floating fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 max-h-[70dvh] space-y-3 overflow-y-auto !rounded-3xl p-3 lg:hidden"
+              className="tc-dock glass glass-floating fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 max-h-[70dvh] space-y-3 overflow-y-auto !rounded-3xl p-3 lg:hidden"
               initial={{ opacity: 0, y: 24, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 16, scale: 0.98 }}
@@ -94,7 +96,7 @@ export function MobileDock() {
 
       <nav
         aria-label="Navegación"
-        className="glass glass-floating fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 flex h-16 items-stretch justify-around !rounded-[1.4rem] px-1 lg:hidden"
+        className="tc-dock glass glass-floating fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 flex h-16 items-stretch justify-around !rounded-[1.4rem] px-1 lg:hidden"
       >
         {items.map((n) => {
           const Icon = n.icon;
@@ -107,7 +109,7 @@ export function MobileDock() {
               aria-current={on ? "page" : undefined}
               aria-label={count ? `${n.short} (${count} sin leer)` : undefined}
               data-tour={n.tour}
-              className={cn("relative flex flex-1 flex-col items-center justify-center gap-1 text-[10.5px] font-medium", on ? "text-accent" : "text-muted")}
+              className={cn("relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[10.5px] font-medium", on ? "text-accent" : "text-muted")}
             >
               {count > 0 && (
                 <span className="absolute top-1.5 left-1/2 ml-1.5 grid min-w-4 place-items-center rounded-full bg-accent px-1 text-[9.5px] font-bold text-black">
@@ -122,7 +124,7 @@ export function MobileDock() {
                 />
               )}
               <Icon className="size-5" />
-              {n.short}
+              <span className="max-w-full truncate px-0.5">{n.short}</span>
               <EventDot hrefs={[n.href]} className="absolute top-2.5 left-1/2 ml-3" />
             </Link>
           );

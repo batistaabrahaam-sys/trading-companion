@@ -71,6 +71,7 @@ export async function GET(req: Request) {
       showTrading: raw.showTrading !== false,
       pinned: null,
       socialBg: null,
+      dock: null,
       seenUpdate: "",
       appearance: DEFAULT_APPEARANCE,
       updatedAt: new Date(0).toISOString(),

@@ -395,6 +395,8 @@ export interface Settings {
   pinned: Pinned | null;
   /** plain background of Social Hub "#rrggbb", to read the posts better; null = the wallpaper of the app */
   socialBg: string | null;
+  /** pages of the bottom menu on phones, in order; null = the usual ones (see dock in lib/nav.ts) */
+  dock: string[] | null;
   /** id of the last "Novedades" card the user closed (synced, so it shows once) */
   seenUpdate: string;
   /** Backgrounds, cards and colors */

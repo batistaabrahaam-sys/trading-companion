@@ -103,8 +103,32 @@ export const navTree = (trading: boolean) => (trading ? NAV_TREE : NAV_TREE_NO_T
 /** Every page, flat. */
 export const navItems = (trading: boolean): NavItem[] => navTree(trading).flatMap((e) => (isGroup(e) ? e.children : [e]));
 
-/** Mobile dock: 4 primary + "Más" */
-export const dock = (trading: boolean) => ["/app", trading ? "/app/sessions" : "/app/routines", "/app/tasks", "/app/notes"];
+/** Mobile dock: 4 pages + "Más" */
+export const DOCK_SIZE = 4;
+const usualDock = (trading: boolean) => ["/app", trading ? "/app/sessions" : "/app/routines", "/app/tasks", "/app/notes"];
+
+/** The pages of the dock, in order. A chosen page that is hidden or no longer exists gives its place to a usual one. */
+export function dock(trading: boolean, chosen: string[] | null = null): string[] {
+  const shown = new Set(navItems(trading).map((n) => n.href));
+  const out = [...new Set(chosen ?? [])].filter((h) => shown.has(h)).slice(0, DOCK_SIZE);
+  for (const h of [...usualDock(trading), "/app/calendar", "/app/progress", "/app/gym"]) {
+    if (out.length < DOCK_SIZE && !out.includes(h)) out.push(h);
+  }
+  return out;
+}
+
+/** What is saved: page addresses only. Null = the usual dock. */
+export function normalizeDock(v: unknown): string[] | null {
+  if (!Array.isArray(v)) return null;
+  const out = [...new Set(v.filter((h): h is string => typeof h === "string" && /^\/app(\/[a-z-]+)*$/.test(h)))].slice(0, DOCK_SIZE);
+  return out.length ? out : null;
+}
+
+/** Puts a page in a place of the dock. If it was already in another one, they swap. */
+export function placeInDock(list: string[], at: number, href: string): string[] {
+  const from = list.indexOf(href);
+  return list.map((h, i) => (i === at ? href : i === from ? list[at] : h));
+}
 
 export function isActive(pathname: string, href: string) {
   if (href === "/app") return pathname === "/app";

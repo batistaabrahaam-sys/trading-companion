@@ -28,6 +28,7 @@ import { AdminCard } from "@/components/modules/admin/admin-link";
 import { RoleBadge } from "@/components/role-badge";
 import { useMyRole } from "@/lib/roles";
 import { TeamPromptsCard } from "@/components/modules/prompts/team-card";
+import { DockCard } from "./dock-card";
 import { AppearanceLinkCard } from "./appearance-link";
 import { cn } from "@/lib/utils";
 import { COLLECTIONS } from "@/types/domain";
@@ -183,6 +184,8 @@ export function SettingsView() {
             </Select>
           </Row>
         </GlassPanel>
+
+        <DockCard />
 
         <GlassPanel>
           <PanelHeader title="Widgets del inicio" icon={<LayoutGrid />} subtitle="Visibilidad y orden en «Tu día»" />
