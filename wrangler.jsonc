@@ -8,6 +8,8 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  // Workers AI: looks at the photo that confirms a workout (src/lib/gym/place-check.ts)
+  "ai": { "binding": "AI" },
   // Discord, public values only. DISCORD_TOKEN is a Secret in the Cloudflare dashboard.
   "vars": {
     "DISCORD_PUBLIC_KEY": "5a8868ca57bda13d5c297f17a32ddd3fb23d04d07206461031f097ba63e46193",
