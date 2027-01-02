@@ -2,7 +2,7 @@
  * Contents of the "Novedades" card, newest first. To announce a new release: change CURRENT_UPDATE,
  * edit the list and put the pictures in public/updates.
  */
-export const CURRENT_UPDATE = "2027-01-02";
+export const CURRENT_UPDATE = "2027-01-02b";
 
 export interface UpdateItem {
   /** release that brought it; the ones of CURRENT_UPDATE are announced in Discord */
@@ -16,6 +16,15 @@ export interface UpdateItem {
 }
 
 export const UPDATES: UpdateItem[] = [
+  {
+    release: "2027-01-02b",
+    title: "Confirma tu entreno con una foto",
+    body: "Al guardar un entreno se abre la cámara: haz una foto donde se vea el gimnasio y quedará confirmado. Una inteligencia artificial solo mira si es un lugar para entrenar. La foto no se guarda: se borra en cuanto hay respuesta, confirme o no. Además, ahora cuenta un entreno por día. Los que ya tenías se quedan como están.",
+    image: "/updates/gymphoto.webp",
+    alt: "Una mancuerna en el visor de la cámara, con el aviso «Entreno confirmado»",
+    href: "/app/gym",
+    cta: "Ir a Gym Zone",
+  },
   {
     release: "2027-01-02",
     title: "Elige los accesos de tu menú",

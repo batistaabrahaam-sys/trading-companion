@@ -25,7 +25,7 @@ import { PIN_META, monthEnd, monthLabel, monthOf } from "@/lib/progress/pins";
 import { dayKey, formatDayKey } from "@/lib/time";
 import { MuscleMap } from "./muscle-map";
 import { WeeklyActivityChart } from "./gym-charts";
-import { WorkoutEditor, draftsOf, type EditorSeed } from "./workout-editor";
+import { WorkoutEditor, trainedOn, draftsOf, type EditorSeed } from "./workout-editor";
 import { GoalDialog } from "./goal-dialog";
 import { ShareProgressButton, ShareWorkoutButton } from "@/components/modules/progress/share-dialog";
 import { useMonthlyProgress } from "@/lib/progress/use-monthly";
@@ -109,6 +109,10 @@ export function GymZone() {
 
   const open = ({ workout, template }: { workout?: GymWorkout; template?: GymWorkout }) => {
     if (workout) return setEditor({ workout });
+    if (!live && trainedOn(today)) {
+      toast("Ya registraste tu entreno de hoy", { description: "Solo cuenta uno por día. Si te faltó algo, edítalo en Entrenos." });
+      return;
+    }
     if (!live && !allow("workouts")) return;
     const how = startLive(today, template, () => draftsOf(template));
     if (how === "going" && template) toast("Ya tienes un entreno en curso", { description: "Guárdalo o descártalo para empezar otro." });

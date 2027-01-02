@@ -10,7 +10,10 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { CATALOG, ENTRY_GROUPS, INTENSITY_LABEL, MUSCLE_LABEL, TECHNIQUE_LABEL, catalogFind } from "@/lib/gym/catalog";
 import { cleanEntries, newEntryId, saveWorkout } from "@/lib/gym/actions";
 import { MIN_MINUTES, clearLive, minutesOf, patchLive, secondsLeft, useLive, type EntryDraft } from "@/lib/gym/live";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { useAppStore } from "@/lib/store";
 import { useNow } from "@/lib/store/hooks";
+import { PhotoCheck } from "./photo-check";
 import { formatDayKey } from "@/lib/time";
 import { bestWeight, exKey, type GymStats } from "@/lib/gym/progress";
 import type { GymExerciseEntry, GymWorkout, ISODate, MuscleGroup } from "@/types/domain";
@@ -71,6 +74,7 @@ function EditorForm({ workout, onClose, stats }: { workout?: GymWorkout; onClose
   const [duration, setDuration] = useState(workout ? String(workout.durationMin ?? "") : (live?.duration ?? ""));
   const [notes, setNotes] = useState(workout?.notes ?? live?.notes ?? "");
   const [entries, setEntries] = useState<EntryDraft[]>(() => (workout ? draftsOf(workout) : (live?.entries ?? draftsOf())));
+  const [confirming, setConfirming] = useState(false);
   const date: ISODate | undefined = workout?.date ?? live?.date;
   const passed = live && now ? minutesOf(live, now) : 0;
   const wait = workout ? 0 : live && now ? secondsLeft(live, now) : MIN_MINUTES * 60;
@@ -95,29 +99,43 @@ function EditorForm({ workout, onClose, stats }: { workout?: GymWorkout; onClose
       })),
     );
 
+  const save = () => {
+    if (!date) return;
+    const exercises = build();
+    const typed = num(duration);
+    const d = Number.isNaN(typed) || typed <= 0 ? null : Math.min(600, Math.round(typed));
+    saveWorkout(
+      {
+        date,
+        title: title.trim() || defaultTitle(exercises),
+        notes,
+        // never more than what really passed
+        durationMin: workout ? d : Math.min(600, passed, d ?? passed),
+        exercises,
+      },
+      workout?.id,
+    );
+    if (!workout) clearLive();
+    toast.success(workout ? "Entrenamiento actualizado" : "Entrenamiento registrado");
+    onClose();
+  };
+
+  if (confirming) return <PhotoCheck onBack={() => setConfirming(false)} onConfirmed={save} />;
+
   return (
     <form
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (!date || wait > 0) return;
-        const exercises = build();
-        const typed = num(duration);
-        const d = Number.isNaN(typed) || typed <= 0 ? null : Math.min(600, Math.round(typed));
-        saveWorkout(
-          {
-            date,
-            title: title.trim() || defaultTitle(exercises),
-            notes,
-            // never more than what really passed
-            durationMin: workout ? d : Math.min(600, passed, d ?? passed),
-            exercises,
-          },
-          workout?.id,
-        );
-        if (!workout) clearLive();
-        toast.success(workout ? "Entrenamiento actualizado" : "Entrenamiento registrado");
-        onClose();
+        if (workout) return save();
+        if (trainedOn(date)) {
+          toast.error("Ya hay un entreno registrado ese día", { description: "Solo cuenta uno por día. Puedes editar el que ya tienes y descartar este." });
+          return;
+        }
+        // the photo is checked with the account of the person
+        if (isSupabaseConfigured) setConfirming(true);
+        else save();
       }}
     >
       <div className="grid gap-3 sm:grid-cols-[1fr_150px_120px]">
@@ -135,7 +153,7 @@ function EditorForm({ workout, onClose, stats }: { workout?: GymWorkout; onClose
       {!workout && (
         <p className="flex items-center gap-2.5 rounded-xl border border-[rgb(var(--emerald)/0.3)] bg-[rgb(var(--emerald)/0.08)] px-3 py-2.5 text-xs" data-testid="live-clock">
           <Timer className="size-4 shrink-0 text-[rgb(var(--emerald))]" />
-          <span>{wait > 0 ? `Entreno en curso. Podrás guardarlo cuando pasen ${MIN_MINUTES} minutos.` : `Llevas ${passed} minutos entrenando. Guárdalo cuando termines.`}</span>
+          <span>{wait > 0 ? `Entreno en curso. Podrás guardarlo cuando pasen ${MIN_MINUTES} minutos.` : `Llevas ${passed} minutos entrenando. Guárdalo cuando termines.`} Al final te pediremos una foto del gimnasio.</span>
         </p>
       )}
 
@@ -191,6 +209,9 @@ function EditorForm({ workout, onClose, stats }: { workout?: GymWorkout; onClose
     </form>
   );
 }
+
+/** One workout per day. */
+export const trainedOn = (day: ISODate) => Object.values(useAppStore.getState().gymWorkouts).some((w) => w.date === day && !w.deletedAt);
 
 function defaultTitle(es: GymExerciseEntry[]) {
   const groups = [...new Set(es.map((e) => MUSCLE_LABEL[e.muscle]))];
