@@ -25,7 +25,7 @@ export const AREA_LABEL: Record<ProgressArea, string> = {
 };
 
 export const AREA_HELP: Record<ProgressArea, string> = {
-  tasks: "Tareas completadas sobre las que tocaban en el mes (recurrentes por día, semanales una vez por semana, puntuales con fecha y las pendientes sin fecha creadas ese mes). Las suspendidas no cuentan. El pin del mes sale de las tareas completadas: 3 Bronce, 5 Plata, 7 Oro, 10 Diamante.",
+  tasks: "Tareas completadas sobre todas las del mes: las puntuales con fecha en ese mes, aunque todavía no haya llegado, y las pendientes sin fecha creadas ese mes. Las recurrentes cuentan por cada día que ya tocaba y las semanales una vez por semana. Las suspendidas no cuentan. El pin del mes sale de las tareas completadas: 3 Bronce, 5 Plata, 7 Oro, 10 Diamante.",
   goals: "Objetivos diarios cumplidos sobre los que te pusiste. Es solo informativo: no sube ni baja el porcentaje del mes.",
   gym: "Días entrenados frente a tu meta semanal. El pin es el de Gym Zone.",
   reading: "Días con al menos 1 minuto de lectura medida frente a tu meta semanal.",
@@ -84,7 +84,7 @@ export interface MonthlyInput {
 const ratio = (done: number, total: number) => (total > 0 ? Math.min(1, done / total) : null);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-function tasksArea(tasks: Task[], m: MonthKey, days: ISODate[], today: ISODate, tz: string, weekStartsOn: 0 | 1) {
+function tasksArea(tasks: Task[], m: MonthKey, days: ISODate[], tz: string, weekStartsOn: 0 | 1) {
   let done = 0,
     total = 0;
   for (const t of tasks) {
@@ -96,9 +96,9 @@ function tasksArea(tasks: Task[], m: MonthKey, days: ISODate[], today: ISODate, 
         if (isDoneOn(t, d, weekStartsOn)) done++;
       }
     } else if (taskMonth(t, tz) === m) {
-      // never carried to the next month, so months do not mix; one that is not due yet does not count
+      // never carried to the next month, so months do not mix; one due later this month is already part of it
       if (t.completedAt) done++;
-      if (t.completedAt || !t.dueDate || t.dueDate <= today) total++;
+      total++;
     }
   }
   return { done, total, detail: total ? `${done} de ${total} completadas` : "Sin tareas este mes" };
@@ -124,7 +124,7 @@ export function computeMonth(input: MonthlyInput, m: MonthKey): MonthResult {
   const readSince = since(input.books.flatMap((b) => Object.keys(b.readingLog ?? {})));
   const journalSince = since(input.trading.days.filter((d) => d <= today));
   const started = (first: string | null) => first != null && monthOf(first) <= m;
-  const taskStats = tasksArea(input.tasks, m, days, today, input.tz, input.weekStartsOn);
+  const taskStats = tasksArea(input.tasks, m, days, input.tz, input.weekStartsOn);
 
   for (const id of PROGRESS_AREAS) {
     if (countsInScore(id) && !settings.areas[id]) continue;
